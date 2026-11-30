@@ -1,0 +1,103 @@
+# goldbach-grh-circle-toolkit
+
+面向 Lean 4（`v4.36.0` + Mathlib）与 [`CGandGameEngineLearner/goldbach-proofs`](https://github.com/CGandGameEngineLearner/goldbach-proofs) 协作平台的**圆法基础定理库 + GRH 增量开发与提交前全链路验真工具包**。
+
+A reusable **pure-Mathlib Lean 4.36.0 circle-method & combinatorics library** paired with a **fast GRH incremental development and pre-submission verification toolkit** for [`CGandGameEngineLearner/goldbach-proofs`](https://github.com/CGandGameEngineLearner/goldbach-proofs).
+
+> **严格原创与归属标注 / Clear Attribution**: 详见 [`ATTRIBUTION.md`](./ATTRIBUTION.md)。本仓库仅包含我们独立编写的纯 Mathlib Lean 基础设施与通用开发脚本，**不含**任何未验收/开放任务的剧透证明，并明确致谢上游 `goldbach-proofs`、`lsernau/grh-lean` 与社区模块作者。
+
+---
+
+## 一、工具清单与归属总览 / Inventory & Provenance
+
+### A. 独立原创 Lean 4.36.0 纯 Mathlib 数学模块（0 `sorry`，严格标准公理集）
+
+全部已通过 Lean `v4.36.0` + 全量 `import Mathlib` 验证，公理严格仅为 `[propext, Classical.choice, Quot.sound]`（**不依赖 GRH，不依赖任何 `goldbach-proofs` 社区模块**）：
+
+1. **[`lean/GoldbachCircleToolkit/FareySobolevKit.lean`](./lean/GoldbachCircleToolkit/FareySobolevKit.lean)**（1,478 行，独立原创）
+   - **无平方因子 Euler 乘积上界**：`sum_telescoping_inv_mul_pred`、`sqfree_mult_sum_le_exp`、`sqfree_totient_eq_prod`、`sqfree_div_totient_eq_sum`、`sum_sqfree_q_div_totient_le`（$\sum_{q \le Q} \mu(q)^2 \frac{q}{\varphi(q)}$）、`sum_sqfree_inv_totient_sq_le`（$\sum_{q \le Q} \frac{\mu(q)^2}{\varphi(q)^2}$）。
+   - **完整 Farey 序列剖分（$[0,1]$）**：`fareyPairs`、`fareyRatSet`、`fareyList`、`farey_bezout_successor`、`fareyExt_step`、`fareyPt_bounds`（每段弧宽精确落在 $[\frac{1}{2qQ}, \frac{1}{qQ}]$）、`farey_integral_split`（连续函数在 $[0,1]$ 上的积分精确拆分为所有 Farey 弧之和）、`farey_sum_reindex`。
+   - **复值积分 Cauchy–Schwarz + Parseval + Gallagher–Sobolev 短窗口包络**：`intervalIntegral_cauchy_schwarz`、`ftc_pointwise_sq_le`、`mode_integral_unit`、`trigPoly_parseval`、以及核心定理 **`short_window_sobolev_envelope`**（对任意落在长度 $H$ 短区间内的集合 $E \subseteq [X-H, X]$ 与满足 $Q^2 \le H$ 的 Farey 阶数 $Q$，给出每条 Farey 弧上的逐点包络 $M_k \ge \sup_{t \in I_k} |\sum_{n \in E} e(-nt)|$ 且 $\sum_k M_k^2 \le 17 H |E|$）。
+
+2. **[`lean/GoldbachCircleToolkit/GreedyHittingSet.lean`](./lean/GoldbachCircleToolkit/GreedyHittingSet.lean)**（104 行，独立原创）
+   - **`greedy_hitting_set`**：纯 `Finset ℕ` 双重计数归纳的确定性贪心命中集引理：若集族 $\{S(n) \subseteq U\}_{n \in F}$ 满足每个 $|S(n)| \ge d$，则对任意步数 $t$ 存在 $B \subseteq U$ 满足 $|B| \le t$ 且未被命中的 $n \in F$ 个数至多为 $|F| (1 - d/|U|)^t$。
+   - 无需引入任何概率测度空间即可替代稀疏素数基/加性组合中的 Erdős 概率法。
+
+> **关联已合并主干模块（上游平台已公开）**：我们独立完成的平方根模长 $L^2$ 能量底座 `per_denominator_energy_sqrt` 已随 `L-goldbach-frontier-sqrt-modulus-arc-band` 验收合并至上游主干 [`lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`](https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean)（构建于社区作者的 `Conjectures.Goldbach.FrontierGrhMediumZones` 与 `lsernau/grh-lean` 的 `Main` 之上）。
+
+---
+
+### B. 独立原创工程开发与验真脚本（`scripts/`）
+
+| 脚本 | 归属标注 | 核心功能 |
+| :--- | :--- | :--- |
+| [`scripts/build_grh_stub.py`](./scripts/build_grh_stub.py) | 脚本独立原创；内嵌 5 条类型签名镜像自上游 `lsernau/grh-lean` | 生成仅用于本地快速迭代的轻量 `Statements.olean` + `Main.olean`（将每次编译从分钟级降到 10~25 秒；**严禁提交桩文件**）。 |
+| [`scripts/compile_fast.py`](./scripts/compile_fast.py) | 独立原创 | 复用缓存 `LEAN_PATH` 与本地分层 `.olean` 的秒级增量类型检查器。 |
+| [`scripts/verify_full_mathlib.py`](./scripts/verify_full_mathlib.py) | 独立原创 | 提交前模拟 CI 全量 `import Mathlib`、校验严苛 LF 行尾、解析 `#print axioms` 并按白名单拦截非法公理。 |
+| [`scripts/check_guards.py`](./scripts/check_guards.py) | 薄封装脚本独立原创；内部调用上游 `goldbach.py` 与 `outside-guard.mjs` | 一键串行运行 `local_check_proof`、`outside-guard.mjs imports` 与 `outside-guard.mjs closure`（检查 `comm_deps ≤ 16`）。 |
+| [`scripts/assemble_module.py`](./scripts/assemble_module.py) | 独立原创 | 将本地分层开发的多个 `.lean` 模块剥离中间 `import` 合并为严格 LF 单文件，并可选核对目标命题 SHA-256。 |
+| [`scripts/scan_open_gaps.py`](./scripts/scan_open_gaps.py) | 独立原创（读取上游 `gaps.json` 格式） | 扫描本地尚未落地的非 cut 命题，并计算任意社区模块的传递 `Conjectures.*` 依赖闭包大小。 |
+
+---
+
+## 二、快速上手 / Quick Start
+
+假设你已有一份完成 `lake build` 的本地 `goldbach-proofs` 仓库路径 `$REPO`：
+
+### 1. 构建本地轻量 GRH 迭代桩（仅用于本地加速，绝不提交）
+```bash
+python scripts/build_grh_stub.py \
+  --repo "$REPO" \
+  --out ./work/grh_stub \
+  --cache-lean-path ./work/base_lean_path.txt
+```
+
+### 2. 秒级增量编译分层模块
+```bash
+# 编译底座层并输出 .olean
+python scripts/compile_fast.py MyBase.lean \
+  --repo "$REPO" --stub-dir ./work/grh_stub \
+  --cache-lean-path ./work/base_lean_path.txt \
+  --olean-out ./work/MyBase.olean
+
+# 增量检查业务层（直接复用 MyBase.olean）
+python scripts/compile_fast.py MyProof.lean \
+  --repo "$REPO" --stub-dir ./work/grh_stub \
+  --cache-lean-path ./work/base_lean_path.txt
+```
+
+### 3. 合并单文件 + 全量 Mathlib 公理核验 + 上游守卫检查
+```bash
+python scripts/assemble_module.py \
+  --base MyBase.lean --layers MyKit.lean MyProof.lean \
+  --out ./out/FinalProof.lean
+
+python scripts/verify_full_mathlib.py ./out/FinalProof.lean Conjectures.Goldbach.MyTheorem \
+  --repo "$REPO" --stub-dir ./work/grh_stub \
+  --cache-lean-path ./work/base_lean_path.txt --inject-mathlib
+
+python scripts/check_guards.py ./out/FinalProof.lean \
+  --repo "$REPO" \
+  --module Conjectures.Goldbach.MyTheorem \
+  --rel-path lean/Conjectures/Goldbach/MyTheorem.lean \
+  --community-imports Conjectures.Goldbach.FrontierGrhMediumZones
+```
+
+### 4. 直接验证本仓库的纯 Mathlib 模块（零 GRH 依赖）
+```bash
+python scripts/verify_full_mathlib.py \
+  lean/GoldbachCircleToolkit/FareySobolevKit.lean \
+  GoldbachCircleToolkit.short_window_sobolev_envelope \
+  --repo "$REPO" --allowed-axioms propext,Classical.choice,Quot.sound
+
+python scripts/verify_full_mathlib.py \
+  lean/GoldbachCircleToolkit/GreedyHittingSet.lean \
+  GoldbachCircleToolkit.greedy_hitting_set \
+  --repo "$REPO" --allowed-axioms propext,Classical.choice,Quot.sound
+```
+
+---
+
+## 三、许可证 / License
+
+本项目采用 [Apache License 2.0](./LICENSE)，与 `CGandGameEngineLearner/goldbach-proofs` 保持一致。详尽的原创与第三方归属清单请参阅 [`ATTRIBUTION.md`](./ATTRIBUTION.md)。

@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Batch pre-submission guard checker wrapping upstream goldbach-proofs CI guard scripts.
+
+Attribution:
+  This wrapper invokes upstream `tools/goldbach.py` (`local_check_proof`) and
+  `.github/scripts/outside-guard.mjs` (`imports` and `closure`), both authored and
+  maintained by the `CGandGameEngineLearner/goldbach-proofs` repository.
+  Only this CLI wrapper was written independently.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Run upstream local_check_proof + outside-guard.mjs (imports & closure)")
+    ap.add_argument("file", type=Path, help="Proof .lean file to check")
+    ap.add_argument("--repo", required=True, type=Path, help="Path to local goldbach-proofs checkout")
+    ap.add_argument("--module", required=True, help="Target Lean module (e.g., Conjectures.Goldbach.MyModule)")
+    ap.add_argument("--rel-path", required=True, help="Repo-relative path (e.g., lean/Conjectures/Goldbach/MyModule.lean)")
+    ap.add_argument("--community-imports", default="", help="Comma-separated allowed community module imports (e.g., Conjectures.Goldbach.FrontierGrhMediumZones)")
+    ap.add_argument("--node", default="node", help="Path to node executable")
+    args = ap.parse_args()
+
+    repo = args.repo.resolve()
+    proof = args.file.resolve()
+    raw = proof.read_bytes()
+    if b"\r" in raw:
+        print(f"ERROR: CRLF line endings in {proof}", file=sys.stderr)
+        return 2
+
+    sys.path.insert(0, str(repo / "tools"))
+    import goldbach  # type: ignore  # Upstream CGandGameEngineLearner/goldbach-proofs tool
+
+    comm_imports = [x.strip() for x in args.community_imports.split(",") if x.strip()]
+    goldbach.local_check_proof(raw, {"module": args.module, "imports": []}, repo)
+    print(f"[1/3] goldbach.local_check_proof PASS: {proof.name} ({len(raw):,d} bytes)")
+
+    guard_js = repo / ".github" / "scripts" / "outside-guard.mjs"
+    with tempfile.TemporaryDirectory() as td:
+        tdp = Path(td)
+        imp_json = tdp / "imports.json"
+        imp_json.write_text(json.dumps(comm_imports), encoding="utf-8")
+        bimp_json = tdp / "build_imports.json"
+
+        r1 = subprocess.run(
+            [args.node, str(guard_js), "imports", str(proof), str(imp_json), str(bimp_json)],
+            capture_output=True, text=True, check=True,
+        )
+        print("[2/3] outside-guard.mjs imports PASS:", r1.stdout.strip())
+
+        outdir = tdp / "closure_out"
+        outdir.mkdir()
+        r2 = subprocess.run(
+            [args.node, str(guard_js), "closure", str(repo), str(bimp_json), args.rel_path, str(outdir)],
+            capture_output=True, text=True, check=True,
+        )
+        print("[3/3] outside-guard.mjs closure PASS:")
+        for line in r2.stdout.strip().splitlines():
+            print("     ", line)
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
