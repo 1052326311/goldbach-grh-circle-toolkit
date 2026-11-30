@@ -23,9 +23,14 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & combinatorics library** pa
    - **`greedy_hitting_set`**：纯 `Finset ℕ` 双重计数归纳的确定性贪心命中集引理：若集族 $\{S(n) \subseteq U\}_{n \in F}$ 满足每个 $|S(n)| \ge d$，则对任意步数 $t$ 存在 $B \subseteq U$ 满足 $|B| \le t$ 且未被命中的 $n \in F$ 个数至多为 $|F| (1 - d/|U|)^t$。
    - 无需引入任何概率测度空间即可替代稀疏素数基/加性组合中的 Erdős 概率法。
 
-3. **[`lean/Examples.lean`](./lean/Examples.lean)**（独立原创调用示例）与 **[`verify.py`](./verify.py)**（一键复验脚本）
+3. **[`lean/GoldbachCircleToolkit/AnalyticTricksKit.lean`](./lean/GoldbachCircleToolkit/AnalyticTricksKit.lean)**（~290 行，纯 Mathlib 精简工具集，归属致谢见 `ATTRIBUTION.md`）
+   - **可数相位同时回归（Kronecker / Bohr 振荡与证伪引擎）**：`simultaneous_phase_recurrence`、`tsum_phase_recurrence`、`observable_arbitrarily_late_above`（15 行紧性子列证出任意绝对收敛零点级数的 $\Omega$-振荡与反例构造）。
+   - **零三角函数单位圆与单位根下界**：`unit_sum_pair_deficit`（平行四边形法则 + `nlinarith` 消去 `sqrt`/`cos`）、`unit_root_norm_gap`（纯代数伸缩证出 `1/q ≤ ‖t - 1‖`，完全不碰 `sin`/`π`）。
+   - **`AddCircle 1` 卷积核代数与指数倾斜 Dirichlet 核**：`circleKernel`、`circleKernel_mul_le`、`addCircle_lift_half`、`fourier_one_sub_norm_ge`、`tiltedDirichletKernel`、`tiltedDirichletKernel_norm_le`（用 $D_N(t)=\sum_{m<N} e^{m/N} e(mt)$ 无痛把指数平滑显式公式还原为锐截断素数和，彻底绕开 Perron 阶跃积分）。
+
+4. **[`lean/Examples.lean`](./lean/Examples.lean)**（独立原创调用示例）与 **[`verify.py`](./verify.py)**（一键复验脚本）
    - 提供 3 个独立可编译调用例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`。
-   - `verify.py` 可自动编译上述 3 个 Lean 模块至临时目录，并对 6 条公开声明执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
+   - `verify.py` 可自动编译上述 4 个 Lean 模块至临时目录，并对 10 条公开声明执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
 
 > **关联已合并主干模块（上游平台已公开）**：我们独立完成的平方根模长 $L^2$ 能量底座 `per_denominator_energy_sqrt` 已随 `L-goldbach-frontier-sqrt-modulus-arc-band` 验收合并至上游主干 [`lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`](https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean)（构建于社区作者的 `Conjectures.Goldbach.FrontierGrhMediumZones` 与 `lsernau/grh-lean` 的 `Main` 之上）。
 
@@ -42,6 +47,7 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & combinatorics library** pa
 | [`scripts/assemble_module.py`](./scripts/assemble_module.py) | 独立原创 | 将本地分层开发的多个 `.lean` 模块剥离中间 `import` 合并为严格 LF 单文件，并可选核对目标命题 SHA-256。 |
 | [`scripts/scan_open_gaps.py`](./scripts/scan_open_gaps.py) | 独立原创（读取上游 `gaps.json` 格式） | 扫描本地尚未落地的非 cut 命题，并计算任意社区模块的传递 `Conjectures.*` 依赖闭包大小。 |
 | [`docs/LINNIK_GRH_ROADMAP.md`](./docs/LINNIK_GRH_ROADMAP.md) | 独立原创分析（致谢 #7018/#7017 与上游底座） | 2026-12-01 实时题库核验：结合 #7018 Ruelle 转移算子与 `Main`（GRH）的可解路线图（Linnik 三连星、数字集不平衡素数）与硬障碍排雷清单。 |
+| [`docs/MASTER_TECHNIQUES_HANDBOOK.md`](./docs/MASTER_TECHNIQUES_HANDBOOK.md) | 内部工具书（明确标注上游启发模块） | 低强度精读 `goldbach-proofs` 主干大佬证明的滚动技巧工具书：第 1 期涵盖 Kronecker 相位回归证伪、零三角函数单位圆亏损、指数倾斜 Dirichlet 核绕开 Perron 积分与素数幂修剪。 |
 | [`docs/WINDOWS_WORKFLOW.md`](./docs/WINDOWS_WORKFLOW.md) | 独立原创 | Windows 下 `gh` 代理清理、`GODEBUG=http2client=0`、多工作区克隆缓存复用及守卫避坑指南。 |
 
 ---

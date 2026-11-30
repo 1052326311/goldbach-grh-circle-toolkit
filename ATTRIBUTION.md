@@ -12,6 +12,8 @@ This repository explicitly distinguishes between **components authored independe
 | :--- | :--- | :--- |
 | `lean/GoldbachCircleToolkit/FareySobolevKit.lean` | 原创 Lean 4.36.0 代码（纯 Mathlib） | 从零独立编写：无平方因子 Euler 乘积倒数和上界、完整 Farey 序列剖分（含 Bézout 后继与区间积分切分）、复值区间积分 Cauchy–Schwarz、FTC $L^2\text{--}H^1$ 逐点界、三角多项式 Parseval、以及 Farey 弧上的 Gallagher–Sobolev 短窗口包络。零外部公理，仅依赖 `[propext, Classical.choice, Quot.sound]`。 |
 | `lean/GoldbachCircleToolkit/GreedyHittingSet.lean` | 原创 Lean 4.36.0 代码（纯 Mathlib） | 从零独立编写：基于 `Finset` 双重计数归纳的确定性贪心命中集引理（`greedy_hitting_set`），可在零概率论依赖下替代加性组合与稀疏基构造中的 Erdős 概率法。 |
+| `lean/GoldbachCircleToolkit/AnalyticTricksKit.lean` | 精简重构的纯 Mathlib Lean 4.36.0 工具模块（启发来源见第 2 节致谢） | 提炼自 `goldbach-proofs` 主干已合并证明的三大高频纯 Mathlib 技巧：可数相位同时回归、零三角函数单位圆/单位根下界、`AddCircle 1` 卷积核代数与指数倾斜 Dirichlet 核。零外部公理，仅依赖 `[propext, Classical.choice, Quot.sound]`。 |
+| `docs/MASTER_TECHNIQUES_HANDBOOK.md` | 内部工具书与精读笔记（致谢上游启发模块） | 滚动记录对 `goldbach-proofs` 主干社区大佬证明的精读简化笔记、证明模式提炼与路线启发。 |
 | `lean/Examples.lean` | 原创 Lean 4.36.0 调用示例（纯 Mathlib） | 独立编写的 3 个端到端示例（`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`），演示上述两个纯 Mathlib 模块的直接调用。 |
 | `verify.py` | 原创一键复验脚本 | 自动检测 `goldbach-proofs/lean` 缓存，将 `FareySobolevKit`、`GreedyHittingSet`、`Examples` 编译至临时目录并对 6 条公开声明执行 `#print axioms` 严格白名单核验。 |
 | `scripts/build_grh_stub.py` | 原创工程脚本（内嵌上游签名镜像） | 本地增量编译加速桩生成器本身由我们独立编写；其生成的 `Statements.lean` / `Main.lean` 5 条命题签名镜像自上游 `lsernau/grh-lean`（见下方第 2 节致谢）。 |
@@ -38,6 +40,7 @@ This repository explicitly distinguishes between **components authored independe
 | **`lsernau/grh-lean`**（已迁移入 `goldbach-proofs` 的 `Main` / `Statements` / `Lib.*` / `New.*`） | `lsernau` 及迁移团队 | 提供了无条件 GRH 形式化证明及 `LFunction_eq_zero_re` 等 5 条主定理声明。`scripts/build_grh_stub.py` 仅在本地生成用于快速迭代的同构签名桩（绝不提交），其命题类型签名完全归属于 `lsernau/grh-lean`。 |
 | **`Conjectures.Goldbach.FrontierGrhMediumZones`** | `goldbach-proofs` 社区上游作者 | 提供了 GRH 中等模长圆法底座（包括 `GoldbachGRHPrimeError.twisted_prime_interval`、`GoldbachGRHSignedModel`、`GoldbachGRHWindow` 等）。本仓库的纯 Mathlib Lean 模块**不依赖**此文件；我们在主干上已验收的 `FrontierSqrtModulusArcBand.lean` 构建于其上。 |
 | **PR `#7017` / Discussion `#7018` (`research/linnik-direct-signed-ruelle/`)** | `goldbach-proofs` 社区作者 | 提供了带符号 Ruelle 转移算子与 3-模直接 Linnik 底座（见上游 PR `#7017` 与讨论 `#7018`）。本仓库不拷贝其代码，仅在 `docs/LINNIK_GRH_ROADMAP.md` 中结合其接口与主干 GRH 底座进行题库路线分析。 |
+| **`Conjectures.Cuts.Refute4e48e364488d66608d49c449`、`DigitSetIntrinsicSquareRoot`、`PrimeSquareDenominatorCancellation`、`BinaryShiftSimultaneousRichness`** | `goldbach-proofs` 主干已合并证明的社区作者 | 为 `AnalyticTricksKit.lean` 与 `docs/MASTER_TECHNIQUES_HANDBOOK.md` 第 1 期提供了核心技巧启发（Kronecker 相位回归、平行四边形相位亏损与零三角单位根下界、指数倾斜 Dirichlet 核与 `g_mul` 卷积不等式、素数幂修剪）。本仓库仅收录精简重组后的纯 Mathlib 通用引理并明确标注来源。 |
 | **`Mathlib` (`v4.36.0`)** | Lean Community / Mathlib Contributors | 所有 Lean 模块的基础数学库。 |
 
 ---

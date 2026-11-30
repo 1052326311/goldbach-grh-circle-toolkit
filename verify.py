@@ -29,6 +29,10 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkit.farey_integral_split",
     "GoldbachCircleToolkit.short_window_sobolev_envelope",
     "GoldbachCircleToolkit.greedy_hitting_set",
+    "GoldbachCircleToolkit.simultaneous_phase_recurrence",
+    "GoldbachCircleToolkit.unit_sum_pair_deficit",
+    "GoldbachCircleToolkit.unit_root_norm_gap",
+    "GoldbachCircleToolkit.tiltedDirichletKernel_norm_le",
     "GoldbachCircleToolkitExamples.shortWindowSobolevDemo",
     "GoldbachCircleToolkitExamples.greedyHittingSetDemo",
 ]
@@ -64,6 +68,7 @@ def main() -> int:
     mods = [
         ("GoldbachCircleToolkit.FareySobolevKit", lean_root / "GoldbachCircleToolkit" / "FareySobolevKit.lean"),
         ("GoldbachCircleToolkit.GreedyHittingSet", lean_root / "GoldbachCircleToolkit" / "GreedyHittingSet.lean"),
+        ("GoldbachCircleToolkit.AnalyticTricksKit", lean_root / "GoldbachCircleToolkit" / "AnalyticTricksKit.lean"),
         ("Examples", lean_root / "Examples.lean"),
     ]
     for _, src in mods:
@@ -116,12 +121,13 @@ def main() -> int:
         audit_lines = [
             "import GoldbachCircleToolkit.FareySobolevKit",
             "import GoldbachCircleToolkit.GreedyHittingSet",
+            "import GoldbachCircleToolkit.AnalyticTricksKit",
             "import Examples",
             "",
         ] + [f"#print axioms {d}" for d in AUDIT_DECLS]
         audit_src.write_bytes(("\n".join(audit_lines) + "\n").encode("utf-8"))
 
-        print("[audit] Checking axioms on 6 public declarations ...")
+        print(f"[audit] Checking axioms on {len(AUDIT_DECLS)} public declarations ...")
         res = subprocess.run(
             [lean_exe, "-R", str(build_dir), str(audit_src)],
             cwd=project_dir,
