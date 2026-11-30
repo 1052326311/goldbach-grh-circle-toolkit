@@ -23,6 +23,10 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & combinatorics library** pa
    - **`greedy_hitting_set`**：纯 `Finset ℕ` 双重计数归纳的确定性贪心命中集引理：若集族 $\{S(n) \subseteq U\}_{n \in F}$ 满足每个 $|S(n)| \ge d$，则对任意步数 $t$ 存在 $B \subseteq U$ 满足 $|B| \le t$ 且未被命中的 $n \in F$ 个数至多为 $|F| (1 - d/|U|)^t$。
    - 无需引入任何概率测度空间即可替代稀疏素数基/加性组合中的 Erdős 概率法。
 
+3. **[`lean/Examples.lean`](./lean/Examples.lean)**（独立原创调用示例）与 **[`verify.py`](./verify.py)**（一键复验脚本）
+   - 提供 3 个独立可编译调用例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`。
+   - `verify.py` 可自动编译上述 3 个 Lean 模块至临时目录，并对 6 条公开声明执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
+
 > **关联已合并主干模块（上游平台已公开）**：我们独立完成的平方根模长 $L^2$ 能量底座 `per_denominator_energy_sqrt` 已随 `L-goldbach-frontier-sqrt-modulus-arc-band` 验收合并至上游主干 [`lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`](https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean)（构建于社区作者的 `Conjectures.Goldbach.FrontierGrhMediumZones` 与 `lsernau/grh-lean` 的 `Main` 之上）。
 
 ---
@@ -44,7 +48,16 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & combinatorics library** pa
 
 ## 二、快速上手 / Quick Start
 
-假设你已有一份完成 `lake build` 的本地 `goldbach-proofs` 仓库路径 `$REPO`：
+### 0. 一键复验本工具包全部纯 Mathlib 定理与示例（推荐）
+```bash
+# 在 goldbach-proofs 仓库根目录运行（挂载于 research/grh-circle-toolkit/ 时零参数即可）：
+python research/grh-circle-toolkit/verify.py
+
+# 或在独立克隆仓库中指定任意已完成 lake build 的 lean 目录：
+python verify.py --project "$REPO/lean"
+```
+
+假设你已有一份完成 `lake build` 的本地 `goldbach-proofs` 仓库路径 `$REPO`，其余工程脚本用法如下：
 
 ### 1. 构建本地轻量 GRH 迭代桩（仅用于本地加速，绝不提交）
 ```bash

@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""One-command standalone verifier for the pure-Mathlib Lean 4.36.0 circle-method toolkit.
+
+Rebuilds `FareySobolevKit.lean`, `GreedyHittingSet.lean`, and `Examples.lean` into a
+temporary directory using the repository's pinned Lean + Mathlib cache, then audits
+`#print axioms` on six public declarations (strictly standard axioms only:
+`propext`, `Classical.choice`, `Quot.sound`).
+
+Usage (from goldbach-proofs repo root):
+  python research/grh-circle-toolkit/verify.py
+
+Or from a standalone clone of goldbach-grh-circle-toolkit:
+  python verify.py --project /path/to/goldbach-proofs/lean
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+
+AUDIT_DECLS = [
+    "GoldbachCircleToolkit.sum_sqfree_q_div_totient_le",
+    "GoldbachCircleToolkit.farey_integral_split",
+    "GoldbachCircleToolkit.short_window_sobolev_envelope",
+    "GoldbachCircleToolkit.greedy_hitting_set",
+    "GoldbachCircleToolkitExamples.shortWindowSobolevDemo",
+    "GoldbachCircleToolkitExamples.greedyHittingSetDemo",
+]
+
+
+def find_exe(name: str, explicit: Path | None, elan_home: Path | None) -> str:
+    if explicit:
+        return str(explicit)
+    if elan_home:
+        ext = ".exe" if os.name == "nt" else ""
+        cand = elan_home / "bin" / f"{name}{ext}"
+        if cand.exists():
+            return str(cand)
+    return name
+
+
+def main() -> int:
+    here = Path(__file__).resolve().parent
+    default_project = here.parent.parent / "lean"
+    ap = argparse.ArgumentParser(description="Verify FareySobolevKit, GreedyHittingSet, and Examples with strict axiom audit")
+    ap.add_argument("--project", type=Path, default=default_project, help="Lean project directory containing lean-toolchain & .lake")
+    ap.add_argument("--lake", type=Path, default=None, help="Optional explicit path to lake executable")
+    ap.add_argument("--lean", type=Path, default=None, help="Optional explicit path to lean executable")
+    ap.add_argument("--elan-home", type=Path, default=Path(os.environ["ELAN_HOME"]) if "ELAN_HOME" in os.environ else None)
+    args = ap.parse_args()
+
+    project_dir = args.project.resolve()
+    if not (project_dir / "lean-toolchain").exists():
+        print(f"ERROR: lean-toolchain not found in {project_dir}. Pass --project <path/to/lean>.", file=sys.stderr)
+        return 2
+
+    lean_root = here / "lean"
+    mods = [
+        ("GoldbachCircleToolkit.FareySobolevKit", lean_root / "GoldbachCircleToolkit" / "FareySobolevKit.lean"),
+        ("GoldbachCircleToolkit.GreedyHittingSet", lean_root / "GoldbachCircleToolkit" / "GreedyHittingSet.lean"),
+        ("Examples", lean_root / "Examples.lean"),
+    ]
+    for _, src in mods:
+        raw = src.read_bytes()
+        if b"\r" in raw:
+            print(f"ERROR: CRLF found in {src}", file=sys.stderr)
+            return 2
+
+    toolchain = (project_dir / "lean-toolchain").read_text(encoding="utf-8").strip()
+    env = os.environ.copy()
+    if args.elan_home:
+        env["ELAN_HOME"] = str(args.elan_home)
+        env["PATH"] = str(args.elan_home / "bin") + os.pathsep + env.get("PATH", "")
+    env["ELAN_TOOLCHAIN"] = toolchain
+
+    lake_exe = find_exe("lake", args.lake, args.elan_home)
+    lean_exe = find_exe("lean", args.lean, args.elan_home)
+
+    base_lean_path = subprocess.check_output(
+        [lake_exe, "env", sys.executable, "-c", "import os; print(os.environ.get('LEAN_PATH', ''))"],
+        cwd=project_dir,
+        env=env,
+        text=True,
+    ).strip()
+
+    with tempfile.TemporaryDirectory() as td:
+        build_dir = Path(td)
+        (build_dir / "GoldbachCircleToolkit").mkdir(parents=True, exist_ok=True)
+        env["LEAN_PATH"] = str(build_dir) + os.pathsep + base_lean_path
+
+        for mod_name, src in mods:
+            out_olean = build_dir.joinpath(*mod_name.split(".")).with_suffix(".olean")
+            print(f"[build] {mod_name} ...")
+            res = subprocess.run(
+                [lean_exe, "-R", str(lean_root), "-o", str(out_olean), str(src)],
+                cwd=project_dir,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            if res.stdout:
+                print(res.stdout, end="")
+            if res.stderr:
+                print(res.stderr, end="", file=sys.stderr)
+            if res.returncode != 0:
+                print(f"FAILED building {mod_name} (exit {res.returncode})", file=sys.stderr)
+                return res.returncode
+
+        audit_src = build_dir / "_AxiomAudit.lean"
+        audit_lines = [
+            "import GoldbachCircleToolkit.FareySobolevKit",
+            "import GoldbachCircleToolkit.GreedyHittingSet",
+            "import Examples",
+            "",
+        ] + [f"#print axioms {d}" for d in AUDIT_DECLS]
+        audit_src.write_bytes(("\n".join(audit_lines) + "\n").encode("utf-8"))
+
+        print("[audit] Checking axioms on 6 public declarations ...")
+        res = subprocess.run(
+            [lean_exe, "-R", str(build_dir), str(audit_src)],
+            cwd=project_dir,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        if res.stdout:
+            print(res.stdout, end="")
+        if res.stderr:
+            print(res.stderr, end="", file=sys.stderr)
+        if res.returncode != 0:
+            print(f"FAILED axiom audit (exit {res.returncode})", file=sys.stderr)
+            return res.returncode
+
+        found_map: dict[str, set[str]] = {}
+        for line in res.stdout.splitlines():
+            m = re.match(r"^'([^']+)' depends on axioms:\s*\[([^\]]*)\]", line.strip())
+            if m:
+                found_map[m.group(1)] = {a.strip() for a in m.group(2).split(",") if a.strip()}
+            m0 = re.match(r"^'([^']+)' does not depend on any axioms", line.strip())
+            if m0:
+                found_map[m0.group(1)] = set()
+
+        for decl in AUDIT_DECLS:
+            if decl not in found_map:
+                print(f"ERROR: Missing axiom report for {decl}", file=sys.stderr)
+                return 3
+            extra = found_map[decl] - ALLOWED_AXIOMS
+            if extra:
+                print(f"ERROR: Disallowed axioms in {decl}: {sorted(extra)}", file=sys.stderr)
+                return 4
+
+    print(f"ALL CHECKS PASSED ({len(AUDIT_DECLS)} declarations verified; standard axioms only; toolchain={toolchain})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
