@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """One-command standalone verifier for the pure-Mathlib Lean 4.36.0 circle-method toolkit.
 
-Rebuilds `FareySobolevKit.lean`, `GreedyHittingSet.lean`, and `Examples.lean` into a
-temporary directory using the repository's pinned Lean + Mathlib cache, then audits
-`#print axioms` on six public declarations (strictly standard axioms only:
-`propext`, `Classical.choice`, `Quot.sound`).
+Rebuilds all pure-Mathlib modules in `GoldbachCircleToolkit` and `Examples.lean` into a
+temporary directory using the repository's pinned Lean + Mathlib cache, checks strict LF
+line endings, and audits `#print axioms` on public declarations (strictly standard axioms
+only: `propext`, `Classical.choice`, `Quot.sound`).
 
 Usage (from goldbach-proofs repo root):
   python research/grh-circle-toolkit/verify.py
@@ -33,8 +33,24 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkit.unit_sum_pair_deficit",
     "GoldbachCircleToolkit.unit_root_norm_gap",
     "GoldbachCircleToolkit.tiltedDirichletKernel_norm_le",
+    "GoldbachCircleToolkit.circleKernelMass_le",
+    "GoldbachCircleToolkit.separated_weighted_sum",
+    "GoldbachCircleToolkit.vinogradov_reciprocal_sum",
+    "GoldbachCircleToolkit.fejer_identity",
+    "GoldbachCircleToolkit.fejerKernel_le_inv_sq",
+    "GoldbachCircleToolkit.measure_grid_sampling",
+    "GoldbachCircleToolkit.circlePoly_measure_sampling",
+    "GoldbachCircleToolkit.plancherel_L1_L2",
+    "GoldbachCircleToolkit.complex_mellin_exp",
+    "GoldbachCircleToolkit.gamma_vertical_energy",
+    "GoldbachCircleToolkit.gamma_vertical_energy_sq",
+    "GoldbachCircleToolkit.mangoldtConv_le_primePairCount",
+    "GoldbachCircleToolkit.exists_prime_pair_of_mangoldtConv_gt",
     "GoldbachCircleToolkitExamples.shortWindowSobolevDemo",
     "GoldbachCircleToolkitExamples.greedyHittingSetDemo",
+    "GoldbachCircleToolkitExamples.vinogradovHalfDemo",
+    "GoldbachCircleToolkitExamples.fejerQuarterDecayDemo",
+    "GoldbachCircleToolkitExamples.primePairBridgeDemo",
 ]
 
 
@@ -52,7 +68,7 @@ def find_exe(name: str, explicit: Path | None, elan_home: Path | None) -> str:
 def main() -> int:
     here = Path(__file__).resolve().parent
     default_project = here.parent.parent / "lean"
-    ap = argparse.ArgumentParser(description="Verify FareySobolevKit, GreedyHittingSet, and Examples with strict axiom audit")
+    ap = argparse.ArgumentParser(description="Verify all GoldbachCircleToolkit modules and Examples with strict axiom audit")
     ap.add_argument("--project", type=Path, default=default_project, help="Lean project directory containing lean-toolchain & .lake")
     ap.add_argument("--lake", type=Path, default=None, help="Optional explicit path to lake executable")
     ap.add_argument("--lean", type=Path, default=None, help="Optional explicit path to lean executable")
@@ -69,6 +85,9 @@ def main() -> int:
         ("GoldbachCircleToolkit.FareySobolevKit", lean_root / "GoldbachCircleToolkit" / "FareySobolevKit.lean"),
         ("GoldbachCircleToolkit.GreedyHittingSet", lean_root / "GoldbachCircleToolkit" / "GreedyHittingSet.lean"),
         ("GoldbachCircleToolkit.AnalyticTricksKit", lean_root / "GoldbachCircleToolkit" / "AnalyticTricksKit.lean"),
+        ("GoldbachCircleToolkit.VinogradovReciprocalKit", lean_root / "GoldbachCircleToolkit" / "VinogradovReciprocalKit.lean"),
+        ("GoldbachCircleToolkit.FejerSamplingKit", lean_root / "GoldbachCircleToolkit" / "FejerSamplingKit.lean"),
+        ("GoldbachCircleToolkit.PlancherelMellinPrimeKit", lean_root / "GoldbachCircleToolkit" / "PlancherelMellinPrimeKit.lean"),
         ("Examples", lean_root / "Examples.lean"),
     ]
     for _, src in mods:
@@ -122,6 +141,9 @@ def main() -> int:
             "import GoldbachCircleToolkit.FareySobolevKit",
             "import GoldbachCircleToolkit.GreedyHittingSet",
             "import GoldbachCircleToolkit.AnalyticTricksKit",
+            "import GoldbachCircleToolkit.VinogradovReciprocalKit",
+            "import GoldbachCircleToolkit.FejerSamplingKit",
+            "import GoldbachCircleToolkit.PlancherelMellinPrimeKit",
             "import Examples",
             "",
         ] + [f"#print axioms {d}" for d in AUDIT_DECLS]

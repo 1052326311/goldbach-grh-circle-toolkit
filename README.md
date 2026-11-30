@@ -2,53 +2,65 @@
 
 面向 Lean 4（`v4.36.0` + Mathlib）与 [`CGandGameEngineLearner/goldbach-proofs`](https://github.com/CGandGameEngineLearner/goldbach-proofs) 协作平台的**圆法基础定理库 + GRH 增量开发与提交前全链路验真工具包**。
 
-A reusable **pure-Mathlib Lean 4.36.0 circle-method & combinatorics library** paired with a **fast GRH incremental development and pre-submission verification toolkit** for [`CGandGameEngineLearner/goldbach-proofs`](https://github.com/CGandGameEngineLearner/goldbach-proofs).
+A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory library** paired with a **fast GRH incremental development and pre-submission verification toolkit** for [`CGandGameEngineLearner/goldbach-proofs`](https://github.com/CGandGameEngineLearner/goldbach-proofs).
 
-> **严格原创与归属标注 / Clear Attribution**: 详见 [`ATTRIBUTION.md`](./ATTRIBUTION.md)。本仓库仅包含我们独立编写的纯 Mathlib Lean 基础设施与通用开发脚本，**不含**任何未验收/开放任务的剧透证明，并明确致谢上游 `goldbach-proofs`、`lsernau/grh-lean` 与社区模块作者。
+> **严格原创与归属标注 / Clear Attribution**: 详见 [`ATTRIBUTION.md`](./ATTRIBUTION.md)。本仓库仅包含我们独立编写或独立精简重构的纯 Mathlib Lean 基础设施与通用开发脚本，**不含**任何未验收/开放任务的剧透证明，并明确致谢上游 `goldbach-proofs`、`lsernau/grh-lean` 与社区模块作者。
 
 ---
 
 ## 一、工具清单与归属总览 / Inventory & Provenance
 
-### A. 独立原创 Lean 4.36.0 纯 Mathlib 数学模块（0 `sorry`，严格标准公理集）
+### A. 纯 Mathlib Lean 4.36.0 数学模块（6 大模块，0 `sorry`，严格标准公理集）
 
-全部已通过 Lean `v4.36.0` + 全量 `import Mathlib` 验证，公理严格仅为 `[propext, Classical.choice, Quot.sound]`（**不依赖 GRH，不依赖任何 `goldbach-proofs` 社区模块**）：
+全部已通过 Lean `v4.36.0` + 全量 `import Mathlib` 编译与 `#print axioms` 审计，公理严格仅为 `[propext, Classical.choice, Quot.sound]`（**不依赖 GRH，不依赖任何 `goldbach-proofs` 社区模块**）：
 
 1. **[`lean/GoldbachCircleToolkit/FareySobolevKit.lean`](./lean/GoldbachCircleToolkit/FareySobolevKit.lean)**（1,478 行，独立原创）
-   - **无平方因子 Euler 乘积上界**：`sum_telescoping_inv_mul_pred`、`sqfree_mult_sum_le_exp`、`sqfree_totient_eq_prod`、`sqfree_div_totient_eq_sum`、`sum_sqfree_q_div_totient_le`（$\sum_{q \le Q} \mu(q)^2 \frac{q}{\varphi(q)}$）、`sum_sqfree_inv_totient_sq_le`（$\sum_{q \le Q} \frac{\mu(q)^2}{\varphi(q)^2}$）。
-   - **完整 Farey 序列剖分（$[0,1]$）**：`fareyPairs`、`fareyRatSet`、`fareyList`、`farey_bezout_successor`、`fareyExt_step`、`fareyPt_bounds`（每段弧宽精确落在 $[\frac{1}{2qQ}, \frac{1}{qQ}]$）、`farey_integral_split`（连续函数在 $[0,1]$ 上的积分精确拆分为所有 Farey 弧之和）、`farey_sum_reindex`。
-   - **复值积分 Cauchy–Schwarz + Parseval + Gallagher–Sobolev 短窗口包络**：`intervalIntegral_cauchy_schwarz`、`ftc_pointwise_sq_le`、`mode_integral_unit`、`trigPoly_parseval`、以及核心定理 **`short_window_sobolev_envelope`**（对任意落在长度 $H$ 短区间内的集合 $E \subseteq [X-H, X]$ 与满足 $Q^2 \le H$ 的 Farey 阶数 $Q$，给出每条 Farey 弧上的逐点包络 $M_k \ge \sup_{t \in I_k} |\sum_{n \in E} e(-nt)|$ 且 $\sum_k M_k^2 \le 17 H |E|$）。
+   - **无平方因子 Euler 乘积上界**：`sum_telescoping_inv_mul_pred`、`sqfree_mult_sum_le_exp`、`sqfree_totient_eq_prod`、`sum_sqfree_q_div_totient_le`、`sum_sqfree_inv_totient_sq_le`。
+   - **完整 Farey 序列剖分（$[0,1]$）**：`fareyPairs`、`fareyList`、`farey_bezout_successor`、`fareyPt_bounds`、`farey_integral_split`、`farey_sum_reindex`。
+   - **Gallagher–Sobolev 短窗口 Farey 包络**：`intervalIntegral_cauchy_schwarz`、`ftc_pointwise_sq_le`、`trigPoly_parseval`、以及核心定理 **`short_window_sobolev_envelope`**。
 
 2. **[`lean/GoldbachCircleToolkit/GreedyHittingSet.lean`](./lean/GoldbachCircleToolkit/GreedyHittingSet.lean)**（104 行，独立原创）
-   - **`greedy_hitting_set`**：纯 `Finset ℕ` 双重计数归纳的确定性贪心命中集引理：若集族 $\{S(n) \subseteq U\}_{n \in F}$ 满足每个 $|S(n)| \ge d$，则对任意步数 $t$ 存在 $B \subseteq U$ 满足 $|B| \le t$ 且未被命中的 $n \in F$ 个数至多为 $|F| (1 - d/|U|)^t$。
-   - 无需引入任何概率测度空间即可替代稀疏素数基/加性组合中的 Erdős 概率法。
+   - **`greedy_hitting_set`**：纯 `Finset ℕ` 双重计数归纳的确定性贪心命中集引理，在零概率测度依赖下替代稀疏素数基/加性组合中的 Erdős 概率法。
 
-3. **[`lean/GoldbachCircleToolkit/AnalyticTricksKit.lean`](./lean/GoldbachCircleToolkit/AnalyticTricksKit.lean)**（~290 行，纯 Mathlib 精简工具集，归属致谢见 `ATTRIBUTION.md`）
-   - **可数相位同时回归（Kronecker / Bohr 振荡与证伪引擎）**：`simultaneous_phase_recurrence`、`tsum_phase_recurrence`、`observable_arbitrarily_late_above`（15 行紧性子列证出任意绝对收敛零点级数的 $\Omega$-振荡与反例构造）。
-   - **零三角函数单位圆与单位根下界**：`unit_sum_pair_deficit`（平行四边形法则 + `nlinarith` 消去 `sqrt`/`cos`）、`unit_root_norm_gap`（纯代数伸缩证出 `1/q ≤ ‖t - 1‖`，完全不碰 `sin`/`π`）。
-   - **`AddCircle 1` 卷积核代数与指数倾斜 Dirichlet 核**：`circleKernel`、`circleKernel_mul_le`、`addCircle_lift_half`、`fourier_one_sub_norm_ge`、`tiltedDirichletKernel`、`tiltedDirichletKernel_norm_le`（用 $D_N(t)=\sum_{m<N} e^{m/N} e(mt)$ 无痛把指数平滑显式公式还原为锐截断素数和，彻底绕开 Perron 阶跃积分）。
+3. **[`lean/GoldbachCircleToolkit/AnalyticTricksKit.lean`](./lean/GoldbachCircleToolkit/AnalyticTricksKit.lean)**（288 行，纯 Mathlib 精简工具集，归属致谢见 `ATTRIBUTION.md`）
+   - **可数相位同时回归（Kronecker / Bohr 振荡与证伪引擎）**：`simultaneous_phase_recurrence`、`tsum_phase_recurrence`、`observable_arbitrarily_late_above`。
+   - **零三角函数单位圆与单位根下界**：`unit_sum_pair_deficit`、`unit_root_norm_gap`。
+   - **`AddCircle 1` 核代数与指数倾斜 Dirichlet 核**：`circleKernel`、`circleKernel_mul_le`、`addCircle_lift_half`、`fourier_one_sub_norm_ge`、`tiltedDirichletKernel`、`tiltedDirichletKernel_norm_le`（彻底绕开 Perron 阶跃积分）。
 
-4. **[`lean/Examples.lean`](./lean/Examples.lean)**（独立原创调用示例）与 **[`verify.py`](./verify.py)**（一键复验脚本）
-   - 提供 3 个独立可编译调用例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`。
-   - `verify.py` 可自动编译上述 4 个 Lean 模块至临时目录，并对 10 条公开声明执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
+4. **[`lean/GoldbachCircleToolkit/VinogradovReciprocalKit.lean`](./lean/GoldbachCircleToolkit/VinogradovReciprocalKit.lean)**（424 行，纯 Mathlib 精简工具集，归属致谢见 `ATTRIBUTION.md`）
+   - **`AddCircle 1` 核质量与球堆积界**：`circleKernelMass`、`circleKernelMass_le`（$\int_{\mathbb{T}} \frac{1}{\delta+\|t\|}\,dt \le 2\log(1+1/\delta)$）、`separated_far_reciprocal_sum`、`separated_weighted_sum`。
+   - **有理点分离与完整 Vinogradov 倒数和引理**：`addCircle_rational_norm_ge`、`circleKernel_row_sum`、`addCircle_mul_dist_lower`、**`vinogradov_reciprocal_sum`**（对任意满足 $|x-a/q| \le 1/q^2$ 的 $x$ 给出 $\sum_{m=1}^R \frac{1}{m\delta+\|mx\|}$ 的显式上界）。
+
+5. **[`lean/GoldbachCircleToolkit/FejerSamplingKit.lean`](./lean/GoldbachCircleToolkit/FejerSamplingKit.lean)**（389 行，纯 Mathlib 精简工具集，归属致谢见 `ATTRIBUTION.md`）
+   - **Fejér 核全套工具**：`distInt`、`fejerWeight`、`fejerKernel`、**`fejer_identity`**（精确三角权展开）、`norm_phase_sub_one_ge`、**`fejerKernel_le_inv_sq`**（$O(L^{-2}\| \alpha \|^{-2})$ 二次衰减）。
+   - **任意有限测度的 Sobolev–Gallagher 网格采样（通用大筛法）**：`cell_sobolev_upper`、**`measure_grid_sampling`**、`circlePoly_parseval`、**`circlePoly_measure_sampling`**（对任意网格质量 $\le B$ 的有限测度 $\mu$ 给出 $\int_0^1 |P(x)|^2 d\mu \le (2+4\pi^2) M B \sum |c_j|^2$）。
+
+6. **[`lean/GoldbachCircleToolkit/PlancherelMellinPrimeKit.lean`](./lean/GoldbachCircleToolkit/PlancherelMellinPrimeKit.lean)**（420 行，纯 Mathlib 精简工具集，归属致谢见 `ATTRIBUTION.md`）
+   - **实直线 $L^1 \cap L^2$ Plancherel 等距**：**`plancherel_L1_L2`**（桥接 Mathlib 的具体积分 `𝓕 f` 与抽象 `Lp.norm_fourier_eq`）。
+   - **复 Mellin–Laplace 变换与竖直 Gamma 能量**：**`complex_mellin_exp`**（全纯延拓证 $\int_0^\infty t^{s-1} e^{-zt} dt = \Gamma(s) z^{-s}$）、**`gamma_vertical_energy`**（精确等式）、**`gamma_vertical_energy_sq`**（带 $t^2$ 权重的竖直二阶矩上界）。
+   - **von Mangoldt 素数幂修剪与 1 行 Goldbach 桥**：`nonPrimeMangoldt_sum_le`、**`mangoldtConv_le_primePairCount`**、**`exists_prime_pair_of_mangoldtConv_gt`**。
+
+7. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
+   - 提供 6 个端到端可编译调用示例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`、`vinogradovHalfDemo`、`fejerQuarterDecayDemo`、`primePairBridgeDemo`。
+   - `verify.py` 自动编译全部 7 个 Lean 模块至临时目录、校验严格 LF 行尾，并对 **26 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
 
 > **关联已合并主干模块（上游平台已公开）**：我们独立完成的平方根模长 $L^2$ 能量底座 `per_denominator_energy_sqrt` 已随 `L-goldbach-frontier-sqrt-modulus-arc-band` 验收合并至上游主干 [`lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`](https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean)（构建于社区作者的 `Conjectures.Goldbach.FrontierGrhMediumZones` 与 `lsernau/grh-lean` 的 `Main` 之上）。
 
 ---
 
-### B. 独立原创工程开发与验真脚本（`scripts/`）
+### B. 工程开发脚本与内部工具书（`scripts/` & `docs/`）
 
-| 脚本 | 归属标注 | 核心功能 |
+| 文件 | 归属标注 | 核心功能 |
 | :--- | :--- | :--- |
+| [`docs/MASTER_TECHNIQUES_HANDBOOK.md`](./docs/MASTER_TECHNIQUES_HANDBOOK.md) | 内部工具书（明确标注上游启发模块） | 低强度精读 `goldbach-proofs` 主干大佬证明的滚动技巧工具书：已更新至**第 1–3 期**（覆盖 Kronecker 回归证伪、零三角单位圆亏损、指数倾斜 Dirichlet 核、Vinogradov 球堆积倒数和、Fejér + 任意测度大筛法、Plancherel + 复 Mellin 变换、素数幂修剪、8 阶矩窗口归约、PR `#7037` 内核回放复用，以及 V3+ 研究交叉启发矩阵）。 |
+| [`docs/LINNIK_GRH_ROADMAP.md`](./docs/LINNIK_GRH_ROADMAP.md) | 独立原创分析（致谢 #7018/#7017 与上游底座） | 结合 Ruelle 转移算子与 `Main`（GRH）的可解路线图与硬障碍排雷清单。 |
+| [`docs/WINDOWS_WORKFLOW.md`](./docs/WINDOWS_WORKFLOW.md) | 独立原创 | Windows 下 `gh` 代理清理、`GODEBUG=http2client=0`、多工作区克隆缓存复用及守卫避坑指南。 |
 | [`scripts/build_grh_stub.py`](./scripts/build_grh_stub.py) | 脚本独立原创；内嵌 5 条类型签名镜像自上游 `lsernau/grh-lean` | 生成仅用于本地快速迭代的轻量 `Statements.olean` + `Main.olean`（将每次编译从分钟级降到 10~25 秒；**严禁提交桩文件**）。 |
 | [`scripts/compile_fast.py`](./scripts/compile_fast.py) | 独立原创 | 复用缓存 `LEAN_PATH` 与本地分层 `.olean` 的秒级增量类型检查器。 |
 | [`scripts/verify_full_mathlib.py`](./scripts/verify_full_mathlib.py) | 独立原创 | 提交前模拟 CI 全量 `import Mathlib`、校验严苛 LF 行尾、解析 `#print axioms` 并按白名单拦截非法公理。 |
 | [`scripts/check_guards.py`](./scripts/check_guards.py) | 薄封装脚本独立原创；内部调用上游 `goldbach.py` 与 `outside-guard.mjs` | 一键串行运行 `local_check_proof`、`outside-guard.mjs imports` 与 `outside-guard.mjs closure`（检查 `comm_deps ≤ 16`）。 |
 | [`scripts/assemble_module.py`](./scripts/assemble_module.py) | 独立原创 | 将本地分层开发的多个 `.lean` 模块剥离中间 `import` 合并为严格 LF 单文件，并可选核对目标命题 SHA-256。 |
 | [`scripts/scan_open_gaps.py`](./scripts/scan_open_gaps.py) | 独立原创（读取上游 `gaps.json` 格式） | 扫描本地尚未落地的非 cut 命题，并计算任意社区模块的传递 `Conjectures.*` 依赖闭包大小。 |
-| [`docs/LINNIK_GRH_ROADMAP.md`](./docs/LINNIK_GRH_ROADMAP.md) | 独立原创分析（致谢 #7018/#7017 与上游底座） | 2026-12-01 实时题库核验：结合 #7018 Ruelle 转移算子与 `Main`（GRH）的可解路线图（Linnik 三连星、数字集不平衡素数）与硬障碍排雷清单。 |
-| [`docs/MASTER_TECHNIQUES_HANDBOOK.md`](./docs/MASTER_TECHNIQUES_HANDBOOK.md) | 内部工具书（明确标注上游启发模块） | 低强度精读 `goldbach-proofs` 主干大佬证明的滚动技巧工具书：第 1 期涵盖 Kronecker 相位回归证伪、零三角函数单位圆亏损、指数倾斜 Dirichlet 核绕开 Perron 积分与素数幂修剪。 |
-| [`docs/WINDOWS_WORKFLOW.md`](./docs/WINDOWS_WORKFLOW.md) | 独立原创 | Windows 下 `gh` 代理清理、`GODEBUG=http2client=0`、多工作区克隆缓存复用及守卫避坑指南。 |
 
 ---
 
@@ -102,19 +114,6 @@ python scripts/check_guards.py ./out/FinalProof.lean \
   --module Conjectures.Goldbach.MyTheorem \
   --rel-path lean/Conjectures/Goldbach/MyTheorem.lean \
   --community-imports Conjectures.Goldbach.FrontierGrhMediumZones
-```
-
-### 4. 直接验证本仓库的纯 Mathlib 模块（零 GRH 依赖）
-```bash
-python scripts/verify_full_mathlib.py \
-  lean/GoldbachCircleToolkit/FareySobolevKit.lean \
-  GoldbachCircleToolkit.short_window_sobolev_envelope \
-  --repo "$REPO" --allowed-axioms propext,Classical.choice,Quot.sound
-
-python scripts/verify_full_mathlib.py \
-  lean/GoldbachCircleToolkit/GreedyHittingSet.lean \
-  GoldbachCircleToolkit.greedy_hitting_set \
-  --repo "$REPO" --allowed-axioms propext,Classical.choice,Quot.sound
 ```
 
 ---
