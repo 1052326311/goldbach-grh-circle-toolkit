@@ -37,6 +37,8 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & combinatorics library** pa
 | [`scripts/check_guards.py`](./scripts/check_guards.py) | 薄封装脚本独立原创；内部调用上游 `goldbach.py` 与 `outside-guard.mjs` | 一键串行运行 `local_check_proof`、`outside-guard.mjs imports` 与 `outside-guard.mjs closure`（检查 `comm_deps ≤ 16`）。 |
 | [`scripts/assemble_module.py`](./scripts/assemble_module.py) | 独立原创 | 将本地分层开发的多个 `.lean` 模块剥离中间 `import` 合并为严格 LF 单文件，并可选核对目标命题 SHA-256。 |
 | [`scripts/scan_open_gaps.py`](./scripts/scan_open_gaps.py) | 独立原创（读取上游 `gaps.json` 格式） | 扫描本地尚未落地的非 cut 命题，并计算任意社区模块的传递 `Conjectures.*` 依赖闭包大小。 |
+| [`docs/LINNIK_GRH_ROADMAP.md`](./docs/LINNIK_GRH_ROADMAP.md) | 独立原创分析（致谢 #7018/#7017 与上游底座） | 2026-12-01 实时题库核验：结合 #7018 Ruelle 转移算子与 `Main`（GRH）的可解路线图（Linnik 三连星、数字集不平衡素数）与硬障碍排雷清单。 |
+| [`docs/WINDOWS_WORKFLOW.md`](./docs/WINDOWS_WORKFLOW.md) | 独立原创 | Windows 下 `gh` 代理清理、`GODEBUG=http2client=0`、多工作区克隆缓存复用及守卫避坑指南。 |
 
 ---
 
