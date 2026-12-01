@@ -10,3 +10,4 @@
 | 日期 | 任务 | 状态 | 记录 |
 | :--- | :--- | :--- | :--- |
 | 2026-12-01 | `L-goldbach-frontier-type2-b1-b1`（Type-II 格点 (1,1)，2861 pt） | 未完成，已释放 | [2026-12-01-frontier-type2-b1-b1.md](./2026-12-01-frontier-type2-b1-b1.md) |
+| 2026-12-01 | `L-goldbach-cut-56fe4d3c93ba2d0b10e28a6b`（bulk-288 的 `n≡4 mod 6` 下界，1245 pt） | 未完成，13 刀拆分后释放 | [2026-12-01-cut-56fe4d3c.md](./2026-12-01-cut-56fe4d3c.md) |
