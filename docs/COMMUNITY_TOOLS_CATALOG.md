@@ -1,6 +1,6 @@
 # 弱哥猜与哥德巴赫社区实用工具分类总目录 / Community Tools Catalog
 
-> **快照日期 / Snapshot**: `2026-12-01`（同步上游 [`CGandGameEngineLearner/goldbach-proofs`](https://github.com/CGandGameEngineLearner/goldbach-proofs) 主干至 `3f0615adc`，锁定工具链：Lean `v4.36.0`、Mathlib `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）。
+> **快照日期 / Snapshot**: `2026-12-01 22:12 CST`（同步上游 [`CGandGameEngineLearner/goldbach-proofs`](https://github.com/CGandGameEngineLearner/goldbach-proofs) 主干至 `538cf444f2`，锁定工具链：Lean `v4.36.0`、Mathlib `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`）。
 >
 > **定位与归属声明**：本文档仅做**导航索引、能力分类、依赖速查与互补选型对照**，**不拷贝**任何第三方 Lean 或脚本源码文件；所有第三方模块与工具的著作权、提交记录和许可证均归原作者及原仓库所有（完整致谢见 [`ATTRIBUTION.md`](../ATTRIBUTION.md)）。凡标注「✅ 已纯 Mathlib 吸收重构入本仓 M17–M19」的条目，均已由本仓独立重写与推广为 0 社区依赖、通过 `local_check_proof` 与 `verify.py` 三公理审计的纯 Mathlib 工具模块。
 >
@@ -106,6 +106,7 @@
 | :--- | :--- | :--- | :---: | :---: |
 | **`MertensRHLimit` & `COH2357/goldbach-094-cert`** | `@COH2357` · 讨论 [`#7128`](https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/7128)（PR `#7174` 因上游 `gap-of-file` 规则要求对应开放 gap 而关闭）& 讨论 [`#7183`](https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/7183)（[`COH2357/goldbach-094-cert`](https://github.com/COH2357/goldbach-094-cert)） | `MertensRHLimit` 以 `hRH` 为显式参数证 $x \ge 10^{19}$ 处 $|\sum_{p\le \lfloor x\rfloor} 1/p - (\log\log x + M_0)| \le 10^{-6}/\log x$（其零广义积分 $b\to\infty$ 极限收口核心已抽象重构入本仓 M18）；`goldbach-094-cert` 面向 Büthe `0.94` 数值壁垒证书与 MVA 区间校验 | 5（受信） / 外部仓 | 📦 讨论 & 外部仓（极限收口已入本仓 M18） |
 | **`TwistedPrimeSumGRH`** | `@JasperHuwww` · 讨论 [`#7167`](https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/7167) / 本仓 PR `#3`（[`lean/TwistedPrimeSumGRH/`](../lean/TwistedPrimeSumGRH/)） | GRH 下扭曲特征和、剩余类和与有理点 $a/q$ 附近 `N^ε` 界（25/25 公开声明公理洁净并过 `local_check_proof`）；其 van der Corput 一/二阶导数检验已解耦重构入本仓纯 Mathlib M19 | 2（`GmSmoothedExplicitFormula`） | ✅ 已合入本仓（VdC 已解耦入 M19） |
+| **`MajorArcGRH`** | `@JasperHuwww` · 本仓 [`lean/TwistedPrimeSumGRH/MajorArcGRH.lean`](../lean/TwistedPrimeSumGRH/MajorArcGRH.lean)，指南 [`docs/MAJOR_ARCS_GRH.md`](./MAJOR_ARCS_GRH.md) | GRH 下主弧积分：`major_arc_integral(_prime)` 把主弧上 $S_1S_2$ 换成模型 $(\mu(q)/\varphi(q))^2T_1T_2$ 对任意有界权 $\Phi$ 的积分误差 $\le 24K_m B\,Q^{5/2}\sqrt N\log^2N(\log N+1)$；`singular_integral`；二元主项 `major_arc_binary(_prime)`。θ 权版即平台题面写法（`rfl`）。不含 $\int_0^1 1_{\mathfrak M}$ 形式 | **1**（基于 `TwistedPrimeSumGRH`） | 🟡 PR 待审 |
 | **`ShortWindowImprovedDensity` & `LiLiuSquareRootExceptionalSet`** | `@Yukk325` / `@AaronZhu-dev` · `goldbach-proofs` 主干 `3f0615adc` | GRH 下短区间改进密度定理（6,041 行，仅 1 社区依赖 `FrontierGrhMediumZones`）与 Li–Liu 平方根级例外集骨架 | 1+ | ✅ 主干已合入 |
 | **`BvEndpointSplit` / `B22TerminalPrimeReduction` / `FiniteMajorPhaseBmorTailCutoff` / Ratios 条件三件套** | `@waaccll1123-sudo`、`@woshishabi-dashabi`、`@skayla2007`、`@rachovsky` 等 · `goldbach-proofs` 主干 `3f0615adc` | Bombieri–Vinogradov 端点切分、B22 终端素数归约、BMOR 尾截断有限主弧相位误差、以及 `RatiosConditionalPointwise` / `RatiosPrimeConductorPointwise` / `RatiosUniformPrimePairs` 条件比率接口 | 轻量 | ✅ 主干已合入 |
 | **`CenteredBVSubHalf`** | `@minjie703-lab` · PR [`#6924`](https://github.com/CGandGameEngineLearner/goldbach-proofs/pull/6924) | 对任意固定 $\sigma < 1/2$ 证中心化最坏剩余类 Bombieri–Vinogradov：$\sum_{q\le X^\sigma} \max_{(a,q)=1} |\psi(X;q,a) - \psi_{\mathrm{coprime}}(X,q)/\varphi(q)| \le C X/(\log X)^A$（关键一步 `centered_le_two_endpoint`） | **1** (`UnconditionalShort`) | 🟡 Open PR |
@@ -158,4 +159,42 @@
 | Linnik 幂和重数、$K$-移位桥、零对角 Parseval 与次弧带符号优控 | `SelbergSieveWheelKit`（M17：任意底数幂和重数 + 6 幂 `77,760` + 精确 $K$ 项二幂拆分与短区间/有限 Goldbach 桥）、`LinnikZeroDiagMajorantKit`、`FejerSamplingKit` | 主干具体 $K=11/12$ 实例模块 |
 | 多项式 6/8 阶矩、障碍判定、重因子剥离与全次数 Weyl–Hua | `PolynomialMomentBarrierKit`、`QuadraticStructuralDecompKit`、`PolynomialEnergyKit`、`WeylDifferencingHuaKit` | `Hua/HughesWooleyCubicEighthMoment`、`MomentLadder`、`FourDistinctBlockSpectrum` |
 | 显式 $\psi/\theta/\text{Mertens}$ 极限收口、阶跃端点与缺失类 Fourier 峰值 | `ExplicitChebyshevMertensKit`（M18：$\psi-\theta$ + Schoenfeld $\theta$ + Mertens 零广义积分极限收口 + 严格/闭阶跃端点 + 加权缺失类 Fourier 峰值）、`PlancherelMellinPrimeKit` | `COH2357/goldbach-094-cert`（$[10^{12},10^{19}]$ 数值壁垒）、`CenteredBVSubHalf`、`CenteredTriangleReduction`、`ShortWindowImprovedDensity` |
-| 多 Agent 攻坚、编译加速与提交前零失误质检 | `scripts/build_grh_stub.py`、`compile_fast.py`、`verify_full_mathlib.py`、`check_guards.py`、`to_delivery_fragment.py` | `goldbach-proof-teams`（PR `#7124`/`#7144`）、`WESSELL0` 回放预算评估、`lean-prune-tools` |
+| 多 Agent 攻坚、编译加速与提交前零失误质检 | `scripts/build_grh_stub.py`、`compile_fast.py`、`verify_full_mathlib.py`、`check_guards.py`、`to_delivery_fragment.py` | `goldbach-proof-teams`（PR `#7124`/`#7144`/`#7243`）、`WESSELL0` 回放预算评估、`lean-prune-tools` |
+
+---
+
+## 2026-12-01 晚间最新已合入证明引用与关联速查表（`18:56–22:12 CST`，上游至 `538cf444f2`）
+
+为推进讨论 [#7226](https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/7226)（统一公共工具库、引用索引与半成品接力区 RFC），下表对 `2026-12-01 18:56–22:12 CST` 新合入主干的 22 条验证/归档证明及最新待审工具/研究 PR 做源码级 `import`、头部引用与跨工作关联标注：
+
+### 1. 显式标注引用 + 实质跨工作串联（7 组，引用规范典范）
+
+| 时间 | 主干证明 / Commit（行数） | 作者 | 显式引用 | 核心导入与文献/讨论关联 |
+| :--- | :--- | :--- | :---: | :--- |
+| `22:12` | [`B13ResidualShortWindowConcentration`](https://github.com/CGandGameEngineLearner/goldbach-proofs/commit/538cf444f2) (`27,209L`) | `@dcyysoft` | ✅ | 导入 5 个社区模块（`B13*` 三件套 + `FareyHyperbolaRectangles` + `MixedB13ShortEvenMean`）；文件头致谢 `@skayla2007`、`xuanyou-li`、`PR #2489`；直连讨论 [#7223](https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/7223)（`@Mtrya`） |
+| `20:41` | [`CriticalPairPopularSums`](https://github.com/CGandGameEngineLearner/goldbach-proofs/commit/706179a4b1) (`3,032L`) | `@sheepylord` | ✅ | 导入 `PrimeLocalCompatibleColors` + `UnitNonemptyEven` 并在头部逐项列出声明；源自 `arXiv:2405.18576v2`，与下方 `ExactDensitySlowExceptions` 同源成对 |
+| `20:04` | [`FrontierType2B2B3ShortStep`](https://github.com/CGandGameEngineLearner/goldbach-proofs/commit/19ee70c200) (`1,939L`) | `@mtrya` | ✅ | 导入 `FrontierType2B2B4`，注释标明改写自 `PR #2468`；与 PR `#7187`（本仓 M19 吸收）及 Type-II 七模块簇相邻 |
+| `19:55` | [`WideMajorAllHeightFarZeroRemoval`](https://github.com/CGandGameEngineLearner/goldbach-proofs/commit/9ead17b44f) (`8,936L`) | `@429349613` | ✅ | 导入 `Main`（GRH），文件头标明改写自 `FrontierGrhMediumZones`（`4533e41dd7`）并致谢 `@muxkin`（`#2458`）、`@DFQDZZ`（`#316`）；源自 `arXiv:1804.05561` |
+| `19:54` | [`DigitalInteriorSparseLayers`](https://github.com/CGandGameEngineLearner/goldbach-proofs/commit/6192d44c53) (`1,613L`) | `@qmhou` | ✅ | 导入 `DigitalSparseWeightSlices`，文件头致谢 `@ant39140` 与 Cumberbatch `arXiv:2402.07921`；与 PR `#7039`（本仓 M18 吸收）同属数字受限方向 |
+| `19:17` | [`LinnikSixForbiddenExponents`](https://github.com/CGandGameEngineLearner/goldbach-proofs/commit/3259c38cbc) (`242L`) | `@qmhou` | ✅ | 导入 `Task356f2f21`，头部致谢 `@yanze6767` 六幂计数；由 PR `#7155`（`@WeiKun`）提出，与 PR `#7091`（本仓 M17 吸收）互补 |
+| `18:56` / `19:22` | [`ChenCubicResidueSummands` (Archive)](https://github.com/CGandGameEngineLearner/goldbach-proofs/commit/10219ff944) (`38,312L`) & [`ChenForcedThree`](https://github.com/CGandGameEngineLearner/goldbach-proofs/commit/767cfbc156) (`43,742L`) | `@fdreamsu` / `@hewkick` | ✅ | 同源 `arXiv:2508.16400`；`@fdreamsu` 为 PR `#7194` `additional_proofs` 重验归属台首例归档（导入 10 社区模块、引用 6 个历史 PR）；`@hewkick` 导入 8 社区模块 + `Main` 并标注 27 处 `OAI.NumberTheory.SiegelZeros` 改写 |
+
+### 2. 有实质路线/讨论关联但代码内缺显式出处的最新证明（15 条）
+
+| 时间 | 主干证明 / Commit（行数） | 作者 | 依赖形态 | 补标上下游与跨工作关联 |
+| :--- | :--- | :--- | :---: | :--- |
+| `21:54`–`22:00` | `LiLiuPrimePowerRemoval` (`522L`) / `LiLiuOddCharacterProjection` (`270L`) / `LiLiuSpectralZeroFreeFactor` (`81L`) | `@kewang0622` / `@saladday` | 纯 Mathlib | PR `#7206`/`#7212` 新发 Li–Liu 谱方法路线 4 题已闭合 3 题（仅剩 `challenge_only` 核积分算子范数 `LiLiuSpectralNormRegion`）；源自山大 Li–Liu 谱方法，`PrimePowerRemoval` 与本仓 M5 素数幂剥离对照 |
+| `21:54` | `Task37c554ff148b52930367d702` (`5,877L`) | `@cediric` | 硬导入 | 导入 `Task1a84cf0e`（前提 1/4），系 `cut-8953c8c1`（$10^{10}\le x\le 10^{11}$ 双侧 $\psi$ 界）前提 2/4；关联讨论 `#7217`（`@yazhanzhong`）、`#7239`（`@zekunlou`）及 `COH2357/goldbach-094-cert` |
+| `19:47`–`21:59` | `FiniteRough58To316` (`452L`) / `FiniteRough229To1303` (`453L`) / `FiniteRoughFourFourteen` (`2,160L`) | `@ragdollsandrone` / `@cuckoo23134` | 跨作者接力 | `@cuckoo23134` 直接 `import FiniteRough58To316` + `GmUnsmoothPsiAp` + `Main` 完成 `finite-rfc-fourth` 接力 |
+| `19:13`–`21:58` | `Rfc11Top316LowerSeamExtension` (`5L`) / `Rfc12CutpointMillionDoubleCover` (`4,258L`) / `FiniteSiftedSquareCostHandoff` (`1,934L`) | `@qmhou` / `@waaccll1123-sudo` | 硬导入 / 纯 Mathlib | `finite-rfc-third`（$10^{316}$ 切点覆盖 + 模 `30030` 轮筛链）：分别复用 `@jingjinlxx` `Rfc11Top316TailThrough32768` 与 `Rfc11Top316AnchorBank`，关联 PR `#7213`、讨论 `#7231` 及 `FiniteG3` |
+| `19:29` | `ExactDensitySlowExceptions` (`725L`) | `@waaccll1123-sudo` | 纯 Mathlib | 零社区依赖自给自足证完；与 `CriticalPairPopularSums` 同源 `arXiv:2405.18576v2` |
+| `19:23` | `CubicSharedWindowResidueMass` (`415L`) | `@feng-ruijie` | 硬导入 | 导入 `Main` + `GrhWindowsWindow` + `ExplicitPsiSubTheta`；源自 `arXiv:1405.6592` |
+| `19:08` / `19:18` | `FixedApBmorClassical` (`128L`) / `ExceptionalZeroProgressions` (`255L`) | `@kewang0622` / `@xiaoshihou514` | 硬导入 | 均导入 `Main` + `GrhProgressionError` 闭合经典/例外零点接口，对应 BMOR (`BeMaObRe-IJM-2018`) 与 Siegel 零点经典文献 |
+| `19:15` | `BinaryShiftPeripheralDesert` (`278L`) | `@idyllic47` | 硬导入 | 导入 `VinogradovPolylogMinorSaving`；源自 `preprints.org/manuscript/202610.2486/v1` |
+
+### 3. 晚间最新待审工具 / 研究 PR 快照
+
+- **PR [`#7225`](https://github.com/CGandGameEngineLearner/goldbach-proofs/pull/7225)**（`@zzxxyy2007`）：`[library]` RH $\implies x > e^{100}$ 显式 Mertens 下界（关联 `#7128`、PR `#7202` 与本仓 M18）。
+- **PR [`#7224`](https://github.com/CGandGameEngineLearner/goldbach-proofs/pull/7224)**（`@zzxxyy2007`）：碰撞任务精确归约到锐六阶矩界（关联本仓 M8/M14 与 `#6875`/`#7063`）。
+- **PR [`#7229`](https://github.com/CGandGameEngineLearner/goldbach-proofs/pull/7229)**（`@29r6mwyhzw-commits`）：向 `goldbach-proof-teams` 补充 `engine-coverage.md` 与 `PacketHalfLevelAudit.lean`。
+- **工程基建**：PR [`#7243`](https://github.com/CGandGameEngineLearner/goldbach-proofs/pull/7243)（`@Min-L-in` 修 `validate_proof.py` 零公理误报）、PR [`#7242`](https://github.com/CGandGameEngineLearner/goldbach-proofs/pull/7242)（`@muxkin` 放宽 `CheckLemma` `readBigNat` 上限至 2 MiB）、PR [`#7219`](https://github.com/CGandGameEngineLearner/goldbach-proofs/pull/7219)（`@zxl0714` 按真实依赖复用 CI 缓存）、PR [`#7213`](https://github.com/CGandGameEngineLearner/goldbach-proofs/pull/7213)（`@zdu881` 修复旧模块路径）。
