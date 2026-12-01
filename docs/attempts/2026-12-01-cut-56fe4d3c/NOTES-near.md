@@ -109,6 +109,21 @@ CutB2.choose_H_eventually : ∃ N,
 （由 `Nat.pow_log_le_self` + `Real.log_le_log` 得到 `Nat.log 2 (n+2) ≤ log(n+2)/log 2` 再平方）。
 下游把 `near_bound` 里的 `Q` 换成 `Qr` 时用它 + `Real.log` 单调性即可。
 
+**加强版（直接对接 `near_bound`）**：`CutB2.frozen_bound_eventually`
+
+```
+CutB2.frozen_bound_eventually : ∃ N,
+  ∀ n ≥ N,
+    4 * Real.log 4 * ↑n ^ (1 / 4) * ↑(CutB2.Q n) * (1 + Real.log ↑(CutB2.Q n)) ^ 2 *
+        (Real.log 4 + 1 + Real.log (↑n / ↑n ^ (1 / 4)) + 2 * Real.log ↑(CutB2.Q n)) ≤
+      ↑n / 1152
+```
+
+这就是冻结右端取 `H = n^(1/4)`、`Q` 仍为整数版本时最终 ≤ `n/1152` 的结论：
+用 `Q_le_Qr`（`(Q n : ℝ) ≤ Qr n`）+ `Real.log` 单调性把 `choose_H_eventually` 里的
+`Qr` 换回 `Q`（`Q n ≥ 1` 由 `Nat.le_log_of_pow_le` 得，`gcongr` 逐因子比较），
+阈值取 `max N₁ 2`。下游可以直接 `near_bound` + 这条用，不必再管 `Qr`。
+
 ## 4. 注意（记号坑）
 
 在 Lean 里 `((n:ℝ)^(1/4))` 不写类型标注时，`1/4` 会被默认成 **ℕ** 除法
@@ -118,7 +133,7 @@ CutB2.choose_H_eventually : ∃ N,
 ## 5. 守卫与复现
 
 守卫：文件无 `"`、无 `%`、无 `sorry`/`axiom`/`native_decide`、无 `attribute`、
-无 `set_option`、纯 LF（CR=0，337 行）。
+无 `set_option`、纯 LF（CR=0，425 行）。
 
 复现命令（在 `official/lean` 下）：
 
@@ -128,5 +143,6 @@ $env:ELAN_HOME = "E:\development\fuck-around\goldbach-tools\elanhome"
 lake env lean E:\development\fuck-around\goldbach\work\cut56\b2\Near.lean
 ```
 
-结果：退出码 0，仅打印三段 `#check` 输出。
+结果：退出码 0（无 warning），只打印 #check 输出（BulkNearShiftBound、
+near_bound、Q_le_Qr、choose_H_eventually、frozen_bound_eventually）。
 未 claim/submit/push，未改动 `official`（只读 import）。

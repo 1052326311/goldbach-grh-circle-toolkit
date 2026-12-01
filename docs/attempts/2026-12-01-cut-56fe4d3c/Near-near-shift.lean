@@ -401,6 +401,12 @@ theorem frozen_bound_eventually : ∃ N : ℕ, ∀ n ≥ N,
       rw [log_div_fourth_root hn0]
       linarith
     linarith
+  have hQr0 : 0 ≤ Qr n := le_trans (by linarith : (0:ℝ) ≤ (Q n : ℝ)) hQle
+  have hnonneg1 : 0 ≤ 4 * Real.log 4 * (n:ℝ)^(1/4 : ℝ) * Qr n := by
+    have hL : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+    have hr : 0 ≤ (n:ℝ)^(1/4 : ℝ) := Real.rpow_nonneg (le_of_lt hn0) _
+    have h4 : (0:ℝ) ≤ 4 := by norm_num
+    exact mul_nonneg (mul_nonneg (mul_nonneg h4 hL) hr) hQr0
   have hmono :
       4 * Real.log 4 * ((n:ℝ)^(1/4 : ℝ)) * (Q n : ℝ) *
           (1 + Real.log (Q n : ℝ))^2 *
@@ -415,3 +421,4 @@ end CutB2
 #check @CutB2.near_bound
 #check @CutB2.Q_le_Qr
 #check @CutB2.choose_H_eventually
+#check @CutB2.frozen_bound_eventually
