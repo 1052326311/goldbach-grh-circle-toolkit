@@ -12,6 +12,9 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `ArithProgCircleKit`
 - `PolynomialMomentBarrierKit`
 - `FiberGaussCircleKit`
+- `PrescribedResiduePacketsAC`
+- `LinnikZeroDiagMajorantKit`
+- `QuadraticStructuralDecompKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -23,6 +26,9 @@ import GoldbachCircleToolkit.PlancherelMellinPrimeKit
 import GoldbachCircleToolkit.ArithProgCircleKit
 import GoldbachCircleToolkit.PolynomialMomentBarrierKit
 import GoldbachCircleToolkit.FiberGaussCircleKit
+import GoldbachCircleToolkit.PrescribedResiduePacketsAC
+import GoldbachCircleToolkit.LinnikZeroDiagMajorantKit
+import GoldbachCircleToolkit.QuadraticStructuralDecompKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -188,5 +194,60 @@ theorem singleModulusTypeIIBarrierDemo {q a M L : ℕ} (hq : 1 ≤ q) (hMq : M <
         ((((Icc 1 M) ×ˢ (Icc 1 L)).filter
           (fun p => Nat.mod (p.1 * p.2) q = Nat.mod a q)).card : ℂ) :=
   typeII_single_modulus_barrier hq hMq ha α
+
+/-- Example 10: Prescribed-residue singular series uniform lower bound (`PrescribedResiduePacketsAC`):
+for every modulus `q ≥ 1`, truncation `P`, and even target `n`, the prescribed-residue main term
+is uniformly at least `n / (2 * q)`. -/
+theorem prescribedSingularSeriesDemo {q P n : ℕ} (hq : 1 ≤ q) (heven : Even n) :
+    (n : ℝ) / (2 * (q : ℝ)) ≤
+      ((q : ℝ) / ((Nat.totient q : ℝ) ^ 2)) * prescribedSingularSeries q P n * (n : ℝ) :=
+  prescribedMainTerm_ge hq heven
+
+/-- Example 11: Zero-diagonal Parseval identity for `Re(G₀²)` (`LinnikZeroDiagMajorantKit`):
+integrating `‖expPoly N f α‖^2 * Re(dyadicG0 1 L α ^ 2)` over `[0, 1]` hits only strictly positive
+even shifts `2^(1 + 2 u₀) + 2^(1 + 2 u₁)` with zero diagonal penalty. -/
+theorem linnikZeroDiagDemo (N L : ℕ) (f : ℕ → ℝ) (C₁ : ℝ) (sing : ℕ → ℝ)
+    (hsieve : ∀ h : ℕ, 1 ≤ h → Even h → diffCount N f h ≤ (C₁ / 2) * sing h * (N : ℝ)) :
+    (∫ α in (0 : ℝ)..1,
+      ‖expPoly N f α‖ ^ 2 * ((dyadicG0 1 L α) ^ 2 * (dyadicG1 1 L α) ^ 0).re) ≤
+    (C₁ / 2) *
+      (∑ w ∈ Fintype.piFinset (fun _ : Fin 2 => range L) ×ˢ
+            Fintype.piFinset (fun _ : Fin 0 => range L),
+        sing (dyadicTupleShift 1 2 0 w.1 w.2)) * (N : ℝ) :=
+  integral_re_dyadicMonomial_upper_sieve (by decide) (by decide) f C₁ sing hsieve
+
+/-- Example 12a: Repaired greedy heavy-divisor fiber peeling (`QuadraticStructuralDecompKit`):
+any positive finite set decomposes into disjoint heavy congruence fibers (`|F_j| ≥ τ`, `d_j > D`)
+plus a genuine fiber-bounded pseudorandom residue. -/
+theorem heavyFiberPeelingDemo (A : Finset ℕ) (hpos : ∀ n ∈ A, 1 ≤ n) (D τ : ℕ) (hτ : 1 ≤ τ) :
+    ∃ (fibers : List (ℕ × Finset ℕ)) (Apseudo : Finset ℕ),
+      fibers.length * τ ≤ A.card ∧
+      (∀ d : ℕ, D < d → (Apseudo.filter (fun n => d ∣ n)).card < τ) ∧
+      A.card = (fibers.map (fun p => p.2.card)).sum + Apseudo.card := by
+  obtain ⟨fibers, Apseudo, -, hlen, -, hpseudo, -, hsum⟩ :=
+    heavy_divisor_fiber_peeling A hpos D τ hτ
+  exact ⟨fibers, Apseudo, hlen, hpseudo, hsum⟩
+
+/-- Example 12b: Shifted-AP non-resonance theorem (`QuadraticStructuralDecompKit`):
+for an odd prime modulus `p ≥ 3 * L` and any nonzero residue `1 ≤ r₀ < p`, cubic (`r = 3`)
+quadratic-sum collisions on `{r₀ + p * i | 0 ≤ i < L}` collapse to the 2D Vinogradov system. -/
+theorem shiftedAPNoResonanceDemo {p r₀ L : ℕ} (hp : Nat.Prime p) (hp3 : 3 ≤ p)
+    (hr₀1 : 1 ≤ r₀) (hr₀lt : r₀ < p) (hL : 3 * L ≤ p)
+    (u v : Fin 3 → ℕ) (hu : ∀ j, u j < L) (hv : ∀ j, v j < L)
+    (heq : ∑ j : Fin 3, (r₀ + p * u j) ^ 2 = ∑ j : Fin 3, (r₀ + p * v j) ^ 2) :
+    (∑ j : Fin 3, u j = ∑ j : Fin 3, v j) ∧
+      (∑ j : Fin 3, (u j) ^ 2 = ∑ j : Fin 3, (v j) ^ 2) := by
+  have h2not : ¬ p ∣ 2 * r₀ := by
+    intro hdvd
+    rcases hp.dvd_mul.mp hdvd with h2 | hr
+    · have : p ≤ 2 := Nat.le_of_dvd (by decide) h2
+      omega
+    · have : p ≤ r₀ := Nat.le_of_dvd (by omega) hr
+      omega
+  have hcop : Nat.Coprime (2 * r₀) p := (hp.coprime_iff_not_dvd.mpr h2not).symm
+  have hres : 3 * L * Nat.gcd (2 * r₀) p ≤ p := by
+    rw [hcop.gcd_eq_one, mul_one]
+    exact hL
+  exact shiftedAP_quadSum_inj_of_res_denom (by omega) hres u v hu hv heq
 
 end GoldbachCircleToolkitExamples

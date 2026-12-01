@@ -309,8 +309,11 @@ theorem universal_quadratic_moment_barrier {r : ℕ} (hr : 2 ≤ r) {α η β C 
 /-! ## Section 3: Structural Divisor Partition & Dyadic Power-Saving Assembly -/
 
 /-- Exact partition of any finite set `A ⊆ ℕ` at divisor cutoff `D`:
-elements carrying a large divisor `d > D` (structured congruence part) plus
-`D`-divisor-bounded elements (pseudorandom complement). -/
+elements carrying a divisor `d > D` plus `D`-divisor-bounded elements.
+Note: because `n ∣ n` for every `n`, the second filter is empty whenever every element
+of `A` exceeds `D`. For non-vacuous structural/pseudorandom decomposition on a dyadic
+slice `[L, 2L)` with `D < L`, use `properDivisor_split_card` below or
+`QuadraticStructuralDecompKit.heavy_divisor_fiber_peeling`. -/
 theorem divisor_split_card (A : Finset ℕ) (D : ℕ) :
     A.card = (A.filter (fun n => ∃ d, D < d ∧ d ∣ n)).card +
       (A.filter (fun n => ∀ d, d ∣ n → d ≤ D)).card := by
@@ -333,6 +336,35 @@ theorem divisor_split_card (A : Finset ℕ) (D : ℕ) :
     intro n h1 h2
     obtain ⟨d, hgt, hd⟩ := (mem_filter.mp h1).2
     have hle := (mem_filter.mp h2).2 d hd
+    omega
+  conv_lhs => rw [hunion]
+  exact card_union_of_disjoint hdisj
+
+/-- Non-vacuous proper-divisor partition of `A ⊆ ℕ` at cutoff `D`:
+elements possessing a strictly proper divisor `D < d < n` (`d ∣ n`) plus elements whose
+proper divisors all lie in `[1, D]` (which in particular retains all primes in `A`). -/
+theorem properDivisor_split_card (A : Finset ℕ) (D : ℕ) :
+    A.card = (A.filter (fun n => ∃ d, D < d ∧ d < n ∧ d ∣ n)).card +
+      (A.filter (fun n => ∀ d, d < n → d ∣ n → d ≤ D)).card := by
+  have hunion : A = A.filter (fun n => ∃ d, D < d ∧ d < n ∧ d ∣ n) ∪
+      A.filter (fun n => ∀ d, d < n → d ∣ n → d ≤ D) := by
+    ext n
+    simp only [mem_union, mem_filter]
+    constructor
+    · intro hn
+      by_cases h : ∃ d, D < d ∧ d < n ∧ d ∣ n
+      · exact Or.inl ⟨hn, h⟩
+      · refine Or.inr ⟨hn, fun d hdn hd => ?_⟩
+        by_contra hlt
+        push Not at hlt
+        exact h ⟨d, hlt, hdn, hd⟩
+    · rintro (⟨hn, _⟩ | ⟨hn, _⟩) <;> exact hn
+  have hdisj : Disjoint (A.filter (fun n => ∃ d, D < d ∧ d < n ∧ d ∣ n))
+      (A.filter (fun n => ∀ d, d < n → d ∣ n → d ≤ D)) := by
+    rw [Finset.disjoint_left]
+    intro n h1 h2
+    obtain ⟨d, hgt, hlt, hd⟩ := (mem_filter.mp h1).2
+    have hle := (mem_filter.mp h2).2 d hlt hd
     omega
   conv_lhs => rw [hunion]
   exact card_union_of_disjoint hdisj

@@ -10,7 +10,7 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 
 ## 一、工具清单与归属总览 / Inventory & Provenance
 
-### A. 纯 Mathlib Lean 4.36.0 数学模块（9 大模块，0 `sorry`，严格标准公理集）
+### A. 纯 Mathlib Lean 4.36.0 数学模块（12 大模块，0 `sorry`，严格标准公理集）
 
 全部已通过 Lean `v4.36.0` + 全量 `import Mathlib` 编译与 `#print axioms` 审计，公理严格仅为 `[propext, Classical.choice, Quot.sound]`（**不依赖 GRH，不依赖任何 `goldbach-proofs` 社区模块**）：
 
@@ -45,19 +45,32 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
    - **指定剩余类素数幂修剪与 1 行桥**：`apMangoldtConv_le_primePairCount`、**`ap_exists_prime_pair_of_mangoldtConv_gt`**（直接对接 `p + r = n ∧ p ≡ a ∧ r ≡ b (mod q)`）。
    - **一致坏模提取与 $L^2$ 例外计数**：**`markov_exceptional_moduli_set`**、`l2_exception_count_le`。
 
-8. **[`lean/GoldbachCircleToolkit/PolynomialMomentBarrierKit.lean`](./lean/GoldbachCircleToolkit/PolynomialMomentBarrierKit.lean)**（405 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
+8. **[`lean/GoldbachCircleToolkit/PolynomialMomentBarrierKit.lean`](./lean/GoldbachCircleToolkit/PolynomialMomentBarrierKit.lean)**（437 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
    - **纤维 Cauchy–Schwarz 与任意阶二次加性能量下界**：`collisionCount_ge_sq_div_image`、**`scaledAP_quadEnergy_lower`**（对缩放等差集 `scaledAP d L` 给出 $E_r \ge L^{2r-2}/(4r)$）。
    - **全 $r \ge 2$ 通用二次黑盒矩障碍定理**：**`quadratic_moment_barrier_sharp`**（锐条件 $\eta + \alpha\beta < (2r-2)\alpha$）与 **`universal_quadratic_moment_barrier`**（严格证明对任意 $r \ge 2$、任意目标指数 $\alpha \in (0, 1/2)$ 如 $3/7$，黑盒 $L^{2r}$ 能量界均无法突破 $1/2$ 壁垒）。
-   - **结构/伪随机分解与二进异常集总装**：`divisor_split_card`、**`dyadic_power_union_bound`**。
+   - **结构/伪随机分解与二进异常集总装**：`divisor_split_card`（附空集防踩坑说明）、**`properDivisor_split_card`**（真因子非空真划分）与 **`dyadic_power_union_bound`**。
 
 9. **[`lean/GoldbachCircleToolkit/FiberGaussCircleKit.lean`](./lean/GoldbachCircleToolkit/FiberGaussCircleKit.lean)**（827 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
    - **一般模单位纤维与无互素假设 Plancherel 恒等式**：`unitFiber`、`totient_mul_unitFiber_card`、`unitFiber_card_le`、**`fiberGaussSum_sq_sum_eq`**（$\varphi(q)\sum_{\chi \bmod r_1 q} \|G_{q,a}(\chi; u, r_1)\|^2 = \varphi(r_1 q)^2$）、**`fiberGaussSum_norm_sum_le`**（$L^1$ 界 $\le \varphi(r_1 q)\sqrt{r_1}$）。
    - **主特征纤维和精确消没与按剩余类 $L^2$ 省 $\varphi(q)$**：**`fiberGaussSum_principal_eq_zero_of_not_coprime`**（$\gcd(r_1, q) > 1$ 时主特征纤维和恒为 $0$）、**`apCharacterExpansion_sq_sum_over_residues`**（对全部 $a \in (\mathbb{Z}/q\mathbb{Z})^\times$ 求平方和精确省满一个 $\varphi(q)$）。
    - **$q$-缩放 GRH 逐点配平（全模 $N^{1/3}$ 界）与单模 Type-II 障碍**：**`qScaled_grh_pointwise_balance`**（$Q_1 = \lfloor\sqrt{N/q}\rfloor$ 精确配平至 $2 N^{3/4}/q^{1/4}$）、**`qScaled_grh_cubeRoot_margin`**（$q^3 L^4 \le N$ 时全模 $q \le N^{1/3}/L^{4/3}$ 一致超越主项尺度 $N/q$）、**`typeII_single_modulus_barrier`**（$M < q$ 时单模双线性指数和可精确取到平凡计数，无任何抵消）。
 
-10. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
-    - 提供 12 个端到端可编译调用示例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`、`vinogradovHalfDemo`、`fejerQuarterDecayDemo`、`primePairBridgeDemo`、`apPrescribedResidueBridgeDemo`、`quadraticThreeSeventhsBarrierDemo`、`universalSixthMomentBarrierDemo`、`fiberGaussPrincipalVanishDemo`、`qScaledCubeRootDemo`、`singleModulusTypeIIBarrierDemo`。
-    - `verify.py` 自动编译全部 10 个 Lean 模块至临时目录、校验严格 LF 行尾，并对 **53 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
+10. **[`lean/GoldbachCircleToolkit/PrescribedResiduePacketsAC.lean`](./lean/GoldbachCircleToolkit/PrescribedResiduePacketsAC.lean)**（795 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
+    - **互素剩余类奇异级数一致下界（`#7133` Packet A）**：`prod_one_sub_inv_sq`、**`prescribedSingularSeries_gt_half`**（对全模 $q \ge 1$、全截断 $P$ 与所有偶数 $n$ 给出 $\mathfrak{S}^{(q)}_P(n) > 1/2$）、**`prescribedSingularSeries_odd_gt_one`**（奇模 $q$ 加强至 $> 1$）、`prescribedSingularSeries_eq_powerset_sum`（无平方因子 Euler 乘积精确展开）、**`prescribedMainTerm_ge`**（主项一致 $\ge n/(2q)$）。
+    - **精确模 $q$ Vaughan 分解与大因子 Type-II $q^2$-弧归约（`#7133` Packet C）**：**`vaughan_identity_pointwise`**（纯 `ArithmeticFunction` 环代数精确 Vaughan 恒等式）、**`apMangoldtSum_vaughan_decomp`**（Head + Type Ia − Type Ib − Type II 精确拆解）、`apVaughanHead_norm_le`、**`apInnerSum_norm_le_apGeomSum`**（直连 `ArithProgCircleKit.apGeomSum`，端点误差 $\le 2$）、**`apTypeII_inner_geom_bound`**（精确暴露大因子 Type-II 内层频率 `(h * (q * q)) • t`）。
+
+11. **[`lean/GoldbachCircleToolkit/LinnikZeroDiagMajorantKit.lean`](./lean/GoldbachCircleToolkit/LinnikZeroDiagMajorantKit.lean)**（464 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
+    - **零对角差值 Parseval 与偶/奇二幂单一项（`#7134` Packet 2）**：`integral_phase_int`、`integral_normSq_expPoly_mul_phase`、**`integral_normSq_expPoly_mul_re_phase`**、`dyadicTupleShift_pos` / `dyadicTupleShift_even` / `dyadicTupleShift_le`、`dyadicMonomial_eq_sum`、**`integral_normSq_expPoly_mul_re_dyadicMonomial`**（精确零对角 Parseval）与 **`integral_re_dyadicMonomial_upper_sieve`**（零对角上界筛接入）。
+    - **带符号逐点 `L² + Re(H)` 次弧优控积分桥**：**`minor_arc_pointwise_majorant_bound`**（允许 $\operatorname{Re}(H)$ 逐点取负，严格将次弧积分拆解为全圆减主弧）。
+
+12. **[`lean/GoldbachCircleToolkit/QuadraticStructuralDecompKit.lean`](./lean/GoldbachCircleToolkit/QuadraticStructuralDecompKit.lean)**（388 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
+    - **对称区间与小目标吸收归约（`#5624` Packet 1）**：`symm_Icc_card_le_pos`、`small_quadratic_targets_card_le`、**`quadratic_cut_reduce_to_dyadic`**。
+    - **修复版贪心重整除纤维剥离（`#5624` Packet 2）**：**`heavy_divisor_fiber_peeling`**（替换原单元素因子过滤的空集缺陷，以强归纳贪心剥离大小 $\ge \tau$ 的不交重整除纤维，纤维数 $\le |A|/\tau$，残余满足 $\forall d > D,\; |A_{\mathrm{pseudo}} \cap d\mathbb{Z}| < \tau$）。
+    - **CORE-2 平移等差类精确共振判据**：**`shiftedInterval_quadSum_inj_linear_and_sq`** 与 **`shiftedAP_quadSum_inj_of_res_denom`**（证明对任意平移等差类 $\{r_0 + d i : 0 \le i < L\}$，当约化共振分母 $q_{\mathrm{res}} = d / \gcd(2 r_0, d) \ge r L$ 时——尤其覆盖所有奇素数 $d \ge r L$ 与 $1 \le r_0 < d$——平方和碰撞坍缩至二维 Vinogradov 系统，彻底无共振）。
+
+13. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
+    - 提供 16 个端到端可编译调用示例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`、`vinogradovHalfDemo`、`fejerQuarterDecayDemo`、`primePairBridgeDemo`、`apPrescribedResidueBridgeDemo`、`quadraticThreeSeventhsBarrierDemo`、`universalSixthMomentBarrierDemo`、`fiberGaussPrincipalVanishDemo`、`qScaledCubeRootDemo`、`singleModulusTypeIIBarrierDemo`、`prescribedSingularSeriesDemo`、`linnikZeroDiagDemo`、`heavyFiberPeelingDemo`、`shiftedAPNoResonanceDemo`。
+    - `verify.py` 自动编译全部 13 个 Lean 模块至临时目录、校验严格 LF 行尾，并对 **84 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
 
 > **关联已合并主干模块（上游平台已公开）**：我们独立完成的平方根模长 $L^2$ 能量底座 `per_denominator_energy_sqrt` 已随 `L-goldbach-frontier-sqrt-modulus-arc-band` 验收合并至上游主干 [`lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`](https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean)（构建于社区作者的 `Conjectures.Goldbach.FrontierGrhMediumZones` 与 `lsernau/grh-lean` 的 `Main` 之上）。
 
