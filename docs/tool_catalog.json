@@ -388,6 +388,26 @@
       ]
     },
     {
+      "id": "MajorArcSingular",
+      "kind": "lean",
+      "stage": "explicit-bounds",
+      "summary": "多位移主弧积分（G^k·e(−Nα) 型）、Ramanujan 和与截断奇异级数下界 ≥ 1 − 21·3^{ω_Q(m)}/√Q、GRH 主弧积分下界",
+      "path": "lean/TwistedPrimeSumGRH/MajorArcSingular.lean",
+      "symbols": [
+        "major_arc_shifts_prime",
+        "singular_series_lower",
+        "major_arc_lower_prime",
+        "major_arc_shifts_lower_prime_desk"
+      ],
+      "references": [
+        "docs/MAJOR_ARCS_GRH.md"
+      ],
+      "import": "TwistedPrimeSumGRH.MajorArcSingular",
+      "imports": [
+        "TwistedPrimeSumGRH.MajorArcDesk"
+      ]
+    },
+    {
       "id": "tool_catalog",
       "kind": "cli",
       "stage": "discover",
