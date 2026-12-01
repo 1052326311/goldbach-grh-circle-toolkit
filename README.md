@@ -4,7 +4,26 @@
 
 A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory library** paired with a **fast GRH incremental development and pre-submission verification toolkit** for [`CGandGameEngineLearner/goldbach-proofs`](https://github.com/CGandGameEngineLearner/goldbach-proofs).
 
-> **严格原创与归属标注 / Clear Attribution**: 详见 [`ATTRIBUTION.md`](./ATTRIBUTION.md)。本仓库仅包含我们独立编写或独立精简重构的纯 Mathlib Lean 基础设施与通用开发脚本，**不含**任何未验收/开放任务的剧透证明，并明确致谢上游 `goldbach-proofs`、`lsernau/grh-lean` 与社区模块作者。
+> **严格原创与归属标注 / Clear Attribution**: 详见 [`ATTRIBUTION.md`](./ATTRIBUTION.md)。本仓库仅包含我们独立编写或独立精简重构的纯 Mathlib Lean 基础设施与通用开发脚本，**不含**任何未验收/开放任务的剧透证明，也不拷贝任何第三方整文件源码，并明确致谢上游 `goldbach-proofs`、`lsernau/grh-lean` 与社区模块作者。
+
+---
+
+## 零、工具分类导航与引导指南 / Navigation & Guides
+
+如果你正在参与 `goldbach-proofs` 协作台或推进弱哥猜 / 二元哥猜 / Linnik / 多项式例外集研究，建议按以下入口快速定位工具：
+
+- 🧭 **[场景化工具实战引导指南 (`docs/TOOLKIT_GUIDE.md`)](./docs/TOOLKIT_GUIDE.md)**：按 **6 大实战场景**（弱哥猜与 GRH 适配 / 圆法主次弧 / 轮模与指定剩余类 / Linnik 与高阶矩 / 显式素数分布与 Type-II / 多 Agent 攻坚与提交前质检）给出决策树、选型建议与踩坑避雷清单。
+- 📚 **[弱哥猜与哥猜社区实用工具分类总目录 (`docs/COMMUNITY_TOOLS_CATALOG.md`)](./docs/COMMUNITY_TOOLS_CATALOG.md)**：系统收录截至 `2026-12-01` 社区近期提交的弱哥猜适配桥（`Migrated/Adapter/`、`calr3`、`nisbenz`）、主干 26 个官方圆法工具模块、独立 Lean 工具 PR（轮模/二维筛/RH-Mertens/中心化 BV/三次 8 阶矩/Linnik 重数/Type-II 七模块簇）与多 Agent/核验工程工具（`goldbach-proof-teams`、`lean-prune-tools`、`WESSELL0` 等），并与本仓模块一一对照。
+- 📖 **[社区大佬解析数论工具书 (`docs/MASTER_TECHNIQUES_HANDBOOK.md`)](./docs/MASTER_TECHNIQUES_HANDBOOK.md)**：滚动精读主干高分证明提炼的高复用 Lean 4 证明技法（第 1–4 期）及高频主干底座 `comm_deps ≤ 16` 速查表。
+
+### 本仓 12 个纯 Mathlib 模块功能分组（全量 `verify.py` 84/84 通过）
+
+| 功能分组 | 本仓模块 | 核心解决什么问题 |
+| :--- | :--- | :--- |
+| **圆法核、采样与解析引擎** | `FareySobolevKit`、`AnalyticTricksKit`、`VinogradovReciprocalKit`、`FejerSamplingKit`、`PlancherelMellinPrimeKit` | Farey 剖分、Gallagher–Sobolev 短窗、Kronecker 证伪、指数倾斜 Dirichlet 核、Vinogradov 倒数和、任意测度大筛法、Plancherel/Mellin 与 1 行素数幂修剪 |
+| **指定剩余类与纤维圆法** | `ArithProgCircleKit`、`FiberGaussCircleKit`、`PrescribedResiduePacketsAC` | 同余类一致 Vaughan Type-I、无互素假设纤维 Plancherel 与 $q$-缩放 GRH $N^{1/3}$ 配平、全模互素奇异级数一致下界（$>1/2$ / 奇模 $>1$）与模 $q$ 精确 Vaughan 拆分 |
+| **Linnik 零对角与加性组合** | `LinnikZeroDiagMajorantKit`、`GreedyHittingSet` | 偶/奇二幂单一项零对角 Parseval、带符号 `L² + Re(H)` 次弧优控桥、零概率确定性贪心命中集 |
+| **高阶矩障碍与结构分解** | `PolynomialMomentBarrierKit`、`QuadraticStructuralDecompKit` | 全 $r\ge 2$ 二次黑盒矩 $1/2$ 障碍、修复版贪心重整除纤维剥离、平移等差类无共振分母判据 |
 
 ---
 
@@ -80,6 +99,8 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 
 | 文件 | 归属标注 | 核心功能 |
 | :--- | :--- | :--- |
+| [`docs/TOOLKIT_GUIDE.md`](./docs/TOOLKIT_GUIDE.md) | 独立原创引导文档（联动社区与本仓工具） | 面向弱哥猜与哥猜研究的 **6 大场景化工具选型决策树**、实操手册、一键复验命令与高频踩坑清单（含 `cR 1 k = 2` 退化、`comm_deps ≤ 16`、20 分钟内核回放预算等）。 |
+| [`docs/COMMUNITY_TOOLS_CATALOG.md`](./docs/COMMUNITY_TOOLS_CATALOG.md) | 独立整理的导航索引（不拷贝第三方源码，归属见 `ATTRIBUTION.md`） | 截至 `2026-12-01` 的弱哥猜与哥猜社区实用工具六大类总目录（覆盖 `Migrated/Adapter/`、`calr3`、`nisbenz`、主干 26 圆法工具、近期独立工具 PR 与多 Agent 工程工具）及本仓模块互补映射表。 |
 | [`docs/MASTER_TECHNIQUES_HANDBOOK.md`](./docs/MASTER_TECHNIQUES_HANDBOOK.md) | 内部工具书（明确标注上游启发模块） | 低强度精读 `goldbach-proofs` 主干大佬证明的滚动技巧工具书：已更新至**第 1–4 期**（覆盖 Kronecker 回归证伪、零三角单位圆亏损、指数倾斜 Dirichlet 核、Vinogradov 球堆积倒数和、Fejér + 任意测度大筛法、Plancherel + 复 Mellin 变换、素数幂修剪、8 阶矩窗口归约、PR `#7037` 内核回放复用、零对角 `Re(G²)` 优控与 `comm_deps ≤ 16` 速查表）。 |
 | [`docs/LINNIK_GRH_ROADMAP.md`](./docs/LINNIK_GRH_ROADMAP.md) | 独立原创分析（致谢 #7018/#7017/#7071 与上游底座） | `2026-12-01 09:00` 实时题库硬骨头冲刺榜（Top 3 可解高分目标）与 8 条高分真陷阱排雷清单。 |
 | [`docs/SESSION_HANDOFF_2026-12-01.md`](./docs/SESSION_HANDOFF_2026-12-01.md) & [`research_handoff/`](./research_handoff/) | 跨机器迁移交接包（脱敏可复现） | 精炼版会话交接指南、2 份核心突破报告（无条件 $K=5/6$ 与 GRH 亚幂次短区间桥）、8 个核心 Python 精确证书/LP/Farey X-ray 脚本与公司机一键拉起步骤。 |
