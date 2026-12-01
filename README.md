@@ -10,6 +10,8 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 
 ## 零、工具分类导航与引导指南 / Navigation & Guides
 
+Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接示例](docs/AGENT_TOOL_WORKFLOWS.md)。在仓库根运行 `python scripts/tool_catalog.py --kind lean --stage residue` 可筛选指定剩余类工具。
+
 如果你正在参与 `goldbach-proofs` 协作台或推进弱哥猜 / 二元哥猜 / Linnik / 多项式例外集研究，建议按以下入口快速定位工具：
 
 - **[哥德巴赫研究台 Agent 攻坚指南](./docs/AGENT_RESEARCH_GUIDE.md)**（@YiMing-N8S，2026-12-01）。涵盖八台选题、工具、证明复核和协作交接。可在仓库根运行 `python scripts/build-agent-atlas.py --out public-goldbach-snapshot` 更新题库与受信模块索引，追加 `--discussions` 可索引公开讨论。[附录脚本](./scripts/build-agent-atlas.py) · [原始讨论 #7208](https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/7208)

@@ -16,8 +16,9 @@ from __future__ import annotations
 import argparse
 import os
 import subprocess
-import sys
 from pathlib import Path
+
+from lean_project import find_exe, lake_lean_path, project_env
 
 STATEMENTS_SRC = """import Mathlib.NumberTheory.LSeries.RiemannZeta
 import Mathlib.NumberTheory.LSeries.DirichletContinuation
@@ -54,15 +55,6 @@ axiom LFunction_eq_zero_re_of_isPrimitive : PrimitiveDirichletLZerosOnLine
 """
 
 
-def find_exe(name: str, elan_home: Path | None) -> str:
-    if elan_home:
-        ext = ".exe" if os.name == "nt" else ""
-        cand = elan_home / "bin" / f"{name}{ext}"
-        if cand.exists():
-            return str(cand)
-    return name
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description="Build lightweight local GRH signature stub .oleans")
     ap.add_argument("--repo", required=True, type=Path, help="Path to local goldbach-proofs checkout")
@@ -75,25 +67,12 @@ def main() -> int:
     out_dir = args.out.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    toolchain = (lean_dir / "lean-toolchain").read_text(encoding="utf-8").strip()
-    env = os.environ.copy()
-    if args.elan_home:
-        env["ELAN_HOME"] = str(args.elan_home)
-        env["PATH"] = str(args.elan_home / "bin") + os.pathsep + env.get("PATH", "")
-    env["ELAN_TOOLCHAIN"] = toolchain
-
+    env = project_env(lean_dir, args.elan_home)
     lake_exe = find_exe("lake", args.elan_home)
     lean_exe = find_exe("lean", args.elan_home)
-
-    base_lean_path = subprocess.check_output(
-        [lake_exe, "env", sys.executable, "-c", "import os; print(os.environ.get('LEAN_PATH', ''))"],
-        cwd=lean_dir,
-        env=env,
-        text=True,
-    ).strip()
-    if args.cache_lean_path:
-        args.cache_lean_path.parent.mkdir(parents=True, exist_ok=True)
-        args.cache_lean_path.write_text(base_lean_path, encoding="utf-8")
+    base_lean_path = lake_lean_path(
+        lean_dir, env, lake_exe, args.cache_lean_path, read_cache=False, write_cache=True
+    )
 
     (out_dir / "Statements.lean").write_bytes(STATEMENTS_SRC.encode("utf-8"))
     (out_dir / "Main.lean").write_bytes(MAIN_SRC.encode("utf-8"))
