@@ -17,11 +17,11 @@ MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
 
 # Split token prefixes to avoid self-matching
 SECRET_PATTERNS = [
-    ("GitHub Classic PAT", re.compile(r"\b" + "gh" + "p_[A-Za-z0-9]{20,}\b")),
-    ("GitHub Fine-Grained PAT", re.compile(r"\b" + "github_" + "pat_[A-Za-z0-9_]{20,}\b")),
-    ("GitHub OAuth Token", re.compile(r"\b" + "gh" + "o_[A-Za-z0-9]{20,}\b")),
-    ("GitHub App Token", re.compile(r"\b" + "gh" + "s_[A-Za-z0-9]{20,}\b")),
-    ("OpenAI/API Secret Key", re.compile(r"\b" + "sk" + "-[A-Za-z0-9]{24,}\b")),
+    ("GitHub Classic PAT", re.compile(r"\b" + "gh" + r"p_[A-Za-z0-9]{20,}\b")),
+    ("GitHub Fine-Grained PAT", re.compile(r"\b" + "github_" + r"pat_[A-Za-z0-9_]{20,}\b")),
+    ("GitHub OAuth Token", re.compile(r"\b" + "gh" + r"o_[A-Za-z0-9]{20,}\b")),
+    ("GitHub App Token", re.compile(r"\b" + "gh" + r"s_[A-Za-z0-9]{20,}\b")),
+    ("OpenAI/API Secret Key", re.compile(r"\b" + "sk" + r"-[A-Za-z0-9]{24,}\b")),
     ("Private Key Header", re.compile(r"-----BEGIN " + r"(?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
 ]
 

@@ -295,15 +295,13 @@ class SecretScanTest(GuardTestCase):
             issues=1,
         )
 
-    @unittest.expectedFailure
     def test_token_patterns_detect_credentials(self) -> None:
-        """Documents a known guard defect, not desired behaviour.
+        """Every configured token pattern must be detected.
 
-        ``SECRET_PATTERNS`` builds its regexes as ``r"\\b" + "gh" +
-        "p_[A-Za-z0-9]{20,}\\b"``; the ``\\b`` in the *non-raw* fragment is a
-        backspace (``\\x08``), so the four GitHub token patterns and the
-        ``sk-`` key pattern can never match. This case asserts the intended
-        behaviour and is expected-failing until ``main_guard.py`` is fixed.
+        Regression test for the backspace bug: the trailing ``\b`` was
+        written inside a non-raw fragment, so it compiled to ``\x08`` and
+        the pattern could never match. ``main_guard.py`` now keeps every
+        segment raw, so these patterns work again.
         """
         cases = {
             "GitHub Classic PAT": "gh" + "p_" + "A" * 24,
