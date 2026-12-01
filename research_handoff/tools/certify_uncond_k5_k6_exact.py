@@ -26,6 +26,9 @@ from itertools import combinations
 from math import comb, factorial, gcd, isqrt, sqrt
 import heapq, json, time
 
+if not __debug__:
+    raise SystemExit("The certificate requires assertions. Run Python without -O or PYTHONOPTIMIZE.")
+
 t0 = time.time()
 
 # ==============================================================================
@@ -779,7 +782,7 @@ while stack:
 
 MARGIN2 = LHS2_RIG - H2_CERT * MFAC_K5
 assert MARGIN2 > 0
-print(f"[{time.time()-t0:.1f}s] *** EXACT INTEGER 4D B&B COMPLETELY CERTIFIED |P3(z,zt)| < 4/25 = 0.16 ON ALL OF [-1,1]^4! ***", flush=True)
+print(f"[{time.time()-t0:.1f}s] *** EXACT INTEGER 4D B&B COMPLETELY CERTIFIED |P3(z,zt)| < 4/25 = 0.16 on the certified halfplane intersection in [-1,1]^4! ***", flush=True)
 print(f"    splits={splits}, pruned={pruned}, accepted={accepted}", flush=True)
 print(f"  >>> THEOREM A CASE 2 (3 | N) EXACT RATIONAL MARGIN = +{float(MARGIN2):.6f} > 0 <<<", flush=True)
 print(f"\nALL EXACT RATIONAL ASSERTIONS PASSED IN {time.time()-t0:.1f}s!!", flush=True)

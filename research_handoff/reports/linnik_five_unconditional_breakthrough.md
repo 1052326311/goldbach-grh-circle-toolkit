@@ -46,7 +46,7 @@ flowchart TD
 
 ### 突破点 1：直接带符号多项式圆法（消除反射法损耗）
 
-令 $N_1 = N / \log^2 N$，$L = \lfloor \log_2(N / 10) \rfloor$（定理 B 中取 $L = \lfloor \frac{43}{50} \log_2 N \rfloor$），定义标准生成函数：
+令 $N_1 = N / \log^2 N$，$L = \lfloor \log_2(N / 10) \rfloor$（定理 B 中取 $L = \lfloor \log_2(N^{43/50}/6) \rfloor$，使 $6\cdot 2^L\le N^{43/50}$，且 $L/\log_2 N\to43/50$），定义标准生成函数：
 $$S(\alpha) = \sum_{\substack{N_1 < p \le N}} (\log p)\, e(p\alpha), \qquad G(\alpha) = \sum_{\nu=1}^{L} e(2^\nu \alpha), \qquad \widetilde{G}(\alpha) = \sum_{\nu=1}^{L} (-1)^\nu e(2^\nu \alpha).$$
 记 $r_k(N) = \sum_{\substack{p_1+p_2+\sum_{i=1}^k 2^{\nu_i}=N}} \log p_1 \log p_2 \ge 0$ 为带权表示数。经典 Li–Liu 反射法将 $K=5$ 拆成 $3+2$ 并用 Cauchy–Schwarz 配出 $|S(\alpha)G(\alpha)|^2$，这会同时引入两项致命损耗：
 1. 非对称拆分导致的 Cauchy–Schwarz 乘积损耗与 Gram 矩阵开销；
@@ -102,7 +102,7 @@ $$\forall (z, \tilde{z}) \in \mathcal{K}_{\rho_{K5}}^{(4D)}, \qquad \left|z^3 + 
 
 > [!NOTE]
 > **小弧例外集指数与奇异级数尾部细节**
-> - **无条件例外集密度 $\gamma = 0.5602$**：取 $P \in [N^{11/25}, N^{199/450}]$，近/远小弧分裂点 $c_{\mathrm{split}} = 0.4401$，弱四次矩水平 $s_{\mathrm{far}} = 0.449$，精确有理检验得 $\mathrm{NEAR\_EXP} = 4999/5000 < 1$、$\mathrm{FAR\_EXP} = 4977/5000 < 1$，故 $\int_{\mathfrak{m}(P)\cap\mathcal{E}} |S|^2 = o(N)$。由此取 $\rho_{K5} = 0.38831 > 0.5602\log 2$，对定理 B（$\eta = 43/50$）取 $\rho_{K6} = 0.45155 > \frac{0.5602}{43/50}\log 2$。
+> - **无条件例外集密度 $\gamma = 0.5602$**：取 $P \in [N^{11/25}, N^{199/450}]$，近/远小弧分裂点 $c_{\mathrm{split}} = 23/50 = 0.46$，弱四次矩水平 $s_{\mathrm{far}} = 0.449$，精确有理检验得 $\mathrm{NEAR\_EXP} = 4999/5000 < 1$、$\mathrm{FAR\_EXP} = 4977/5000 < 1$，故 $\int_{\mathfrak{m}(P)\cap\mathcal{E}} |S|^2 = o(N)$。由此取 $\rho_{K5} = 0.38831 > 0.5602\log 2$，对定理 B（$\eta = 43/50$）取 $\rho_{K6} = 0.45155 > \frac{0.5602}{43/50}\log 2$。
 > - **模 $M = 3255 = 3 \times 5 \times 7 \times 31$ 精确整数卷积**：利用 $\operatorname{ord}_{3255}(2) = 60$、$\varphi(3255) = 1440$，用精确整数圆卷积 $M\cdot(u*u*w^{*k})[N]$ 与 $M\cdot(u*u*w^{*3}*\tilde{w}^{*2})[N]$ 计算所有 $3255$ 个剩余类，零 FFT/三角浮点误差；并在 $q \le 349$ 的全部额外奇无平方因子模数上用精确有理 Ramanujan 和收紧尾部，结合 Parseval 奇偶相消恒等式（剔除 $d \in \{1, 7, 31, 73, 127, 217\}$ 的奇阶项）与 Platt–Trudgian (2015) / Khalfalah–Pintz (2006) 全局上界严格封口。
 
 ---
