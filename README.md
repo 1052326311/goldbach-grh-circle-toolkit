@@ -18,6 +18,7 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 - 📖 **[社区大佬解析数论工具书 (`docs/MASTER_TECHNIQUES_HANDBOOK.md`)](./docs/MASTER_TECHNIQUES_HANDBOOK.md)**：滚动精读主干高分证明提炼的高复用 Lean 4 证明技法（第 1–4 期）及高频主干底座 `comm_deps ≤ 16` 速查表。
 - ⚡ **[GRH 显式界入口、常数窗口与内核预算指南 (`docs/GRH_EXPLICIT_BOUNDS.md`)](./docs/GRH_EXPLICIT_BOUNDS.md)**（社区 PR `#1` `@yanshiqwq`）：总结 `New.Main` 首选入口、`RhSchoenfeldPsi` → `ExplicitPsiSubTheta` / `RhThetaBound` → `MertensAbelBridge` 组装链路、$c \in (1074, 2866)\times 10^{-9}$ 常数窗口与 Stage-2 的 75 分钟 GRH 内核预算事实。
 - 🌀 **[GRH 扭曲素数和模块 (`lean/TwistedPrimeSumGRH/`)](./docs/TWISTED_PRIME_SUMS.md)**（社区 PR `#3` `@JasperHuwww`，配套 Agent Skill [`skills/twisted-prime-sums/SKILL.md`](./skills/twisted-prime-sums/SKILL.md)）：在 GRH 假设 `TwistedGRH.GRHH`（同构于 `DirichletLNonvanishingRightOfHalf`）下给出扭曲特征和、剩余类和与有理点 $a/q$ 附近 `N^ε` 界（依赖上游 2-模块闭包 `GmSmoothedExplicitFormula`，25/25 公开声明实测通过 `#print axioms` 与 `local_check_proof`）。
+- 🧪 **[平台任务尝试记录 (`docs/attempts/`)](./docs/attempts/README.md)**：领取过的 `goldbach-proofs` 任务的命题原文、已有弹药、尝试路径、定量负结果与可编译的归约接口（首篇：Type-II 矩阵格点 `(1,1)`，`Jdeep = Rmain − Warc` 已形式化）。
 
 ### 本仓 19 个纯 Mathlib 模块功能分组（全量 `verify.py` 214/214 通过，19/19 `local_check_proof` 洁净）
 
