@@ -44,6 +44,32 @@ WORKFLOW_SHA_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#@]+)@([^\s#]+)", re.MULTIL
 FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
+def _raw_string_end(src: str, i: int) -> int | None:
+    """Return the index just past a Lean raw string at i, or None if this is not one.
+
+    Lean raw strings are r"..." / r#"..."# / r##"..."##: backslashes are literal
+    text and the closing delimiter is a quote followed by the same number of
+    '#' characters as the opener.  Treating one as an ordinary string lets a
+    quote inside it desynchronise the scanner and hide later tokens.
+    """
+    if src[i] != "r":
+        return None
+    if i > 0 and (src[i - 1].isalnum() or src[i - 1] in "_'!?"):
+        return None
+    n = len(src)
+    j = i + 1
+    while j < n and src[j] == "#":
+        j += 1
+    if j >= n or src[j] != '"':
+        return None
+    hashes = j - i - 1
+    closing = '"' + "#" * hashes
+    end = src.find(closing, j + 1)
+    if end == -1:
+        return None
+    return end + len(closing)
+
+
 def strip_lean_comments_and_strings(src: str) -> str:
     """Remove Lean 4 line comments (--), nested block comments (/- ... -/), and string literals."""
     out: list[str] = []
@@ -80,6 +106,15 @@ def strip_lean_comments_and_strings(src: str) -> str:
             elif src[i : i + 2] == "--":
                 while i < n and src[i] != "\n":
                     i += 1
+            elif src[i] == "r":
+                raw_end = _raw_string_end(src, i)
+                if raw_end is None:
+                    out.append(src[i])
+                    i += 1
+                else:
+                    out.append('r""')
+                    out.append("\n" * src.count("\n", i, raw_end))
+                    i = raw_end
             elif src[i] == '"':
                 in_str = True
                 out.append('""')
