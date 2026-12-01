@@ -330,6 +330,28 @@
       ]
     },
     {
+      "id": "MajorArcGRH",
+      "kind": "lean",
+      "stage": "explicit-bounds",
+      "summary": "GRH 主弧积分：S₁S₂ 换模型的积分误差、奇异积分、二元主项 ρ(m)·Σμ²c_q/φ²（Λ 与 θ 两版）",
+      "path": "lean/TwistedPrimeSumGRH/MajorArcGRH.lean",
+      "symbols": [
+        "major_arc_integral_prime",
+        "major_arc_binary_prime",
+        "singular_integral",
+        "model_Ico"
+      ],
+      "references": [
+        "docs/MAJOR_ARCS_GRH.md",
+        "docs/twisted_prime_sums_api.json",
+        "skills/twisted-prime-sums/SKILL.md"
+      ],
+      "import": "TwistedPrimeSumGRH.MajorArcGRH",
+      "imports": [
+        "TwistedPrimeSumGRH.TwistedPrimeSumGRH"
+      ]
+    },
+    {
       "id": "tool_catalog",
       "kind": "cli",
       "stage": "discover",
@@ -719,6 +741,13 @@
       "stage": "explicit-bounds",
       "summary": "扭曲素数和声明、调用范例和适用条件",
       "path": "docs/TWISTED_PRIME_SUMS.md"
+    },
+    {
+      "id": "MAJOR_ARCS_GRH",
+      "kind": "document",
+      "stage": "explicit-bounds",
+      "summary": "GRH 主弧积分声明、用法（任意有界权 Φ、二元主项）与局限",
+      "path": "docs/MAJOR_ARCS_GRH.md"
     },
     {
       "id": "WINDOWS_WORKFLOW",
