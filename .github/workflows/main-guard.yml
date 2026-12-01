@@ -19,12 +19,22 @@ jobs:
   main-guard:
     name: main-guard
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Checkout repository (SHA-pinned)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+
+      # Directory acceptance, part 1/2: the offline tool catalog must stay schema-valid
+      # and internally consistent. Runs on the runner's system Python; no extra setup.
+      - name: Check tool catalog consistency
+        run: python3 scripts/check_tool_catalog.py
+
+      # Directory acceptance, part 2/2: the toolkit's own unit-test suite, so a catalog
+      # or tool change cannot land without the offline acceptance tests going green.
+      - name: Run toolkit unit tests
+        run: python3 -m unittest discover -s tests -v
 
       - name: Run static security & Lean integrity guard
         run: python3 .github/scripts/main_guard.py
