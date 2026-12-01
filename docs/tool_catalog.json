@@ -638,6 +638,23 @@
       ]
     },
     {
+      "id": "certify_k6_wheel_tail",
+      "kind": "experiment",
+      "stage": "sieve-linnik",
+      "summary": "K=6 奇偶多项式的全模大弧主项下界与四次小弧成本上界",
+      "path": "research_handoff/tools/certify_k6_wheel_tail.py",
+      "argv": [
+        "python",
+        "research_handoff/tools/certify_k6_wheel_tail.py",
+        "research_handoff/tools/k6_wheel_candidates.json"
+      ],
+      "requires": "Python 3.10+（标准库）",
+      "output": "有理数算术裕度，逐点条件见报告",
+      "references": [
+        "research_handoff/reports/k6_full_modulus_margin.md"
+      ]
+    },
+    {
       "id": "test_k6_zero_diag_re",
       "kind": "experiment",
       "stage": "sieve-linnik",
