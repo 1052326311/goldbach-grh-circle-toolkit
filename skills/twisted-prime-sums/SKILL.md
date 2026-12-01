@@ -1,6 +1,6 @@
 ---
 name: twisted-prime-sums
-description: Use when a Lean 4 / Mathlib proof (goldbach-proofs desk or similar) needs a GRH bound for prime sums twisted by a Dirichlet character and an additive phase, e.g. ∑ χ(n)Λ(n)e(nη), residue-class sums ∑_{n≡a (q)} Λ(n)e(nη), or ∑_{n<N} Λ(n)e(nβ) near a rational a/q (minor/major arc pointwise bounds, vaughan-bilinear cuts, Packet-B style circle-method assemblies). Gives the verified module TwistedPrimeSumGRH, which theorem to pick, how to discharge GRH with `import Main`, and the pitfalls.
+description: Use when a Lean 4 / Mathlib proof (goldbach-proofs desk or similar) needs a GRH bound for prime sums twisted by a Dirichlet character and an additive phase, e.g. ∑ χ(n)Λ(n)e(nη), residue-class sums ∑_{n≡a (q)} Λ(n)e(nη), ∑_{n<N} Λ(n)e(nβ) near a rational a/q, or integrals over the major arcs (∫_𝔐 S(α)² Φ(α), the binary main term ρ(m)·Σ μ²c_q/φ²) (minor/major arc bounds, vaughan-bilinear cuts, Packet-B style circle-method assemblies). Gives the verified module TwistedPrimeSumGRH, which theorem to pick, how to discharge GRH with `import Main`, and the pitfalls.
 ---
 
 # Twisted prime sums under GRH (verified module)
@@ -27,6 +27,7 @@ Pointwise GRH cannot give those; say so instead of retrying.
 - `lean/TwistedPrimeSumGRH/Examples.lean`: compiled usage examples.
 - `docs/TWISTED_PRIME_SUMS.md`: the full guide.
 - `docs/twisted_prime_sums_api.json`: machine-readable signatures.
+- `lean/TwistedPrimeSumGRH/MajorArcGRH.lean` and `docs/MAJOR_ARCS_GRH.md`: integrals over the major arcs (namespace `MajorArcGRH`).
 
 The imports are `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`; the module must be compiled inside a goldbach-proofs `lean/` project. Every theorem uses only `[propext, Classical.choice, Quot.sound]`.
 
@@ -40,6 +41,10 @@ The imports are `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`; 
 6. Major arcs with the main term, μ(q)/φ(q)·Wm(N, √N, η) at a/q + η: `TwistedGRH.major_arc hGRH`. With the smooth weight, use `TwistedGRH.major_arc_smooth`.
 7. An arbitrary real β (minor-arc style): `TwistedGRH.all_beta_bound hGRH` returns q, a with q² ≤ N, gcd(a, q) = 1 and |β − a/q| ≤ 1/(q√N), together with the bound.
 8. Exponential weight e^{−n/X}, χ ≠ 1, any truncation: `TwistedGRH.exp_twisted_bound hGRH`. The bound is C(log²X(√X + √|η|X) + q log X).
+9. Integrals over the major arcs (`MajorArcGRH`, arcs |α − a/q| ≤ Q/(qN), q ≤ Q, 0 ≤ a < q coprime). Use θ-weighted sums `SPp L U α` (the desk form, by `rfl`) or Λ-weighted sums `SP`.
+   - Replacing S₁S₂ by the model (μ(q)/φ(q))²·T₁T₂ against any bounded weight Φ: `major_arc_integral_prime hGRH hN hQN h₁ hU₁ h₂ hU₂ Φ hB`. The error is 24(Km + 1)·B·Q²√Q·√N·log²N(log N + 1).
+   - The binary main term ρ(m)·Σ_{q≤Q} (μ/φ)²c_q(m): `major_arc_binary_prime` (needs 2Q ≤ N).
+   - The pointwise model on one arc: `model_Ico`. The singular integral alone: `singular_integral`.
 
 Every result has an `_explicit` version with a numeric constant (`twisted_prim_explicit : TP 825000`; sharp and residue bounds `825000 + 4`; `main_bound_explicit` `4·825000 + 10`), an `∃ K` version, and an `_of` version taking any `K` with `TP K`. Prefer `_explicit` when a threshold must be numeric.
 
