@@ -1,0 +1,7 @@
+# Repository governance & security code owners.
+# All changes to main require approval from the repository owner (@Crescent12138).
+* @Crescent12138
+/.github/ @Crescent12138
+/scripts/ @Crescent12138
+/verify.py @Crescent12138
+/lean/ @Crescent12138
