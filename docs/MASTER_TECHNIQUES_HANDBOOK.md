@@ -114,6 +114,31 @@
 
 ---
 
+## 第四期（`2026-12-01` 晨间更新）：零对角 `Re(G²)` 优控与 `comm_deps` 工程红线
+
+### 技巧 8：零对角 `Re(G_L²)` 优控与 `Mod3PSD`（纯经典 Selberg 筛压穿 6 阶能量）
+- **上游启发来源**：`Conjectures.Goldbach.LinnikTripleCenteredEnergy`（`Mod3PSD` 第 2060–2095 行 & `ReSqAndK20` 第 2800–2845 行）。
+- **核心数学神招**：
+  - 定义 `tripleRes z := ‖z‖⁶ - 0.148 ‖z‖² - 0.098 Re(z²)`。
+  - 与 `|G_L|²` 不同（其物理空间含对角项 $2^a - 2^b = 0$，贡献 $L \cdot N \log N$），**`Re(G_L²)` 的物理空间展开只含和式 $2^a + 2^b > 0$（`zeroPairs L 2 0 = ∅`），对角项严格恒为 0**——即使在 $L = \varepsilon \log_2 N$ 或亚幂次尺度下也绝无对角项爆炸！
+  - 在 Ruelle 轨道体上，`‖z‖` 的最大值落在实轴方向（`Im(z)` 明显小于 `Re(z)`），因此 `Re(z²) = (Re z)² - (Im z)²` 能以纯经典 Selberg 上界（$C_1 = 8.008$）精准削平实轴尖峰，将 $\int_0^1 |S|^2 |G_L|^6 dt$ 压到 `1.985 × 2N = 3.97 N`（`< 4N`）。
+- **定量边界实测**：对 `L-goldbach-linnik-six-subpower-shift`（任意 $\varepsilon > 0$，$\rho = 0.34664$），将零对角 `Re(G_0^a G_1^b)` 加入 4D 逐点优控 LP 后，经典 Selberg（$C_1 = 8.008$）停在 `0.8001 / 0.8081`；实测精确过线门槛为 **$C_1^* \approx 6.92$**（Lichtman $C_1 = 6.7814$ 达 `1.0297 / 1.0285`）。
+
+### 工程 D：高频主干底座的 `comm_deps ≤ 16` 传递闭包速查表（`origin/main` `de423746b`）
+在 `goldbach-proofs` 中提交证明前，`outside-guard.mjs closure` 强制要求传递依赖的社区模块总数 `comm_deps ≤ 16`：
+
+| 主干已合并模块 | 含自身传递闭包大小 | 可否直接 `import`？ | 说明 |
+| :--- | :---: | :---: | :--- |
+| `Conjectures.Goldbach.FrontierGrhMediumZones` | **1** | ✅ 极轻 | GRH 中模圆法核心底座 |
+| `Conjectures.Goldbach.GrhGoldbachExceptionDensity` | **1** | ✅ 极轻 | GRH 例外集密度底座 |
+| `Conjectures.Goldbach.GrimmeltLogEndpoint` | **2** | ✅ 极轻 | GRH 短窗对数幂端点底座 |
+| `Conjectures.Goldbach.FrontierSqrtModulusArcBand` | **3** | ✅ 极轻 | 平方根模长 $L^2$ 能量底座 |
+| `Conjectures.Goldbach.QuarticProgressionGoldbachValues` | **5** | ✅ 安全 | 四次多项式 8 阶矩蓝图 |
+| `Conjectures.Goldbach.LinnikTripleCenteredEnergy` | **17** | ❌ 超限（`17 > 16`） | 不可直接 `import`，只能借鉴其证明技巧 |
+| `Conjectures.Goldbach.DyadicExceptionLittleOSqrt` | **17** | ❌ 超限（`17 > 16`） | 不可直接 `import`，只能借鉴其 Aquila 能量框架 |
+
+---
+
 ## 第四部分：与我们 V3+ 主线研究的交叉启发矩阵
 
 | 我们的 V3+ 研究方向（见 PR `#7017` / Discussion `#7071`） | 可直接复用的本仓库纯 Mathlib 模块 | 具体落地收益 |
