@@ -78,7 +78,7 @@ def _raw_string_end(src: str, i: int) -> int | None:
     """
     if src[i] != "r":
         return None
-    if i > 0 and (src[i - 1].isalnum() or src[i - 1] in "_'!?"):
+    if i > 0 and (src[i - 1].isalnum() or src[i - 1] in "_'!?."):
         return None
     n = len(src)
     j = i + 1

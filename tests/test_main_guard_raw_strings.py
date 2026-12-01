@@ -60,6 +60,18 @@ class RawStringScannerTest(unittest.TestCase):
         src = 'def s : String := r#"a"b"#' + "\naxiom bad : False\n"
         self.assert_forbidden(src)
 
+    def test_hierarchical_identifier_dot_r_is_not_a_raw_string(self) -> None:
+        # S.r"..." lexes as the identifier S.r followed by an ordinary string,
+        # not as a raw string; treating it as raw hides the later sorry.
+        src = (
+            "namespace S\n"
+            "def r (s : String) : Nat := s.length\n"
+            "end S\n"
+            'def g : Nat := S.r"a\\\"b"\n'
+            "theorem bad : False := sorry\n"
+        )
+        self.assert_forbidden(src)
+
     def test_raw_string_keeps_line_numbers(self) -> None:
         src = 'def s : String := r#"a"b"#' + "\n\ntheorem t : True := trivial\n"
         stripped = mg.strip_lean_comments_and_strings(src)
