@@ -1,0 +1,80 @@
+---
+name: twisted-prime-sums
+description: Use when a Lean 4 / Mathlib proof (goldbach-proofs desk or similar) needs a GRH bound for prime sums twisted by a Dirichlet character and an additive phase, e.g. ∑ χ(n)Λ(n)e(nη), residue-class sums ∑_{n≡a (q)} Λ(n)e(nη), or ∑_{n<N} Λ(n)e(nβ) near a rational a/q (minor/major arc pointwise bounds, vaughan-bilinear cuts, Packet-B style circle-method assemblies). Gives the verified module TwistedPrimeSumGRH, which theorem to pick, how to discharge GRH with `import Main`, and the pitfalls.
+---
+
+# Twisted prime sums under GRH (verified module)
+
+## When to use
+
+Use this skill when the target, or a lemma you need, is a pointwise GRH estimate of one of these shapes, with modulus q ≤ N and |η| ≤ 1:
+- Σ_{n<N} χ(n)Λ(n)e(nη) ≪ log²N·(√N + √|η|·N), for χ ≠ 1;
+- the same with a smooth compact weight, for χ primitive, including the main term for χ trivial;
+- Σ_{n<N, n≡a (q)} Λ(n)e(nη) minus (1/φ(q))·Σ_{n<N, (n,q)=1} Λ(n)e(nη);
+- Σ_{n<N} Λ(n)e(nβ) ≪ log²N·N/√max(q, qN|β − a/q|) for q² ≤ N and |β − a/q| ≤ 1/(q√N), plus the N^ε and prime-only forms.
+
+Do not use it for:
+- moduli above N;
+- averages over q beyond √N (Bombieri–Vinogradov level > ½);
+- Type II sums at q ~ √N;
+- exceptional-set exponents below ½.
+
+Pointwise GRH cannot give those; say so instead of retrying.
+
+## Files
+
+- `lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean`: the module. Namespaces `TwistedGRH` and `TwistedGRHResidue`.
+- `lean/TwistedPrimeSumGRH/Examples.lean`: compiled usage examples.
+- `docs/TWISTED_PRIME_SUMS.md`: the full guide.
+- `docs/twisted_prime_sums_api.json`: machine-readable signatures.
+
+The imports are `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`; the module must be compiled inside a goldbach-proofs `lean/` project. Every theorem uses only `[propext, Classical.choice, Quot.sound]`.
+
+## Choosing the theorem
+
+1. Sharp cutoff, χ ≠ 1: `TwistedGRH.sharp_twisted_bound hGRH`.
+2. Residue class centred at its coprime mean: `TwistedGRH.residue_twisted_bound hGRH`.
+3. Smooth weight `wt N H`, χ primitive, with main term `Wm`: `TwistedGRH.twisted_prim hGRH`. Bound the main term with `norm_Wm_le` (≤ 2N) and `norm_Wm_le_inv` (≤ 1/|η|).
+4. Smooth weight, any χ ≠ 1: `obtain ⟨K, hK, hb⟩ := TwistedGRH.exists_TP hGRH`, then `TwistedGRH.char_bound_all hb …`.
+5. Near a rational: `TwistedGRH.main_bound hK hb a β …`. For the N^ε form, `TwistedGRH.eps_bound hGRH ε hε` gives `.1` (all n) and `.2` (primes, factor 2).
+
+Every result is `∃ K, 0 < K ∧ ∀ …`, so destructure it once and instantiate.
+
+## Discharging GRH
+
+- In a desk task file: `import Main` and pass `LFunction_ne_zero_of_half_lt_re`. `GRHH` unfolds to `DirichletLNonvanishingRightOfHalf`, so no conversion is needed.
+- For local testing without the GRH package: take `(hGRH : TwistedGRH.GRHH)` as a hypothesis. A twin importing `ResearchSupport.GRHSource.Statements` and taking `DirichletLNonvanishingRightOfHalf` also works.
+
+## Recipe for a desk statement (N^ε target)
+
+```text
+intro ε hε
+obtain ⟨N0, hN0⟩ := TwistedGRH.eps_bound LFunction_ne_zero_of_half_lt_re ε hε
+refine ⟨N0, fun N q hN _ a β hq hqN hcop hβ => ?_⟩   -- match the statement's binder order
+simp only [TwistedGRHResidue.exp_eq_ex]                -- Complex.exp (2πinβ) ↦ ex (n*β)
+exact (hN0 N q hN a β hq hqN hcop hβ).1                -- .2 for prime-only sums
+```
+
+- If the statement starts with `have x1 := fun …;`, put `dsimp only` first.
+- If the denominator is √(qN|β − a/q|) under a hypothesis q < qN|…|, rewrite with `max_eq_right`.
+
+## Pitfalls
+
+- **Desk guard:**
+  - no `"` anywhere;
+  - no `x%y`;
+  - no line starting with `add_` (join it to the previous line or prefix `exact`);
+  - only `set_option maxHeartbeats N in`;
+  - none of the words Lean, IO, System, Meta, Elab, partial, axiom, native, macro, syntax, notation, attribute, or import after the header, even in comments.
+
+  Run `local_check_proof` from `tools/goldbach.py` before submitting.
+- **Filters over `Finset.range N`:** write `fun n : ℕ => ((n : ℕ) : ZMod q) = a`. Otherwise `n` elaborates as `ZMod q`.
+- **Two copies of the module:** if your file already contains the GenQ or BigQ templates, rename one namespace pair.
+- **Constants:** K is not explicit, so numerical thresholds (for example "for x ≥ 10¹²") cannot come from this module.
+- **Weights:** only the sharp cutoff and `wt` are covered. For an exponential weight, use partial summation against `sharp_twisted_bound` (guide, recipe C); that step is not formalized.
+
+## Verification checklist
+
+1. Run `lake env lean` on your file with no errors, and `#print axioms` on the final theorem showing only the three standard axioms (use a twin with GRH as a hypothesis if `Main` is not built locally).
+2. The statement hash matches the task id: `L-goldbach-cut-` + sha256(`goldbach\n` + statement)[:24].
+3. The guard passes.
