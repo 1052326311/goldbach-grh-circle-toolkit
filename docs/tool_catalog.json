@@ -172,6 +172,30 @@
       ]
     },
     {
+      "id": "WeilDispersionKit",
+      "kind": "lean",
+      "stage": "residue",
+      "summary": "跨模色散、扭曲仿射 Kloosterman 补全、mod q² 陪集、N^(2/7) 与 N^(1/3) 裕度",
+      "path": "lean/GoldbachCircleToolkit/WeilDispersionKit.lean",
+      "symbols": [
+        "minorArc_shift_lift",
+        "expPoly_l4_implies_pointwise_bound",
+        "qResonant_coset_shift_eval",
+        "twisted_incomplete_inv_sum_bound",
+        "twisted_incomplete_inv_sum_bound_prime",
+        "uncentered_crossModulus_cauchy_schwarz",
+        "high_gcd_pairs_card_le",
+        "kloosterman1926_two_sevenths_margin",
+        "weil_one_third_and_two_fifths_margin"
+      ],
+      "import": "GoldbachCircleToolkit.WeilDispersionKit",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.AnalyticTricksKit",
+        "GoldbachCircleToolkit.KloostermanDispersionKit"
+      ]
+    },
+    {
       "id": "SelbergSieveWheelKit",
       "kind": "lean",
       "stage": "sieve-linnik",
@@ -329,6 +353,26 @@
       ]
     },
     {
+      "id": "MajorArcDesk",
+      "kind": "lean",
+      "stage": "explicit-bounds",
+      "summary": "主弧积分的平台题面形式：∫₀¹ 1_{arcs} 与弧和互化（不相交 + 周期折叠）、半径 Q/(qM) 与长度 N 解耦、二元主项桥",
+      "path": "lean/TwistedPrimeSumGRH/MajorArcDesk.lean",
+      "symbols": [
+        "integral_deskArcs",
+        "integral_deskArcs_compl",
+        "major_arc_binary_prime_desk",
+        "deskArcs_disjoint"
+      ],
+      "references": [
+        "docs/MAJOR_ARCS_GRH.md"
+      ],
+      "import": "TwistedPrimeSumGRH.MajorArcDesk",
+      "imports": [
+        "TwistedPrimeSumGRH.MajorArcGRH"
+      ]
+    },
+    {
       "id": "tool_catalog",
       "kind": "cli",
       "stage": "discover",
@@ -357,7 +401,7 @@
         "--repo",
         "UPSTREAM"
       ],
-      "requires": "本地上游 checkout",
+      "requires": "本地上游 checkout（gaps 元数据自动探测 gaps.json / research/gaps.json，可用 --gaps 覆盖）",
       "output": "stdout"
     },
     {
