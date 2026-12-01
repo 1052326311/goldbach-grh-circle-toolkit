@@ -16,20 +16,20 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 - 📚 **[弱哥猜与哥猜社区实用工具分类总目录 (`docs/COMMUNITY_TOOLS_CATALOG.md`)](./docs/COMMUNITY_TOOLS_CATALOG.md)**：系统收录截至 `2026-12-01` 社区近期提交的弱哥猜适配桥（`Migrated/Adapter/`、`calr3`、`nisbenz`）、主干 26 个官方圆法工具模块、独立 Lean 工具 PR（轮模/二维筛/RH-Mertens/中心化 BV/三次 8 阶矩/Linnik 重数/Type-II 七模块簇）与多 Agent/核验工程工具（`goldbach-proof-teams`、`lean-prune-tools`、`WESSELL0` 等），并与本仓模块一一对照。
 - 📖 **[社区大佬解析数论工具书 (`docs/MASTER_TECHNIQUES_HANDBOOK.md`)](./docs/MASTER_TECHNIQUES_HANDBOOK.md)**：滚动精读主干高分证明提炼的高复用 Lean 4 证明技法（第 1–4 期）及高频主干底座 `comm_deps ≤ 16` 速查表。
 
-### 本仓 12 个纯 Mathlib 模块功能分组（全量 `verify.py` 84/84 通过）
+### 本仓 14 个纯 Mathlib 模块功能分组（全量 `verify.py` 120/120 通过）
 
 | 功能分组 | 本仓模块 | 核心解决什么问题 |
 | :--- | :--- | :--- |
 | **圆法核、采样与解析引擎** | `FareySobolevKit`、`AnalyticTricksKit`、`VinogradovReciprocalKit`、`FejerSamplingKit`、`PlancherelMellinPrimeKit` | Farey 剖分、Gallagher–Sobolev 短窗、Kronecker 证伪、指数倾斜 Dirichlet 核、Vinogradov 倒数和、任意测度大筛法、Plancherel/Mellin 与 1 行素数幂修剪 |
-| **指定剩余类与纤维圆法** | `ArithProgCircleKit`、`FiberGaussCircleKit`、`PrescribedResiduePacketsAC` | 同余类一致 Vaughan Type-I、无互素假设纤维 Plancherel 与 $q$-缩放 GRH $N^{1/3}$ 配平、全模互素奇异级数一致下界（$>1/2$ / 奇模 $>1$）与模 $q$ 精确 Vaughan 拆分 |
+| **指定剩余类、纤维与模 $q$ 方差圆法** | `ArithProgCircleKit`、`FiberGaussCircleKit`、`PrescribedResiduePacketsAC`、`CongruenceVarianceCircleKit` | 同余类一致 Vaughan Type-I、无互素假设纤维 Plancherel 与 $q$-缩放 GRH $N^{1/3}$ 配平、全模互素奇异级数一致下界、主特征纤维 DFT = Ramanujan 和精确恒等式、Hölder–Ramanujan 公式与模 $q$ 次弧 $\sup\times L^1$ 能量/三区间 $(Q, W)$ 配平 |
 | **Linnik 零对角与加性组合** | `LinnikZeroDiagMajorantKit`、`GreedyHittingSet` | 偶/奇二幂单一项零对角 Parseval、带符号 `L² + Re(H)` 次弧优控桥、零概率确定性贪心命中集 |
-| **高阶矩障碍与结构分解** | `PolynomialMomentBarrierKit`、`QuadraticStructuralDecompKit` | 全 $r\ge 2$ 二次黑盒矩 $1/2$ 障碍、修复版贪心重整除纤维剥离、平移等差类无共振分母判据 |
+| **高阶矩障碍、通用多项式能量与双引擎对冲** | `PolynomialMomentBarrierKit`、`QuadraticStructuralDecompKit`、`PolynomialEnergyKit` | 全 $r\ge 2$ 二次黑盒矩 $1/2$ 障碍、修复版贪心重整除纤维剥离、平移等差类无共振分母判据、全次数 $\deg P\ge 2$ 差分核与 $E_2/E_3$ 界、纯 Mathlib Eisenstein 整数 $\mathbb{Z}[\omega]$ `EuclideanDomain` 范数除数界 $\le 6\tau(M)$、二维 Vinogradov 能量 $J_{2,2}/J_{3,2}$、定量移位区间/等差类 $E_3$ 与 $q_{\mathrm{res}}$ 精确对冲定理 |
 
 ---
 
 ## 一、工具清单与归属总览 / Inventory & Provenance
 
-### A. 纯 Mathlib Lean 4.36.0 数学模块（12 大模块，0 `sorry`，严格标准公理集）
+### A. 纯 Mathlib Lean 4.36.0 数学模块（14 大模块，0 `sorry`，严格标准公理集）
 
 全部已通过 Lean `v4.36.0` + 全量 `import Mathlib` 编译与 `#print axioms` 审计，公理严格仅为 `[propext, Classical.choice, Quot.sound]`（**不依赖 GRH，不依赖任何 `goldbach-proofs` 社区模块**）：
 
@@ -87,9 +87,19 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
     - **修复版贪心重整除纤维剥离（`#5624` Packet 2）**：**`heavy_divisor_fiber_peeling`**（替换原单元素因子过滤的空集缺陷，以强归纳贪心剥离大小 $\ge \tau$ 的不交重整除纤维，纤维数 $\le |A|/\tau$，残余满足 $\forall d > D,\; |A_{\mathrm{pseudo}} \cap d\mathbb{Z}| < \tau$）。
     - **CORE-2 平移等差类精确共振判据**：**`shiftedInterval_quadSum_inj_linear_and_sq`** 与 **`shiftedAP_quadSum_inj_of_res_denom`**（证明对任意平移等差类 $\{r_0 + d i : 0 \le i < L\}$，当约化共振分母 $q_{\mathrm{res}} = d / \gcd(2 r_0, d) \ge r L$ 时——尤其覆盖所有奇素数 $d \ge r L$ 与 $1 \le r_0 < d$——平方和碰撞坍缩至二维 Vinogradov 系统，彻底无共振）。
 
-13. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
-    - 提供 16 个端到端可编译调用示例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`、`vinogradovHalfDemo`、`fejerQuarterDecayDemo`、`primePairBridgeDemo`、`apPrescribedResidueBridgeDemo`、`quadraticThreeSeventhsBarrierDemo`、`universalSixthMomentBarrierDemo`、`fiberGaussPrincipalVanishDemo`、`qScaledCubeRootDemo`、`singleModulusTypeIIBarrierDemo`、`prescribedSingularSeriesDemo`、`linnikZeroDiagDemo`、`heavyFiberPeelingDemo`、`shiftedAPNoResonanceDemo`。
-    - `verify.py` 自动编译全部 13 个 Lean 模块至临时目录、校验严格 LF 行尾，并对 **84 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
+13. **[`lean/GoldbachCircleToolkit/CongruenceVarianceCircleKit.lean`](./lean/GoldbachCircleToolkit/CongruenceVarianceCircleKit.lean)**（1,289 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
+    - **模 $q$ 切片 Parseval 与逐点纤维能量恒等式**：`modOrthogonality_sum`、`congruenceSlice_expPolyC`、**`integral_normSq_congruenceSlice_expPolyC`**、**`qFiber_energy_identity`**（精确证明 $\frac{1}{q}\sum_{j<q}\|S((\beta+j)/q)\|^2 = \sum_{a<q}\|S_{a\bmod q}(\beta/q)\|^2$）。
+    - **主特征纤维 DFT = Ramanujan 和与 Hölder–Ramanujan 精确公式**：**`principalFiberGaussSum_dft_eq_ramanujanSum`**（$\sum_{a\in(\mathbb{Z}/q\mathbb{Z})^\times} G_{q,a}(\chi_0; u, r_1)e(aj/q) = c_{r_1 q}(u+r_1 j)$）、`ramanujanSum_eq_zero_of_not_coprime_shift`（$\gcd(r_1,q)>1$ 恒消没）、`totient_mul_ramanujanSum_mul`、`ramanujanSum_coprime_eq_moebius`、**`ramanujanSum_eq_moebius_mul_totient_div`**（$\varphi(d)\,c_D(k) = \varphi(D)\,\mu(d)$）与 **`ramanujanSum_norm_div_totient_le`**。
+    - **模 $q$ 次弧 $\sup \times L^1$ 主引擎与三区间 $(Q, W)$ 配平**：`integral_qShift_avg_eq`、**`qCongruence_minorArc_l2_le_sup_mul_l1`**、**`qCongruence_sixTerm_balance_high`**（高模区 $q \in [X^{1/3}, X]$ 全部 6 项误差一致 $\le X^{5/2}/q^{1/2}$，相对经典 GRH 省满 $q^{1/2}$）、**`qCongruence_sixTerm_balance_mid`**（中模区 $q \in [X^{1/8}, X^{1/3}]$ 全部 6 项 $\le X^{13/5}/q^{4/5} \le X^{5/2}$），以及 **`core1_congruence_fiber_card_bound`** / **`core1_congruence_fiber_card_bound_mid`**（将 `#5624` 中 $d=N^{4/7}$ 缩放等差纤维从 $N^{3/7}$ 压降至 $N^{3/14+\varepsilon}$）。
+
+14. **[`lean/GoldbachCircleToolkit/PolynomialEnergyKit.lean`](./lean/GoldbachCircleToolkit/PolynomialEnergyKit.lean)**（1,800 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
+    - **全次数 $\deg P \ge 2$ 通用多项式差分核与 $E_2 / E_3$ 界**：`poly_eval_eq_card_le`、`poly_equal_pairs_card_le`、`poly_diff_shift_natDegree`、**`poly_diff_kernel_card_le`**（$\#\{(x,y)\in A^2 : P(x)-P(y)=\delta\} \le 2(\deg P - 1)\tau(|\delta|)$）、**`polyEnergy_two_le`**、**`polyEnergy_three_le`**（$E_3(A, P) \le \deg(P)|A|E_2(A,P) + 2(\deg P - 1)T|A|^4$，直接修复 `#7153` 的 $D=0$ 分支并覆盖三次及任意高次多项式）。
+    - **纯 Mathlib Eisenstein 整数 $\mathbb{Z}[\omega]$ 与范数除数计数**：完整构造 `EisensteinInt`（$\omega^2 = \omega - 1$，零实数依赖整除取整 `EuclideanDomain`、`UniqueFactorizationMonoid`）及素幂分解归纳 **`EisensteinInt.normSet_card_le_six_mul_divisors`** / **`EisensteinInt.eisenstein_norm_pairs_card_le`**（对任意 $M \ge 1$ 严格证 $\#\{(x,y) : x^2+xy+y^2=M\} \le 6\tau(M)$）。
+    - **二维 Vinogradov 能量、定量移位 $E_3$ 与双引擎 $q_{\mathrm{res}}$ 精确对冲**：**`vinogradov2DEnergy_two_le`**（$J_{2,2} \le 2|A|^2$）、`triple_fixed_lin_sq_card_le`、**`vinogradov2DEnergy_three_le`**（$J_{3,2} \le \max(1, 6T)|A|^3$）、**`shiftedInterval_quadEnergy_three_le`**（任意移位区间定量 $E_3$）、**`shiftedAP_quadEnergy_three_le`**（任意平移等差类定量 $E_3$，完全消除无共振门槛）、以及 **`dualRegime_shiftedAP_fiber_bound_high`** / **`dualRegime_shiftedAP_fiber_bound_mid`**（权重 $(4/7, 3/7)$ 与 $(5/11, 6/11)$ 精确抵消共振分母 $q_{\mathrm{res}}$，在 $d > N^{8/21} \approx N^{0.381}$ 对全部剩余类 $r_0 \bmod d$ 一致击穿 $N^{3/7}$）。
+
+15. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
+    - 提供 21 个端到端可编译调用示例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`、`vinogradovHalfDemo`、`fejerQuarterDecayDemo`、`primePairBridgeDemo`、`apPrescribedResidueBridgeDemo`、`quadraticThreeSeventhsBarrierDemo`、`universalSixthMomentBarrierDemo`、`fiberGaussPrincipalVanishDemo`、`qScaledCubeRootDemo`、`singleModulusTypeIIBarrierDemo`、`prescribedSingularSeriesDemo`、`linnikZeroDiagDemo`、`heavyFiberPeelingDemo`、`shiftedAPNoResonanceDemo`、`principalFiberDftRamanujanDemo`、`core1CongruenceCompressionDemo`、`eisensteinNormSevenDemo`、`cubicEnergyBoundDemo`、`dualRegimeShiftedAPDemo`。
+    - `verify.py` 自动编译全部 15 个 Lean 模块至临时目录、校验严格 LF 行尾，并对 **120 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
 
 > **关联已合并主干模块（上游平台已公开）**：我们独立完成的平方根模长 $L^2$ 能量底座 `per_denominator_energy_sqrt` 已随 `L-goldbach-frontier-sqrt-modulus-arc-band` 验收合并至上游主干 [`lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`](https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean)（构建于社区作者的 `Conjectures.Goldbach.FrontierGrhMediumZones` 与 `lsernau/grh-lean` 的 `Main` 之上）。
 

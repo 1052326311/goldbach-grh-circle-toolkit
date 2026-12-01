@@ -15,6 +15,8 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `PrescribedResiduePacketsAC`
 - `LinnikZeroDiagMajorantKit`
 - `QuadraticStructuralDecompKit`
+- `CongruenceVarianceCircleKit`
+- `PolynomialEnergyKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -29,6 +31,8 @@ import GoldbachCircleToolkit.FiberGaussCircleKit
 import GoldbachCircleToolkit.PrescribedResiduePacketsAC
 import GoldbachCircleToolkit.LinnikZeroDiagMajorantKit
 import GoldbachCircleToolkit.QuadraticStructuralDecompKit
+import GoldbachCircleToolkit.CongruenceVarianceCircleKit
+import GoldbachCircleToolkit.PolynomialEnergyKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -249,5 +253,73 @@ theorem shiftedAPNoResonanceDemo {p r₀ L : ℕ} (hp : Nat.Prime p) (hp3 : 3 �
     rw [hcop.gcd_eq_one, mul_one]
     exact hL
   exact shiftedAP_quadSum_inj_of_res_denom (by omega) hres u v hu hv heq
+
+/-- Example 13a: Exact principal-fiber DFT = Ramanujan sum and Hölder-Ramanujan norm bound
+(`CongruenceVarianceCircleKit`): at `q = 5`, `r₁ = 3`, `u = 1`, `j = 2` (`u + r₁ j = 7`,
+coprime to `15`), the DFT over `(ZMod 5)ˣ` equals `ramanujanSum 15 7`, whose normalized norm
+is bounded by `1 / φ(15) = 1 / 8`. -/
+theorem principalFiberDftRamanujanDemo :
+    ‖∑ a : (ZMod 5)ˣ,
+        fiberGaussSum 5 3 1 a (1 : DirichletCharacter ℂ (3 * 5)) *
+          modPhase 5 2 (a : ZMod 5)‖ / ((3 * 5 : ℕ).totient : ℝ) ≤ 1 / 8 := by
+  have h1 := principalFiberGaussSum_dft_eq_ramanujanSum 5 3 1 2
+  have h2 := ramanujanSum_norm_div_totient_le (D := 3 * 5) (1 + ((3 : ℕ) : ℤ) * 2)
+  have h8 : (((3 * 5 / Nat.gcd (1 + ((3 : ℕ) : ℤ) * 2).natAbs (3 * 5)).totient : ℕ) : ℝ) = 8 := by
+    have : (3 * 5 / Nat.gcd (1 + ((3 : ℕ) : ℤ) * 2).natAbs (3 * 5)).totient = 8 := by decide
+    exact_mod_cast this
+  rw [h1]
+  simpa only [h8] using h2
+
+/-- Example 13b: CORE-1 congruence-fiber compression (`CongruenceVarianceCircleKit`):
+at `q = d²` (`d > 0`), high-regime `q`-congruence balance compresses `F ≤ N^(1/2) / d^(1/2)`
+(knocking `d = N^(4/7)` down to `N^(3/14)`). -/
+theorem core1CongruenceCompressionDemo {F N d : ℝ} (hF : 0 ≤ F) (hN : 0 < N) (hd : 0 < d)
+    (hholder : F * N ^ 2 ≤
+      (1 * N ^ 2) ^ (1 / 2 : ℝ) * (1 * N ^ (5 / 2 : ℝ) / (d ^ 2) ^ (1 / 4 : ℝ)) ^ (1 / 2 : ℝ) *
+        (1 * F ^ 2) ^ (1 / 4 : ℝ)) :
+    F ≤ N ^ (1 / 2 : ℝ) / d ^ (1 / 2 : ℝ) := by
+  have h := core1_congruence_fiber_card_bound hF hN (sq_pos_of_pos hd)
+    zero_lt_one zero_lt_one zero_lt_one hholder
+  have hd2 : (d ^ 2) ^ (1 / 4 : ℝ) = d ^ (1 / 2 : ℝ) := by
+    rw [← Real.rpow_natCast d 2, ← Real.rpow_mul hd.le]
+    norm_num
+  simpa only [one_mul, Real.one_rpow, hd2] using h
+
+/-- Example 14a: Pure-Mathlib Eisenstein norm-divisor bound (`PolynomialEnergyKit`):
+on ANY finite set `S ⊆ ℤ × ℤ`, at most `12` pairs satisfy `x² + x y + y² = 7`
+(`6 * τ(7) = 6 * 2 = 12`). -/
+theorem eisensteinNormSevenDemo (S : Finset (ℤ × ℤ)) :
+    (S.filter (fun xy => xy.1 ^ 2 + xy.1 * xy.2 + xy.2 ^ 2 = 7)).card ≤ 12 := by
+  have h := EisensteinInt.eisenstein_norm_pairs_card_le (M := 7) (by decide) S
+  have h7 : 6 * (7 : ℕ).divisors.card = 12 := by decide
+  simpa [h7] using h
+
+/-- Example 14b: Universal polynomial `E₃` bound for `P(X) = X³` (`PolynomialEnergyKit`),
+resolving the `#7153` `D = 0` branch with sharp `3 |A| E₂ + 4 T |A|⁴`. -/
+theorem cubicEnergyBoundDemo (A : Finset ℤ) (T : ℕ)
+    (hT : ∀ x₁ ∈ A, ∀ x₂ ∈ A, ∀ y₁ ∈ A, ∀ y₂ ∈ A,
+      x₁ ^ 3 + x₂ ^ 3 ≠ y₁ ^ 3 + y₂ ^ 3 →
+      (x₁ ^ 3 + x₂ ^ 3 - y₁ ^ 3 - y₂ ^ 3).natAbs.divisors.card ≤ T) :
+    polyEnergy 3 (Polynomial.X ^ 3) A ≤
+      3 * A.card * polyEnergy 2 (Polynomial.X ^ 3) A + 4 * T * A.card ^ 4 := by
+  have hdeg : (Polynomial.X ^ 3 : Polynomial ℤ).natDegree = 3 := Polynomial.natDegree_X_pow 3
+  have h := polyEnergy_three_le (Polynomial.X ^ 3 : Polynomial ℤ) (by omega) A T (by
+    intro x₁ hx₁ x₂ hx₂ y₁ hy₁ y₂ hy₂ hne
+    simp only [Polynomial.eval_pow, Polynomial.eval_X] at hne ⊢
+    exact hT x₁ hx₁ x₂ hx₂ y₁ hy₁ y₂ hy₂ hne)
+  rw [hdeg] at h
+  exact h.trans_eq (by ring)
+
+/-- Example 14c: Dual-regime `q_res`-cancellation (`PolynomialEnergyKit`):
+combining mid-regime Engine A with Engine B cancels the resonant denominator `q_res`
+IDENTICALLY, giving `F ≤ max (2 N^(1/3)) (2 N^(7/11) / d^(6/11))` uniformly for all residues `r₀`. -/
+theorem dualRegimeShiftedAPDemo {F N d qres : ℝ}
+    (hF : 0 ≤ F) (hN : 0 < N) (hd : 0 < d) (hq : 0 < qres)
+    (hA : F ≤ N ^ (3 / 5 : ℝ) * qres ^ (2 / 5 : ℝ) / d ^ (4 / 5 : ℝ))
+    (hB : F ≤ N ^ (1 / 3 : ℝ) + N ^ (2 / 3 : ℝ) / (d ^ (1 / 3 : ℝ) * qres ^ (1 / 3 : ℝ))) :
+    F ≤ max (2 * N ^ (1 / 3 : ℝ)) (2 * N ^ (7 / 11 : ℝ) / d ^ (6 / 11 : ℝ)) := by
+  have h := dualRegime_shiftedAP_fiber_bound_mid hF hN hd hq zero_lt_one zero_lt_one
+    (by simpa using hA) (by simpa using hB)
+  simpa [Real.one_rpow] using h
 
 end GoldbachCircleToolkitExamples
