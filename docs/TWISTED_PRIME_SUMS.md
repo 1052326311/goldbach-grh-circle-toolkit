@@ -9,7 +9,7 @@
 
 ## 1. What you get
 
-File: `lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean` (about 310 KB, 5,900 lines; builds in about 70 s on one machine).
+File: `lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean` (about 340 KB, 6,250 lines; builds in about 2 minutes on one machine).
 - Imports: `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`, which pulls in `GmSmoothingKernelMellin`. The community closure is 2 modules.
 - Namespaces: `TwistedGRH` (main) and `TwistedGRHResidue` (residue and character toolkit).
 - Axioms: `[propext, Classical.choice, Quot.sound]` for every public theorem.
@@ -26,7 +26,7 @@ This is definitionally `DirichletLNonvanishingRightOfHalf`. In a desk proof, `im
 
 Notation:
 - `exo t = Complex.exp (2πi t)`. `TwistedGRHResidue.exp_eq_ex` converts the desk form `Complex.exp (↑(2 * π * ↑n * β) * I)`.
-- `wt N H t = S(2t − 3) · S((N − t)/H)`, where `S = Real.smoothTransition`. It is 0 for t ≤ 3/2 and for t ≥ N, 1 on [2, N − H], and smooth with values in [0, 1].
+- `wt N H t = S 0 (2t − 3) · S 0 ((N − t)/H)`, where `S 0` is the explicit C⁴ step S 0 x = (1/120) Σ_{j≤5} (−1)ʲ C(5, j)·(5x − j)₊⁵ (the integrated cardinal B-spline of degree 4). It is 0 for t ≤ 3/2 and for t ≥ N, 1 on [2, N − H], takes values in [0, 1], and its first three derivatives satisfy |S k| ≤ 50000 (`S_bound`). Earlier versions used `Real.smoothTransition`; the spline makes every constant explicit.
 - `Wm N H η = ∫ wt(t) e(ηt) dt` is the main term for the trivial character. Its bounds are `norm_Wm_le` (≤ 2N) and `norm_Wm_le_inv` (≤ 1/|η|).
 
 ## 2. Statements (pick by the shape of your sum)
@@ -44,7 +44,17 @@ Notation:
 | Σ_{n<N} Λ(n)e(nβ) for **every real β** | `all_beta_bound` | gives q² ≤ N, gcd(a, q) = 1, \|β − a/q\| ≤ 1/(q√N) and `C·log²N·N/√max(q, qN\|β − a/q\|)` | N ≥ 16 |
 | Σ_{n<M} χ(n)Λ(n)e^{−n/X}e(nη), **exponential weight**, χ ≠ 1, any truncation M | `exp_twisted_bound` | `C·(log²X·(√X + √\|η\|·X) + q·log X)` | X ≥ 16, \|η\| ≤ 1, any q |
 
-`K` is existential: each theorem is `∃ K, 0 < K ∧ ∀ …`, and the constant is not explicit. To get N^ε statements, absorb `C·log²N` with `TwistedGRHResidue.log_sq_absorb_gen`.
+**Explicit constants.** `twisted_prim_explicit : TP 825000`, so K = 825000 in the table above. Each theorem has an `_explicit` version with the constant written out:
+
+| Theorem | Constant |
+|---|---|
+| `twisted_prim_explicit` | 825000 |
+| `sharp_twisted_bound_explicit`, `residue_twisted_bound_explicit` | 825000 + 4 |
+| `major_arc_explicit` | (825000 + 4)·(√q + 2) |
+| `main_bound_explicit`, `all_beta_bound_explicit` | 4·825000 + 10 |
+| `exp_twisted_bound_explicit` | 2·1921·(8·(825000 + 4) + 34) ≈ 2.54·10¹⁰ |
+
+The `∃ K` versions remain, and every `_of` version takes any K with `TP K`. Constants are crude: they are tuned for a short proof, not for size. To get N^ε statements, absorb `C·log²N` with `TwistedGRHResidue.log_sq_absorb_gen`.
 
 ## 3. Recipes
 
@@ -92,6 +102,10 @@ Any weight that is nonincreasing on each block and decays at least as fast as e^
 | major arcs, smooth then sharp | `major_arc_smooth`, `major_arc` |
 | Dirichlet approximation, then the reduced fraction `Rat.num / Rat.den` | `all_beta_bound` |
 | summation by parts with a nonincreasing weight; block splitting; series bound | `abel_antitone`, `sum_range_blocks`, `scale_bound`, `exp_cube_sum_le`, `exp_twisted_bound` |
+| explicit weight: truncated powers, B-spline positivity, derivative bound 50000 | `tpow`, `hasDerivAt_tpow`, `M5_nonneg`, `S_bound` |
+| C³ integration by parts and the cubic-decay hypothesis of the explicit formula | `laplace_deriv_of_hasDerivAt`, `laplace_hd3_eq`, `hth_cubic_decay` |
+| explicit ζ zero count below height 2 (Jensen via `criticalLine_window_order_le`, ‖(s − 1)ζ(s)‖ ≤ ‖s‖ + 16‖s − 1‖‖s‖) | `zeta1_norm_bound`, `zeta_small_window_order_le`, `window_count` |
+| explicit constant | `char_twist_bound_of`, `twisted_prim_of`, `Kexp_le`, `TP_mono`, `twisted_prim_explicit` |
 
 ## 5. Engineering notes
 
@@ -102,7 +116,7 @@ Any weight that is nonincreasing on each block and decays at least as fast as e^
 
 ## 6. Limitations
 
-- K is not explicit.
+- The explicit constant (825000) is crude.
 - Moduli above N are not covered.
 - The weights proved are the compact smooth weight, the sharp cutoff and e^{−n/X} (finite truncations, uniformly). Other weights follow recipe C.
 - It gives pointwise GRH strength only. It does not reach Type II problems at q ~ √N (#7133 CORE), BV beyond level ½, or exceptional-set exponents below ½. Those are beyond pointwise GRH.
