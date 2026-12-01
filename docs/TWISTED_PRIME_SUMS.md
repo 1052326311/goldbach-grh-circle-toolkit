@@ -9,7 +9,7 @@
 
 ## 1. What you get
 
-File: `lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean` (about 260 KB, 5,000 lines; builds in about 70 s on one machine).
+File: `lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean` (about 310 KB, 5,900 lines; builds in about 70 s on one machine).
 - Imports: `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`, which pulls in `GmSmoothingKernelMellin`. The community closure is 2 modules.
 - Namespaces: `TwistedGRH` (main) and `TwistedGRHResidue` (residue and character toolkit).
 - Axioms: `[propext, Classical.choice, Quot.sound]` for every public theorem.
@@ -33,12 +33,16 @@ Notation:
 
 | Your sum | Theorem | Bound | Conditions |
 |---|---|---|---|
-| Σ_{n<M} χ(n)Λ(n)wt(n)e(nη), χ **primitive** mod q | `twisted_prim` | `K·log²N·(√N + √|η|·N)` after subtracting `[q = 1]·Wm` | N ≥ 16 real, 1 ≤ H, 2 + H ≤ N, \|η\| ≤ 1, q ≤ N, M ≥ N |
+| Σ_{n<M} χ(n)Λ(n)wt(n)e(nη), χ **primitive** mod q | `twisted_prim` | `K·log²N·(√N + √\|η\|·N)` after subtracting `[q = 1]·Wm` | N ≥ 16 real, 1 ≤ H, 2 + H ≤ N, \|η\| ≤ 1, q ≤ N, M ≥ N |
 | same, any χ ≠ 1 mod q | `char_bound_all` | the same `+ (log q/log 2)·log N` | N : ℕ, other conditions as above. Takes `TP K` from `exists_TP` |
-| Σ_{n<N} χ(n)Λ(n)e(nη), **sharp cutoff**, χ ≠ 1 | `sharp_twisted_bound` | `K·log²N·(√N + √|η|·N)` | N ≥ 16, \|η\| ≤ 1, q ≤ N |
-| Σ_{n<N, n≡a (q)} Λ(n)e(nη) − (1/φ(q))·Σ_{n<N, (n,q)=1} Λ(n)e(nη) | `residue_twisted_bound` | `K·log²N·(√N + √|η|·N)` | a a unit mod q, q ≤ N, N ≥ 16, \|η\| ≤ 1 |
+| Σ_{n<N} χ(n)Λ(n)e(nη), **sharp cutoff**, χ ≠ 1 | `sharp_twisted_bound` | `K·log²N·(√N + √\|η\|·N)` | N ≥ 16, \|η\| ≤ 1, q ≤ N |
+| Σ_{n<N, n≡a (q)} Λ(n)e(nη) − (1/φ(q))·Σ_{n<N, (n,q)=1} Λ(n)e(nη) | `residue_twisted_bound` | `K·log²N·(√N + √\|η\|·N)` | a a unit mod q, q ≤ N, N ≥ 16, \|η\| ≤ 1 |
 | Σ_{n<N} Λ(n)e(nβ) near a/q | `main_bound` | `(4K + 10)·log²N·N/√max(q, qN\|β − a/q\|)` | N ≥ 16, q² ≤ N, gcd(a, q) = 1, \|β − a/q\| ≤ 1/(q√N) |
 | the same, in N^ε form, and 2‖Σ_{p<N} log p·e(pβ)‖ | `eps_bound` | `N^ε·N/√max(…)` | same, N ≥ N₀(ε) |
+| **major arcs**: Σ_{n<N} Λ(n)e(n(a/q + η)) − (μ(q)/φ(q))·Wm(N, √N, η) | `major_arc` | `K·(√q + 2)·log²N·(√N + √\|η\|·N)` | N ≥ 16, \|η\| ≤ 1, 1 ≤ q ≤ N, gcd(a, q) = 1 |
+| the same with weight `wt N H`, main term Wm(N, H, η) | `major_arc_smooth` | `(K + 2)(√q + 2)·log²N·(√N + √\|η\|·N)` | as for `twisted_prim`. Takes `TP K` |
+| Σ_{n<N} Λ(n)e(nβ) for **every real β** | `all_beta_bound` | gives q² ≤ N, gcd(a, q) = 1, \|β − a/q\| ≤ 1/(q√N) and `C·log²N·N/√max(q, qN\|β − a/q\|)` | N ≥ 16 |
+| Σ_{n<M} χ(n)Λ(n)e^{−n/X}e(nη), **exponential weight**, χ ≠ 1, any truncation M | `exp_twisted_bound` | `C·(log²X·(√X + √\|η\|·X) + q·log X)` | X ≥ 16, \|η\| ≤ 1, any q |
 
 `K` is existential: each theorem is `∃ K, 0 < K ∧ ∀ …`, and the constant is not explicit. To get N^ε statements, absorb `C·log²N` with `TwistedGRHResidue.log_sq_absorb_gen`.
 
@@ -52,9 +56,19 @@ Notation:
 
 **B. Residue class sums (Packet B style, as in #7133).** `residue_twisted_bound` gives the sharp-cutoff class sum against its coprime mean. For the main term, apply `twisted_prim` with q = 1 (the trivial character mod 1 is primitive: `DirichletCharacter.isPrimitive_one_level_one`) and subtract the non-coprime part with `TwistedGRHResidue.nonunit_part_le`. See `mean_part` for exactly this.
 
-**C. Another weight, for example e^{−n/X}.** This is not formalized yet. Partial summation against `sharp_twisted_bound` gives
-Σ a_n e^{−n/X} = ∫₀^∞ X⁻¹e^{−t/X}·A(t) dt, where A(t) = Σ_{n≤t} a_n.
-For t ≥ max(16, q) use |A(t)| ≤ K log²t (√t + √|η|·t). For t < q use the trivial bound, which costs O(q² log q / X). The result is ≪ log²X·(√X + √|η|·X) when q ≤ √X.
+**C. Another weight, for example e^{−n/X}.** `exp_twisted_bound` covers e^{−n/X} directly. The bound is uniform in the truncation M, so the infinite sum follows by passing to the limit.
+
+The proof gives a template for other weights:
+- split [0, M) into blocks of length ⌈X⌉ (`sum_range_blocks`);
+- on each block, apply summation by parts with a nonincreasing nonnegative weight (`abel_antitone`), whose bound is w(0)·max‖initial-segment sum‖;
+- bound the initial-segment sums for every cutoff (`partial_twisted_le`, from `sharp_twisted_bound`, with a trivial bound below max(16, q));
+- scale the block bound by (j + 1)³ (`scale_bound`) and sum against e^{−j} (`exp_cube_sum_le`).
+
+Any weight that is nonincreasing on each block and decays at least as fast as e^{−j} on block j works the same way.
+
+**E. Major and minor arcs.**
+- On a major arc a/q + η, `major_arc` gives the asymptotic with main term (μ(q)/φ(q))·Wm(N, √N, η), where ‖Wm‖ ≤ min(2N, 1/|η|) (`norm_Wm_le`, `norm_Wm_le_inv`).
+- For a minor-arc bound at an arbitrary β, `all_beta_bound` runs Dirichlet's approximation with denominators up to √N and then applies `main_bound`. It returns the q and a it used, so callers can split into cases on q (or on qN|β − a/q|) being large.
 
 **D. Characters of modulus above N.** These are not covered: every theorem needs q ≤ N. The large-modulus GRH bound in the #6728 gist (`GRHLargeModulus_template.lean`, q ≤ x, no twist) is the closest tool.
 
@@ -73,6 +87,11 @@ For t ≥ max(16, q) use |A(t)| ≤ K log²t (√t + √|η|·t). For t < q use 
 | non-primitive χ via `χ.primitiveCharacter`: ω(q) log N | `prim_diff` |
 | residue decomposition with complex weights; Parseval; Ramanujan sums | `decomp`, `TwistedGRHResidue.mean_bound`, `ramanujan_units_norm_le_one` |
 | numerics for the rational shift | `final_numeric`, `main_bound` |
+| deviation from the residue mean, and the decomposition with the main term μ(q)/φ(q)·(coprime sum) | `mean_dev_bound`, `decomp_main` |
+| the coprime sum against Wm (trivial character mod 1) | `mean_part_diff` |
+| major arcs, smooth then sharp | `major_arc_smooth`, `major_arc` |
+| Dirichlet approximation, then the reduced fraction `Rat.num / Rat.den` | `all_beta_bound` |
+| summation by parts with a nonincreasing weight; block splitting; series bound | `abel_antitone`, `sum_range_blocks`, `scale_bound`, `exp_cube_sum_le`, `exp_twisted_bound` |
 
 ## 5. Engineering notes
 
@@ -85,7 +104,7 @@ For t ≥ max(16, q) use |A(t)| ≤ K log²t (√t + √|η|·t). For t < q use 
 
 - K is not explicit.
 - Moduli above N are not covered.
-- Only the compact smooth weight and the sharp cutoff are proved; other weights need recipe C.
+- The weights proved are the compact smooth weight, the sharp cutoff and e^{−n/X} (finite truncations, uniformly). Other weights follow recipe C.
 - It gives pointwise GRH strength only. It does not reach Type II problems at q ~ √N (#7133 CORE), BV beyond level ½, or exceptional-set exponents below ½. Those are beyond pointwise GRH.
 
 Provenance: written for the 10 vaughan cuts listed in Discussion #6728 (statements in #7167); the residue and character toolkit started as the general-modulus template in the same gist. Prepared with Claude Code. License: Apache-2.0, matching the host repository.
