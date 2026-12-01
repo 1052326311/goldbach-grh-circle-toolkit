@@ -294,7 +294,7 @@ def discover_ordered_modules(lean_root: Path) -> list[tuple[str, Path]]:
 
     import_re = re.compile(r"^\s*import\s+GoldbachCircleToolkit\.([A-Za-z0-9_']+)\b")
     deps: dict[str, set[str]] = {name: set() for name in files}
-    dependents: dict[str, list[str]] = {name: [] for name in files}
+    dependents: dict[str, set[str]] = {name: set() for name in files}
 
     for name, src in files.items():
         in_block = 0
@@ -316,9 +316,9 @@ def discover_ordered_modules(lean_root: Path) -> list[tuple[str, Path]]:
             m = import_re.match(line)
             if m:
                 dep = m.group(1)
-                if dep in files and dep != name:
+                if dep in files and dep != name and dep not in deps[name]:
                     deps[name].add(dep)
-                    dependents[dep].append(name)
+                    dependents[dep].add(name)
             elif not stripped.startswith("import "):
                 break
 
