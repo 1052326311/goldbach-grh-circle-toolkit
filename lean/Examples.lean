@@ -11,6 +11,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `PlancherelMellinPrimeKit`
 - `ArithProgCircleKit`
 - `PolynomialMomentBarrierKit`
+- `FiberGaussCircleKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -21,6 +22,7 @@ import GoldbachCircleToolkit.FejerSamplingKit
 import GoldbachCircleToolkit.PlancherelMellinPrimeKit
 import GoldbachCircleToolkit.ArithProgCircleKit
 import GoldbachCircleToolkit.PolynomialMomentBarrierKit
+import GoldbachCircleToolkit.FiberGaussCircleKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -159,5 +161,32 @@ theorem universalSixthMomentBarrierDemo (C : ℝ) (hC : 0 < C) (N₀ : ℕ) :
       C * (N : ℝ) ^ (0 : ℝ) * (A.card : ℝ) ^ (11 / 3 : ℝ) < (quadEnergy 3 A : ℝ) :=
   universal_quadratic_moment_barrier (r := 3) (by decide) (α := 3 / 7)
     (by norm_num) (by norm_num) hC (by norm_num) N₀
+
+/-- Example 9a: Principal-character fiber Gauss sum vanishes at `q = 4`, `r₁ = 2`, `u = 1`
+(`gcd(2, 4) = 2 > 1`). -/
+theorem fiberGaussPrincipalVanishDemo (a : (ZMod 4)ˣ) :
+    fiberGaussSum 4 2 1 a (1 : DirichletCharacter ℂ (2 * 4)) = 0 :=
+  fiberGaussSum_principal_eq_zero_of_not_coprime 4 2 (by decide) (by decide) a
+
+/-- Example 9b: Cube-root modulus margin (`q ≤ N^{1/3} / L^{4/3}`):
+the `q`-scaled GRH pointwise error `N^{3/4} / q^{1/4}` beats `N / q` by `L`. -/
+theorem qScaledCubeRootDemo {q N : ℕ} (hq : 1 ≤ q) (hN : 1 ≤ N)
+    {L : ℝ} (hL : 0 < L) (hcond : (q : ℝ) ^ 3 * L ^ 4 ≤ (N : ℝ)) :
+    (N : ℝ) ^ (3 / 4 : ℝ) / (q : ℝ) ^ (1 / 4 : ℝ) ≤ (N : ℝ) / ((q : ℝ) * L) :=
+  qScaled_grh_cubeRoot_margin hq hN hL hcond
+
+/-- Example 9c: Single-modulus Type-II barrier (`M < q`): unimodular weights matching the exact
+trivial pair count at any frequency `α : ℝ`. -/
+theorem singleModulusTypeIIBarrierDemo {q a M L : ℕ} (hq : 1 ≤ q) (hMq : M < q)
+    (ha : Nat.Coprime a q) (α : ℝ) :
+    ∃ (α_coeff β_coeff : ℕ → ℂ),
+      (∀ m, ‖α_coeff m‖ = 1) ∧
+      (∀ n, ‖β_coeff n‖ = 1) ∧
+      (∑ p ∈ ((Icc 1 M) ×ˢ (Icc 1 L)).filter (fun p => Nat.mod (p.1 * p.2) q = Nat.mod a q),
+        α_coeff p.1 * β_coeff p.2 *
+          (fourier (((p.1 * p.2 : ℕ) : ℤ)) (α : AddCircle (1 : ℝ)) : ℂ)) =
+        ((((Icc 1 M) ×ˢ (Icc 1 L)).filter
+          (fun p => Nat.mod (p.1 * p.2) q = Nat.mod a q)).card : ℂ) :=
+  typeII_single_modulus_barrier hq hMq ha α
 
 end GoldbachCircleToolkitExamples

@@ -58,6 +58,15 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkit.universal_quadratic_moment_barrier",
     "GoldbachCircleToolkit.divisor_split_card",
     "GoldbachCircleToolkit.dyadic_power_union_bound",
+    "GoldbachCircleToolkit.totient_mul_unitFiber_card",
+    "GoldbachCircleToolkit.unitFiber_card_le",
+    "GoldbachCircleToolkit.fiberGaussSum_sq_sum_eq",
+    "GoldbachCircleToolkit.fiberGaussSum_norm_sum_le",
+    "GoldbachCircleToolkit.fiberGaussSum_principal_eq_zero_of_not_coprime",
+    "GoldbachCircleToolkit.apCharacterExpansion_sq_sum_over_residues",
+    "GoldbachCircleToolkit.qScaled_grh_pointwise_balance",
+    "GoldbachCircleToolkit.qScaled_grh_cubeRoot_margin",
+    "GoldbachCircleToolkit.typeII_single_modulus_barrier",
     "GoldbachCircleToolkitExamples.shortWindowSobolevDemo",
     "GoldbachCircleToolkitExamples.greedyHittingSetDemo",
     "GoldbachCircleToolkitExamples.vinogradovHalfDemo",
@@ -66,6 +75,9 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkitExamples.apPrescribedResidueBridgeDemo",
     "GoldbachCircleToolkitExamples.quadraticThreeSeventhsBarrierDemo",
     "GoldbachCircleToolkitExamples.universalSixthMomentBarrierDemo",
+    "GoldbachCircleToolkitExamples.fiberGaussPrincipalVanishDemo",
+    "GoldbachCircleToolkitExamples.qScaledCubeRootDemo",
+    "GoldbachCircleToolkitExamples.singleModulusTypeIIBarrierDemo",
 ]
 
 
@@ -105,6 +117,7 @@ def main() -> int:
         ("GoldbachCircleToolkit.PlancherelMellinPrimeKit", lean_root / "GoldbachCircleToolkit" / "PlancherelMellinPrimeKit.lean"),
         ("GoldbachCircleToolkit.ArithProgCircleKit", lean_root / "GoldbachCircleToolkit" / "ArithProgCircleKit.lean"),
         ("GoldbachCircleToolkit.PolynomialMomentBarrierKit", lean_root / "GoldbachCircleToolkit" / "PolynomialMomentBarrierKit.lean"),
+        ("GoldbachCircleToolkit.FiberGaussCircleKit", lean_root / "GoldbachCircleToolkit" / "FiberGaussCircleKit.lean"),
         ("Examples", lean_root / "Examples.lean"),
     ]
     for _, src in mods:
@@ -163,6 +176,7 @@ def main() -> int:
             "import GoldbachCircleToolkit.PlancherelMellinPrimeKit",
             "import GoldbachCircleToolkit.ArithProgCircleKit",
             "import GoldbachCircleToolkit.PolynomialMomentBarrierKit",
+            "import GoldbachCircleToolkit.FiberGaussCircleKit",
             "import Examples",
             "",
         ] + [f"#print axioms {d}" for d in AUDIT_DECLS]
