@@ -41,7 +41,7 @@ The imports are `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`; 
 7. An arbitrary real β (minor-arc style): `TwistedGRH.all_beta_bound hGRH` returns q, a with q² ≤ N, gcd(a, q) = 1 and |β − a/q| ≤ 1/(q√N), together with the bound.
 8. Exponential weight e^{−n/X}, χ ≠ 1, any truncation: `TwistedGRH.exp_twisted_bound hGRH`. The bound is C(log²X(√X + √|η|X) + q log X).
 
-Every result is `∃ K, 0 < K ∧ ∀ …`, so destructure it once and instantiate.
+Every result has an `_explicit` version with a numeric constant (`twisted_prim_explicit : TP 825000`; sharp and residue bounds `825000 + 4`; `main_bound_explicit` `4·825000 + 10`), an `∃ K` version, and an `_of` version taking any `K` with `TP K`. Prefer `_explicit` when a threshold must be numeric.
 
 ## Discharging GRH
 
@@ -73,7 +73,7 @@ exact (hN0 N q hN a β hq hqN hcop hβ).1                -- .2 for prime-only su
   Run `local_check_proof` from `tools/goldbach.py` before submitting.
 - **Filters over `Finset.range N`:** write `fun n : ℕ => ((n : ℕ) : ZMod q) = a`. Otherwise `n` elaborates as `ZMod q`.
 - **Two copies of the module:** if your file already contains the GenQ or BigQ templates, rename one namespace pair.
-- **Constants:** K is not explicit, so numerical thresholds (for example "for x ≥ 10¹²") cannot come from this module.
+- **Constants:** K = 825000 is explicit but crude. Numerical thresholds such as "for x ≥ 10¹²" are reachable only when log² factors times about 10⁶ fit under the target; check the arithmetic first.
 - **Weights:** the sharp cutoff, `wt` and e^{−n/X} are covered. For another nonincreasing weight, copy the block-and-summation-by-parts template in `exp_twisted_bound` (guide, recipe C).
 - **Guard words in comments:** besides the list above, `prefix` and `partial` are refused even inside docstrings.
 
