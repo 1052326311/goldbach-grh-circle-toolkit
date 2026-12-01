@@ -125,6 +125,26 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkit.shiftedAP_quadEnergy_three_le",
     "GoldbachCircleToolkit.dualRegime_shiftedAP_fiber_bound_high",
     "GoldbachCircleToolkit.dualRegime_shiftedAP_fiber_bound_mid",
+    "GoldbachCircleToolkit.fwdDiff_dvd_C",
+    "GoldbachCircleToolkit.fwdDiff_natDegree_and_leadingCoeff",
+    "GoldbachCircleToolkit.iterFwdDiff_dvd_prod",
+    "GoldbachCircleToolkit.iterFwdDiff_natDegree_and_leadingCoeff",
+    "GoldbachCircleToolkit.iterFwdDiff_linear_eval",
+    "GoldbachCircleToolkit.weyl_sq_eq_sum_diff",
+    "GoldbachCircleToolkit.weyl_differencing_signed",
+    "GoldbachCircleToolkit.weyl_differencing_norm",
+    "GoldbachCircleToolkit.linear_expSum_Icc_norm_le",
+    "GoldbachCircleToolkit.shiftBox_prod_zero_card_le",
+    "GoldbachCircleToolkit.shiftBox_prod_natAbs_eq_card_le",
+    "GoldbachCircleToolkit.weyl_minor_arc_pow_bound",
+    "GoldbachCircleToolkit.weyl_minor_arc_clean_bound",
+    "GoldbachCircleToolkit.weyl_quadratic_minor_arc_bound",
+    "GoldbachCircleToolkit.integral_norm_polySum_pow_mul_phase",
+    "GoldbachCircleToolkit.integral_norm_polySum_pow_eq_polyEnergy",
+    "GoldbachCircleToolkit.hua_lemma_all_degrees",
+    "GoldbachCircleToolkit.hua_lemma_of_abs_bound",
+    "GoldbachCircleToolkit.hua_polyEnergy_all_degrees",
+    "GoldbachCircleToolkit.hua_cubic_eighth_moment",
     "GoldbachCircleToolkitExamples.shortWindowSobolevDemo",
     "GoldbachCircleToolkitExamples.greedyHittingSetDemo",
     "GoldbachCircleToolkitExamples.vinogradovHalfDemo",
@@ -145,6 +165,9 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkitExamples.eisensteinNormSevenDemo",
     "GoldbachCircleToolkitExamples.cubicEnergyBoundDemo",
     "GoldbachCircleToolkitExamples.dualRegimeShiftedAPDemo",
+    "GoldbachCircleToolkitExamples.weylQuadraticMinorArcDemo",
+    "GoldbachCircleToolkitExamples.huaCubicEighthMomentDemo",
+    "GoldbachCircleToolkitExamples.huaQuarticSixteenthEnergyDemo",
 ]
 
 
@@ -190,6 +213,7 @@ def main() -> int:
         ("GoldbachCircleToolkit.QuadraticStructuralDecompKit", lean_root / "GoldbachCircleToolkit" / "QuadraticStructuralDecompKit.lean"),
         ("GoldbachCircleToolkit.CongruenceVarianceCircleKit", lean_root / "GoldbachCircleToolkit" / "CongruenceVarianceCircleKit.lean"),
         ("GoldbachCircleToolkit.PolynomialEnergyKit", lean_root / "GoldbachCircleToolkit" / "PolynomialEnergyKit.lean"),
+        ("GoldbachCircleToolkit.WeylDifferencingHuaKit", lean_root / "GoldbachCircleToolkit" / "WeylDifferencingHuaKit.lean"),
         ("Examples", lean_root / "Examples.lean"),
     ]
     for _, src in mods:
@@ -254,6 +278,7 @@ def main() -> int:
             "import GoldbachCircleToolkit.QuadraticStructuralDecompKit",
             "import GoldbachCircleToolkit.CongruenceVarianceCircleKit",
             "import GoldbachCircleToolkit.PolynomialEnergyKit",
+            "import GoldbachCircleToolkit.WeylDifferencingHuaKit",
             "import Examples",
             "",
         ] + [f"#print axioms {d}" for d in AUDIT_DECLS]

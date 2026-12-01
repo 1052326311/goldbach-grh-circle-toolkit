@@ -17,6 +17,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `QuadraticStructuralDecompKit`
 - `CongruenceVarianceCircleKit`
 - `PolynomialEnergyKit`
+- `WeylDifferencingHuaKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -33,6 +34,7 @@ import GoldbachCircleToolkit.LinnikZeroDiagMajorantKit
 import GoldbachCircleToolkit.QuadraticStructuralDecompKit
 import GoldbachCircleToolkit.CongruenceVarianceCircleKit
 import GoldbachCircleToolkit.PolynomialEnergyKit
+import GoldbachCircleToolkit.WeylDifferencingHuaKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -321,5 +323,58 @@ theorem dualRegimeShiftedAPDemo {F N d qres : ℝ}
   have h := dualRegime_shiftedAP_fiber_bound_mid hF hN hd hq zero_lt_one zero_lt_one
     (by simpa using hA) (by simpa using hB)
   simpa [Real.one_rpow] using h
+
+/-- Example 15a: Quadratic Weyl minor-arc bound for `P(X) = X²` on `[1, L]`
+(`WeylDifferencingHuaKit`, zero divisor loss). -/
+theorem weylQuadraticMinorArcDemo {L : ℕ} (hL : 1 ≤ L)
+    {α : ℝ} {r : ℤ} {q : ℕ} (hq : 1 ≤ q) (hcop : Nat.Coprime r.natAbs q)
+    (happrox : |α - (r : ℝ) / (q : ℝ)| ≤ 1 / (q : ℝ) ^ 2) :
+    ‖weylSum (Polynomial.X ^ 2) 1 (L : ℤ) α‖ ^ 2 ≤
+      (L : ℝ) + 4 * (2 * (q : ℝ) +
+        (4 * (L : ℝ) ^ 2 / (q : ℝ)) * (1 + Real.log ((2 * L : ℕ) : ℝ)) +
+        28 * (2 * ((2 * L : ℕ) : ℝ) + (q : ℝ)) * Real.log (1 + 2 * (q : ℝ))) := by
+  have hdeg : (Polynomial.X ^ 2 : Polynomial ℤ).natDegree = 2 := Polynomial.natDegree_X_pow 2
+  have hlc : (Polynomial.X ^ 2 : Polynomial ℤ).leadingCoeff = 1 :=
+    (Polynomial.monic_X_pow 2).leadingCoeff
+  have hcard : (Icc (1 : ℤ) (L : ℤ)).card ≤ L := by
+    rw [Int.card_Icc]; omega
+  have h := weyl_quadratic_minor_arc_bound (Polynomial.X ^ 2) hdeg hL hcard hq hcop happrox
+  simp only [hlc, Int.natAbs_one, one_mul] at h
+  have h4 : (2 : ℝ) * ((2 : ℕ) : ℝ) * (L : ℝ) ^ 2 / (q : ℝ) = 4 * (L : ℝ) ^ 2 / (q : ℝ) := by
+    norm_num
+  simpa only [h4] using h
+
+/-- Example 15b: Cubic Hua 8th-moment bound for `P(X) = X³` on `[1, L]`
+(`WeylDifferencingHuaKit`): `∫_0^1 ‖∑_{n=1}^L e(n³ α)‖^8 dα ≤ (432 + 144 T + 24 T²) * L^5`. -/
+theorem huaCubicEighthMomentDemo {L T : ℕ} (hL : 1 ≤ L)
+    (hT : ∀ m : ℕ, 1 ≤ m → m ≤ 4 * L ^ 3 → m.divisors.card ≤ T) :
+    (∫ α in (0 : ℝ)..1, ‖weylSum (Polynomial.X ^ 3) 1 (L : ℤ) α‖ ^ 8) ≤
+      (432 + 144 * (T : ℝ) + 24 * (T : ℝ) ^ 2) * (L : ℝ) ^ 5 := by
+  have hdeg : (Polynomial.X ^ 3 : Polynomial ℤ).natDegree = 3 := Polynomial.natDegree_X_pow 3
+  have hcard : (Icc (1 : ℤ) (L : ℤ)).card ≤ L := by
+    rw [Int.card_Icc]; omega
+  have hM : ∀ n ∈ Icc (1 : ℤ) (L : ℤ), ((Polynomial.X ^ 3 : Polynomial ℤ).eval n).natAbs ≤ L ^ 3 := by
+    intro n hn
+    simp only [mem_Icc, Polynomial.eval_pow, Polynomial.eval_X, Int.natAbs_pow] at hn ⊢
+    exact Nat.pow_le_pow_left (by omega) 3
+  exact hua_cubic_eighth_moment (Polynomial.X ^ 3) hdeg hL hcard hM hT
+
+/-- Example 15c: Quartic (`deg P = 4`) Hua 16th-moment / 8-fold collision energy bound
+(`WeylDifferencingHuaKit`): `(polyEnergy 8 (X^4) [1, L] : ℝ) ≤ huaConst 4 T 4 * L^12`. -/
+theorem huaQuarticSixteenthEnergyDemo {L T : ℕ} (hL : 1 ≤ L)
+    (hT : ∀ m : ℕ, 1 ≤ m → m ≤ 8 * L ^ 4 → m.divisors.card ≤ T) :
+    (polyEnergy 8 (Polynomial.X ^ 4) (Icc (1 : ℤ) (L : ℤ)) : ℝ) ≤
+      huaConst 4 T 4 * (L : ℝ) ^ 12 := by
+  have hdeg : (Polynomial.X ^ 4 : Polynomial ℤ).natDegree = 4 := Polynomial.natDegree_X_pow 4
+  have hcard : (Icc (1 : ℤ) (L : ℤ)).card ≤ L := by
+    rw [Int.card_Icc]; omega
+  have hM : ∀ n ∈ Icc (1 : ℤ) (L : ℤ), ((Polynomial.X ^ 4 : Polynomial ℤ).eval n).natAbs ≤ L ^ 4 := by
+    intro n hn
+    simp only [mem_Icc, Polynomial.eval_pow, Polynomial.eval_X, Int.natAbs_pow] at hn ⊢
+    exact Nat.pow_le_pow_left (by omega) 4
+  have h := hua_polyEnergy_all_degrees (Polynomial.X ^ 4) (by omega) hL hcard
+    (j := 4) (by decide) (by omega) hM (by simpa using hT)
+  rw [hdeg] at h
+  simpa using h
 
 end GoldbachCircleToolkitExamples

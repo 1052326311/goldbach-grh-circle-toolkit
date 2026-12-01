@@ -24,8 +24,9 @@ This repository explicitly distinguishes between **components authored independe
 | `lean/GoldbachCircleToolkit/QuadraticStructuralDecompKit.lean` | 原创 Lean 4.36.0 代码（纯 Mathlib，静态守卫洁净；呼应 `#5624` `@YiMing-N8S` 讨论） | 从零独立编写：对称区间与小目标吸收归约、修复版贪心重整除纤维剥离（`heavy_divisor_fiber_peeling`），以及短移位区间与平移等差类 $\{r_0 + d i\}$ 的精确共振分母判据（`shiftedAP_quadSum_inj_of_res_denom`）。 |
 | `lean/GoldbachCircleToolkit/CongruenceVarianceCircleKit.lean` | 原创 Lean 4.36.0 代码（纯 Mathlib，静态守卫洁净；服务 `#5624` CORE-1 与一般模 $q$ 圆法方差） | 从零独立编写：模 $q$ 切片 Parseval 与逐点纤维能量恒等式（`qFiber_energy_identity`）、主特征纤维 DFT = Ramanujan 和恒等式（`principalFiberGaussSum_dft_eq_ramanujanSum`）、Hölder–Ramanujan 公式（`ramanujanSum_eq_moebius_mul_totient_div`）、模 $q$ 次弧 $\sup \times L^1$ 主定理（`qCongruence_minorArc_l2_le_sup_mul_l1`）、高/中模两档 6 项 $(Q, W)$ 配平与 CORE-1 纤维压缩定理。 |
 | `lean/GoldbachCircleToolkit/PolynomialEnergyKit.lean` | 原创 Lean 4.36.0 代码（纯 Mathlib，静态守卫洁净；呼应 `#5624` 与 `#7153` 讨论） | 从零独立编写：全次数 $\deg P \ge 2$ 多项式差分核与 $E_2 / E_3$ 界（修复 `#7153` $D=0$ 分支）、纯 Mathlib Eisenstein 整数 $\mathbb{Z}[\omega]$ `EuclideanDomain` 构造与素幂范数除数界 $\le 6\tau(M)$、二维 Vinogradov 能量 $J_{2,2}/J_{3,2}$、任意移位区间/等差类定量 $E_3$ 界，以及高/中两档双引擎 $q_{\mathrm{res}}$ 精确对冲定理（`dualRegime_shiftedAP_fiber_bound_{high,mid}`）。 |
-| `lean/Examples.lean` | 原创 Lean 4.36.0 调用示例（纯 Mathlib） | 独立编写的 21 个端到端调用示例，演示全部 14 个纯 Mathlib 模块的直接调用。 |
-| `verify.py` | 原创一键复验脚本 | 自动检测 `goldbach-proofs/lean` 缓存，将全部 15 个 Lean 模块编译至临时目录、校验严格 LF 行尾，并对 120 条公开声明执行 `#print axioms` 严格白名单核验。 |
+| `lean/GoldbachCircleToolkit/WeylDifferencingHuaKit.lean` | 原创 Lean 4.36.0 代码（纯 Mathlib，静态守卫洁净） | 从零独立编写：全次数 $\deg P \ge 2$ 离散前向差分代数（精确降次、首项系数与 $\prod h_i$ 整除）、精确 Weyl 平方与带符号/范数迭代差分不等式、直连 `VinogradovReciprocalKit` 的全次数显式 Weyl 次弧指数和界（含零除数损失二次特化）、以及全次数 $1 \le j \le k$ Hua 引理（`hua_lemma_all_degrees`、`hua_polyEnergy_all_degrees`、`hua_cubic_eighth_moment`）。 |
+| `lean/Examples.lean` | 原创 Lean 4.36.0 调用示例（纯 Mathlib） | 独立编写的 24 个端到端调用示例，演示全部 15 个纯 Mathlib 模块的直接调用。 |
+| `verify.py` | 原创一键复验脚本 | 自动检测 `goldbach-proofs/lean` 缓存，将全部 16 个 Lean 模块编译至临时目录、校验严格 LF 行尾，并对 143 条公开声明执行 `#print axioms` 严格白名单核验。 |
 | `docs/COMMUNITY_TOOLS_CATALOG.md` & `docs/TOOLKIT_GUIDE.md` | 独立整理的导航索引与场景化使用指南（不拷贝第三方源码） | 梳理截至 `2026-12-01` 的弱哥猜与哥猜社区六大类实用工具（均标注原作者与原 PR/仓库链接），并提供按任务场景的选型决策树与避坑指南。 |
 | `docs/MASTER_TECHNIQUES_HANDBOOK.md` | 内部工具书与精读笔记（致谢上游启发模块） | 滚动记录对 `goldbach-proofs` 主干社区证明与工程 PR 的精读简化笔记、证明模式提炼与路线启发（第 1–4 期）。 |
 | `docs/discussions/DRAFT_{A,B,C}.md` | 开源讨论区虚拟拆题蓝图（Open Handoff） | 面向社区并行协作的三份开放任务拆解与核心数学诊断蓝图（对应 Discussion `#7133`、`#5624` 回帖、`#7134`）。 |
@@ -80,6 +81,8 @@ This repository explicitly distinguishes between **components authored independe
 9. **O. Hölder (1936)**, *Zur Theorie der Kreisteilungsgleichung $K_m(x)=0$*, *Prace Mat.-Fiz.* **43**, 13–23 — Ramanujan 和的精确评估公式 $\varphi(d)\,c_D(k) = \varphi(D)\,\mu(d)$（对应 `CongruenceVarianceCircleKit.lean`）。
 10. **D. A. Goldston (1992)**, *On Hardy and Littlewood's contribution to the Goldbach conjecture*, *Proceedings of the Amalfi Conference on Analytic Number Theory*, 115–155 — GRH 下二元 Goldbach 圆法 $L^2$ 方差与误差界框架（对应 `CongruenceVarianceCircleKit.lean`）。
 11. **G. H. Hardy & E. M. Wright (1938 / 2008)**, *An Introduction to the Theory of Numbers* (Ch. 12–15) — Eisenstein 整数环 $\mathbb{Z}[\omega]$ 唯一分解与二元二次型 $x^2 + xy + y^2 = M$ 范数除数计数 $\le 6\tau(M)$（对应 `PolynomialEnergyKit.lean`）。
+12. **H. Weyl (1916)**, *Über die Gleichverteilung von Zahlen mod. Eins*, *Math. Ann.* **77**, 313–352 — 任意次多项式指数和的 Weyl 差分法与次弧估计（对应 `WeylDifferencingHuaKit.lean`）。
+13. **L.-K. Hua (华罗庚, 1938)**, *On Waring's problem*, *Quart. J. Math. Oxford* **9**, 199–202；另见 **R. C. Vaughan (1997)**, *The Hardy–Littlewood Method* (2nd ed., Ch. 2), Cambridge Univ. Press — 全次数 $2^j$ 阶指数和均值 Hua 引理（对应 `WeylDifferencingHuaKit.lean`）。
 
 ---
 
