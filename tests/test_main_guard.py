@@ -348,6 +348,35 @@ class WorkflowPinningTest(GuardTestCase):
                     issues=1,
                 )
 
+    def test_action_without_at_fails(self) -> None:
+        """A `uses:` line with no ref at all used to bypass the pinning rule."""
+        for target in (
+            "actions/checkout",
+            "actions/setup-python",
+            "owner/repo/.github/workflows/ci.yml",
+        ):
+            rel = ".github/workflows/ci.yml"
+            text = f"jobs:\n  build:\n    steps:\n      - uses: {target}\n"
+            with self.subTest(target=target):
+                result = self.scan({rel: text})
+                self.assert_guard_fails(
+                    result,
+                    "[WORKFLOW PINNING]",
+                    rel,
+                    f"`{target}`",
+                    "missing a SHA pin",
+                    issues=1,
+                )
+
+    def test_local_action_without_at_passes(self) -> None:
+        text = (
+            "jobs:\n"
+            "  build:\n"
+            "    steps:\n"
+            "      - uses: ./local/action\n"
+        )
+        self.assert_guard_passes(self.scan({".github/workflows/ci.yml": text}))
+
     def test_pinned_and_local_actions_pass(self) -> None:
         text = (
             "jobs:\n"

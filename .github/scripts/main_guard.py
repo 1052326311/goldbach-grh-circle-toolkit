@@ -40,7 +40,7 @@ FORBIDDEN_LEAN_RE = re.compile(
     re.MULTILINE,
 )
 
-WORKFLOW_SHA_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#@]+)@([^\s#]+)", re.MULTILINE)
+WORKFLOW_USES_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)", re.MULTILINE)
 FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -160,9 +160,18 @@ def main() -> int:
             checked["workflows"] += 1
             if "pull_request_" + "target" in text:
                 errors.append(f"[WORKFLOW SECURITY] {rel} uses dangerous pull_request_target trigger")
-            for m in WORKFLOW_SHA_RE.finditer(text):
-                action_ref, ref_ver = m.group(1), m.group(2)
-                if not action_ref.startswith("./") and not FULL_SHA_RE.match(ref_ver):
+            for m in WORKFLOW_USES_RE.finditer(text):
+                target = m.group(1)
+                if target.startswith("./"):
+                    continue  # local composite action, nothing to pin
+                if "@" not in target:
+                    errors.append(
+                        f"[WORKFLOW PINNING] {rel}: action `{target}` is missing a SHA pin "
+                        f"(append @<40-char commit SHA>)"
+                    )
+                    continue
+                action_ref, ref_ver = target.rsplit("@", 1)
+                if not FULL_SHA_RE.match(ref_ver):
                     errors.append(
                         f"[WORKFLOW PINNING] {rel}: action `{action_ref}@{ref_ver}` must be pinned to a full 40-char commit SHA"
                     )
