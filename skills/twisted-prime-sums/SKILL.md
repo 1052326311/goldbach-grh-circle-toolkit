@@ -51,7 +51,7 @@ Every result has an `_explicit` version with a numeric constant (`twisted_prim_e
 
 ## Discharging GRH
 
-- In a desk task file: `import Main` and pass `LFunction_ne_zero_of_half_lt_re`, or `import New.Main` and pass `New.Reduction.OneSidedBound.grh` (recommended in `docs/GRH_EXPLICIT_BOUNDS.md`). `GRHH` unfolds to `DirichletLNonvanishingRightOfHalf`, so no conversion is needed.
+- In a desk task file: `import Main` and pass `LFunction_ne_zero_of_half_lt_re`, or `import New.Main` and pass `New.grh` (recommended in `docs/GRH_EXPLICIT_BOUNDS.md`). `GRHH` unfolds to `DirichletLNonvanishingRightOfHalf`, so no conversion is needed.
 - For local testing without the GRH package: take `(hGRH : TwistedGRH.GRHH)` as a hypothesis. A twin importing `ResearchSupport.GRHSource.Statements` and taking `DirichletLNonvanishingRightOfHalf` also works.
 
 ## Recipe for a desk statement (N^ε target)

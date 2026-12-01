@@ -36,7 +36,7 @@ This repository explicitly distinguishes between **components authored independe
 | `docs/tooling/COMMUNITY_TOOLS_CATALOG.md` & `docs/tooling/TOOLKIT_GUIDE.md` | 独立整理的导航索引与场景化使用指南（不拷贝第三方源码） | 梳理截至 `2026-12-01` 的弱哥猜与哥猜社区六大类实用工具（均标注原作者与原 PR/仓库链接），并提供按任务场景的选型决策树与避坑指南。 |
 | `docs/MASTER_TECHNIQUES_HANDBOOK.md` | 内部工具书与精读笔记（致谢上游启发模块） | 滚动记录对 `goldbach-proofs` 主干社区证明与工程 PR 的精读简化笔记、证明模式提炼与路线启发（第 1–4 期）。 |
 | `docs/discussions/DRAFT_{A,B,C}.md` | 开源讨论区虚拟拆题蓝图（Open Handoff） | 面向社区并行协作的三份开放任务拆解与核心数学诊断蓝图（对应 Discussion `#7133`、`#5624` 回帖、`#7134`）。 |
-| `scripts/build_grh_stub.py` | 原创工程脚本（内嵌上游签名镜像） | 本地增量编译加速桩生成器本身由我们独立编写；其生成的 `Statements.lean` / `Main.lean` 5 条命题签名镜像自上游 `lsernau/grh-lean`（见下方第 2 节致谢）。 |
+| `scripts/build_grh_stub.py` | 原创工程脚本（内嵌上游签名镜像） | 本地增量编译加速桩生成器本身由我们独立编写；其生成的 `Statements.lean` / `New/Reduction/OneSidedBound.lean` / `New/Main.lean` / `Main.lean` 8 条命题签名镜像自上游 `lsernau/grh-lean`（见下方第 2 节致谢）。 |
 | `scripts/compile_fast.py` / `verify_full_mathlib.py` / `assemble_module.py` / `scan_open_gaps.py` / `to_delivery_fragment.py` | 原创工程脚本 | 秒级增量类型检查、全量 Mathlib 公理核验、多模块严格 LF 单文件拼装、基于 `gaps.json` 的未解决任务与 `comm_deps` 扫描，以及响应 Issue `#2` 的无头交付片段生成与 `local_check_proof` 批量复检脚本。 |
 | `scripts/check_guards.py` | 原创薄封装脚本（调用上游守卫） | CLI 封装脚本由我们独立编写；其内部调用的 `tools/goldbach.py` 与 `.github/scripts/outside-guard.mjs` 均为上游 `CGandGameEngineLearner/goldbach-proofs` 原作（见下方第 2 节）。 |
 | `docs/LINNIK_GRH_ROADMAP.md` & `docs/tooling/WINDOWS_WORKFLOW.md` | 原创分析与工程文档 | 2026-12-01 题库冲刺路线图、硬障碍排雷与跨平台工作流笔记。 |
