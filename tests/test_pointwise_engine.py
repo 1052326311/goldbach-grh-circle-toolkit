@@ -21,6 +21,7 @@ Run from the repository root:
 """
 from __future__ import annotations
 
+import ast
 import importlib.util
 import time
 import unittest
@@ -85,6 +86,54 @@ class PointwiseEngineContractTest(unittest.TestCase):
         module.build_engine()
         self.assertEqual(module.M, DEFAULT_GRID)
         self.assertEqual(len(module.mult), DEFAULT_GRID)
+
+
+class PointwiseEngineSourceContractTest(unittest.TestCase):
+    """numpy-free guard so this file still protects the refactor on a bare runner.
+
+    The behaviour tests above skip when numpy is missing; these two assertions only
+    read the source, so they run everywhere (including the default CI runner).
+    """
+
+    def setUp(self):
+        self.source = MODULE_PATH.read_text(encoding="utf-8")
+        self.tree = ast.parse(self.source)
+
+    def test_build_engine_exists_as_a_function(self):
+        names = {node.name for node in self.tree.body if isinstance(node, ast.FunctionDef)}
+        self.assertIn("build_engine", names)
+        self.assertIn("main", names)
+
+    def test_engine_is_not_built_at_module_level(self):
+        """No numpy FFT work, and no M loop, outside a function body.
+
+        Regression guard for the refactor: the engine used to run during import.
+        """
+        offenders = []
+        for node in self.tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue
+            for sub in ast.walk(node):
+                if isinstance(sub, ast.Attribute) and sub.attr in {"rfft", "irfft"}:
+                    offenders.append(f"np.{sub.attr} at module level")
+            # a bare `S_ab: dict = {}` placeholder is fine; filling it is not
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if (isinstance(target, ast.Subscript)
+                            and isinstance(target.value, ast.Name)
+                            and target.value.id == "S_ab"):
+                        offenders.append("subscript assignment into S_ab at module level")
+        self.assertEqual(offenders, [], "the Fourier engine must only be built by build_engine()")
+
+    def test_main_is_guarded_by_dunder_main(self):
+        guards = [
+            node for node in self.tree.body
+            if isinstance(node, ast.If)
+            and isinstance(node.test, ast.Compare)
+            and isinstance(node.test.left, ast.Name)
+            and node.test.left.id == "__name__"
+        ]
+        self.assertEqual(len(guards), 1, "the report must only run under __main__")
 
 
 if __name__ == "__main__":
