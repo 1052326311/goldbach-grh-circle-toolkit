@@ -1,0 +1,715 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "AnalyticTricksKit",
+      "kind": "lean",
+      "stage": "harmonic",
+      "summary": "相位回归、单位根间隙、倾斜 Dirichlet 核",
+      "path": "lean/GoldbachCircleToolkit/AnalyticTricksKit.lean",
+      "symbols": [
+        "simultaneous_phase_recurrence",
+        "tiltedDirichletKernel_norm_le"
+      ],
+      "import": "GoldbachCircleToolkit.AnalyticTricksKit",
+      "imports": [
+        "Mathlib"
+      ]
+    },
+    {
+      "id": "FareySobolevKit",
+      "kind": "lean",
+      "stage": "harmonic",
+      "summary": "Farey 剖分、Euler 乘积、短窗 Sobolev 包络",
+      "path": "lean/GoldbachCircleToolkit/FareySobolevKit.lean",
+      "symbols": [
+        "farey_integral_split",
+        "short_window_sobolev_envelope"
+      ],
+      "import": "GoldbachCircleToolkit.FareySobolevKit",
+      "imports": [
+        "Mathlib"
+      ]
+    },
+    {
+      "id": "FejerSamplingKit",
+      "kind": "lean",
+      "stage": "harmonic",
+      "summary": "Fejer 核、有限测度网格采样、大筛",
+      "path": "lean/GoldbachCircleToolkit/FejerSamplingKit.lean",
+      "symbols": [
+        "fejer_identity",
+        "circlePoly_measure_sampling"
+      ],
+      "import": "GoldbachCircleToolkit.FejerSamplingKit",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.FareySobolevKit"
+      ]
+    },
+    {
+      "id": "VinogradovReciprocalKit",
+      "kind": "lean",
+      "stage": "harmonic",
+      "summary": "有理点分离、Vinogradov 倒数和",
+      "path": "lean/GoldbachCircleToolkit/VinogradovReciprocalKit.lean",
+      "symbols": [
+        "addCircle_rational_norm_ge",
+        "vinogradov_reciprocal_sum"
+      ],
+      "import": "GoldbachCircleToolkit.VinogradovReciprocalKit",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.AnalyticTricksKit"
+      ]
+    },
+    {
+      "id": "PlancherelMellinPrimeKit",
+      "kind": "lean",
+      "stage": "harmonic",
+      "summary": "Plancherel、Mellin、素数幂修剪、Goldbach 桥",
+      "path": "lean/GoldbachCircleToolkit/PlancherelMellinPrimeKit.lean",
+      "symbols": [
+        "complex_mellin_exp",
+        "exists_prime_pair_of_mangoldtConv_gt"
+      ],
+      "import": "GoldbachCircleToolkit.PlancherelMellinPrimeKit",
+      "imports": [
+        "Mathlib"
+      ]
+    },
+    {
+      "id": "OscillatoryIntegralSmoothingKit",
+      "kind": "lean",
+      "stage": "harmonic",
+      "summary": "van der Corput 振荡积分、Bartlett 核、Type-II 近对角",
+      "path": "lean/GoldbachCircleToolkit/OscillatoryIntegralSmoothingKit.lean",
+      "import": "GoldbachCircleToolkit.OscillatoryIntegralSmoothingKit",
+      "imports": [
+        "Mathlib"
+      ]
+    },
+    {
+      "id": "ArithProgCircleKit",
+      "kind": "lean",
+      "stage": "residue",
+      "summary": "指定剩余类 Type-I、素数对桥、坏模计数",
+      "path": "lean/GoldbachCircleToolkit/ArithProgCircleKit.lean",
+      "symbols": [
+        "apTypeISum_norm_le_vinogradov",
+        "ap_exists_prime_pair_of_mangoldtConv_gt"
+      ],
+      "import": "GoldbachCircleToolkit.ArithProgCircleKit",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.AnalyticTricksKit",
+        "GoldbachCircleToolkit.VinogradovReciprocalKit",
+        "GoldbachCircleToolkit.PlancherelMellinPrimeKit"
+      ]
+    },
+    {
+      "id": "FiberGaussCircleKit",
+      "kind": "lean",
+      "stage": "residue",
+      "summary": "单位纤维、Gauss 和、GRH 逐点配平",
+      "path": "lean/GoldbachCircleToolkit/FiberGaussCircleKit.lean",
+      "symbols": [
+        "fiberGaussSum_sq_sum_eq",
+        "qScaled_grh_cubeRoot_margin"
+      ],
+      "import": "GoldbachCircleToolkit.FiberGaussCircleKit",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.AnalyticTricksKit"
+      ]
+    },
+    {
+      "id": "PrescribedResiduePacketsAC",
+      "kind": "lean",
+      "stage": "residue",
+      "summary": "指定剩余类奇异级数下界、Vaughan 分解",
+      "path": "lean/GoldbachCircleToolkit/PrescribedResiduePacketsAC.lean",
+      "symbols": [
+        "prescribedSingularSeries_gt_half",
+        "apMangoldtSum_vaughan_decomp"
+      ],
+      "import": "GoldbachCircleToolkit.PrescribedResiduePacketsAC",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.ArithProgCircleKit"
+      ]
+    },
+    {
+      "id": "CongruenceVarianceCircleKit",
+      "kind": "lean",
+      "stage": "residue",
+      "summary": "切片 Parseval、Ramanujan 和、次弧配平",
+      "path": "lean/GoldbachCircleToolkit/CongruenceVarianceCircleKit.lean",
+      "symbols": [
+        "qFiber_energy_identity",
+        "qCongruence_sixTerm_balance_mid"
+      ],
+      "import": "GoldbachCircleToolkit.CongruenceVarianceCircleKit",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.FiberGaussCircleKit",
+        "GoldbachCircleToolkit.LinnikZeroDiagMajorantKit"
+      ]
+    },
+    {
+      "id": "KloostermanDispersionKit",
+      "kind": "lean",
+      "stage": "residue",
+      "summary": "Kloosterman 四阶矩、Pólya–Vinogradov、双线性色散",
+      "path": "lean/GoldbachCircleToolkit/KloostermanDispersionKit.lean",
+      "import": "GoldbachCircleToolkit.KloostermanDispersionKit",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.AnalyticTricksKit",
+        "GoldbachCircleToolkit.FejerSamplingKit",
+        "GoldbachCircleToolkit.ArithProgCircleKit",
+        "GoldbachCircleToolkit.WeylDifferencingHuaKit"
+      ]
+    },
+    {
+      "id": "SelbergSieveWheelKit",
+      "kind": "lean",
+      "stage": "sieve-linnik",
+      "summary": "Selberg 筛权、无平方轮模、二幂移位桥",
+      "path": "lean/GoldbachCircleToolkit/SelbergSieveWheelKit.lean",
+      "import": "GoldbachCircleToolkit.SelbergSieveWheelKit",
+      "imports": [
+        "Mathlib"
+      ]
+    },
+    {
+      "id": "LinnikZeroDiagMajorantKit",
+      "kind": "lean",
+      "stage": "sieve-linnik",
+      "summary": "零对角 Parseval、二幂单项、带符号次弧优控",
+      "path": "lean/GoldbachCircleToolkit/LinnikZeroDiagMajorantKit.lean",
+      "symbols": [
+        "integral_normSq_expPoly_mul_re_dyadicMonomial",
+        "minor_arc_pointwise_majorant_bound"
+      ],
+      "import": "GoldbachCircleToolkit.LinnikZeroDiagMajorantKit",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.FejerSamplingKit"
+      ]
+    },
+    {
+      "id": "GreedyHittingSet",
+      "kind": "lean",
+      "stage": "sieve-linnik",
+      "summary": "确定性贪心命中集、加性组合",
+      "path": "lean/GoldbachCircleToolkit/GreedyHittingSet.lean",
+      "symbols": [
+        "greedy_hitting_set"
+      ],
+      "import": "GoldbachCircleToolkit.GreedyHittingSet",
+      "imports": [
+        "Mathlib"
+      ]
+    },
+    {
+      "id": "ExplicitChebyshevMertensKit",
+      "kind": "lean",
+      "stage": "explicit-bounds",
+      "summary": "Chebyshev ψ/θ、Abel 求和、Mertens 极限、阶跃端点",
+      "path": "lean/GoldbachCircleToolkit/ExplicitChebyshevMertensKit.lean",
+      "import": "GoldbachCircleToolkit.ExplicitChebyshevMertensKit",
+      "imports": [
+        "Mathlib"
+      ]
+    },
+    {
+      "id": "PolynomialMomentBarrierKit",
+      "kind": "lean",
+      "stage": "polynomial",
+      "summary": "高阶矩黑盒障碍、二次能量下界",
+      "path": "lean/GoldbachCircleToolkit/PolynomialMomentBarrierKit.lean",
+      "symbols": [
+        "universal_quadratic_moment_barrier",
+        "quadratic_moment_barrier_sharp"
+      ],
+      "import": "GoldbachCircleToolkit.PolynomialMomentBarrierKit",
+      "imports": [
+        "Mathlib"
+      ]
+    },
+    {
+      "id": "QuadraticStructuralDecompKit",
+      "kind": "lean",
+      "stage": "polynomial",
+      "summary": "重整除纤维、共振、二次异常集",
+      "path": "lean/GoldbachCircleToolkit/QuadraticStructuralDecompKit.lean",
+      "symbols": [
+        "heavy_divisor_fiber_peeling",
+        "shiftedAP_quadSum_inj_of_res_denom"
+      ],
+      "import": "GoldbachCircleToolkit.QuadraticStructuralDecompKit",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.PolynomialMomentBarrierKit"
+      ]
+    },
+    {
+      "id": "PolynomialEnergyKit",
+      "kind": "lean",
+      "stage": "polynomial",
+      "summary": "多项式差分能量、Eisenstein 整数、E2/E3",
+      "path": "lean/GoldbachCircleToolkit/PolynomialEnergyKit.lean",
+      "import": "GoldbachCircleToolkit.PolynomialEnergyKit",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.PolynomialMomentBarrierKit",
+        "GoldbachCircleToolkit.QuadraticStructuralDecompKit"
+      ]
+    },
+    {
+      "id": "WeylDifferencingHuaKit",
+      "kind": "lean",
+      "stage": "polynomial",
+      "summary": "Weyl 差分、次弧指数和、Hua 引理",
+      "path": "lean/GoldbachCircleToolkit/WeylDifferencingHuaKit.lean",
+      "import": "GoldbachCircleToolkit.WeylDifferencingHuaKit",
+      "imports": [
+        "Mathlib",
+        "GoldbachCircleToolkit.AnalyticTricksKit",
+        "GoldbachCircleToolkit.VinogradovReciprocalKit",
+        "GoldbachCircleToolkit.FejerSamplingKit",
+        "GoldbachCircleToolkit.LinnikZeroDiagMajorantKit",
+        "GoldbachCircleToolkit.ArithProgCircleKit",
+        "GoldbachCircleToolkit.PolynomialEnergyKit"
+      ]
+    },
+    {
+      "id": "TwistedPrimeSumGRH",
+      "kind": "lean",
+      "stage": "explicit-bounds",
+      "summary": "GRH 扭曲素数和、剩余类、主弧、显式常数 K=825000",
+      "path": "lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean",
+      "symbols": [
+        "sharp_twisted_bound",
+        "residue_twisted_bound",
+        "twisted_prim_explicit"
+      ],
+      "references": [
+        "docs/TWISTED_PRIME_SUMS.md",
+        "docs/twisted_prime_sums_api.json",
+        "skills/twisted-prime-sums/SKILL.md"
+      ],
+      "import": "TwistedPrimeSumGRH.TwistedPrimeSumGRH",
+      "imports": [
+        "Mathlib",
+        "Conjectures.Goldbach.GmSmoothedExplicitFormula"
+      ]
+    },
+    {
+      "id": "tool_catalog",
+      "kind": "cli",
+      "stage": "discover",
+      "summary": "离线检索本仓工具目录",
+      "path": "scripts/tool_catalog.py",
+      "argv": [
+        "python",
+        "scripts/tool_catalog.py",
+        "--kind",
+        "lean",
+        "--query",
+        "Linnik"
+      ],
+      "requires": "Python 3.10+",
+      "output": "JSON array on stdout"
+    },
+    {
+      "id": "scan_open_gaps",
+      "kind": "cli",
+      "stage": "discover",
+      "summary": "扫描本地题库或计算社区传递导入闭包",
+      "path": "scripts/scan_open_gaps.py",
+      "argv": [
+        "python",
+        "scripts/scan_open_gaps.py",
+        "--repo",
+        "UPSTREAM"
+      ],
+      "requires": "本地上游 checkout",
+      "output": "stdout"
+    },
+    {
+      "id": "build-agent-atlas",
+      "kind": "cli",
+      "stage": "discover",
+      "summary": "抓取公开题库、受信模块与可选讨论",
+      "path": "scripts/build-agent-atlas.py",
+      "argv": [
+        "python",
+        "scripts/build-agent-atlas.py",
+        "--out",
+        "work/atlas"
+      ],
+      "requires": "网络。讨论模式另需已认证的 gh",
+      "output": "work/atlas/agent-atlas.json 和 manifest-cache"
+    },
+    {
+      "id": "desk_radar",
+      "kind": "cli",
+      "stage": "discover",
+      "summary": "轮询实时活动与 released 题目",
+      "path": "scripts/desk_radar.py",
+      "argv": [
+        "python",
+        "scripts/desk_radar.py"
+      ],
+      "requires": "网络。默认 90 轮，每轮 120 秒间隔",
+      "output": "stdout 和 scripts/radar.log"
+    },
+    {
+      "id": "build_grh_stub",
+      "kind": "cli",
+      "stage": "iterate",
+      "summary": "生成轻量 GRH 签名桩和项目 LEAN_PATH 缓存",
+      "path": "scripts/build_grh_stub.py",
+      "argv": [
+        "python",
+        "scripts/build_grh_stub.py",
+        "--repo",
+        "UPSTREAM",
+        "--out",
+        "work/stub",
+        "--cache-lean-path",
+        "work/lean-path.txt"
+      ],
+      "requires": "已构建上游 Lean 项目",
+      "output": "work/stub 内的 Lean 和 olean 文件、work/lean-path.txt。仅供迭代"
+    },
+    {
+      "id": "compile_fast",
+      "kind": "cli",
+      "stage": "iterate",
+      "summary": "增量类型检查及分层 olean 生成",
+      "path": "scripts/compile_fast.py",
+      "argv": [
+        "python",
+        "scripts/compile_fast.py",
+        "Proof.lean",
+        "--repo",
+        "UPSTREAM",
+        "--olean-out",
+        "Proof.olean"
+      ],
+      "requires": "已构建上游 Lean 项目。可选桩和缓存",
+      "output": "Lean 诊断、退出码及可选 olean"
+    },
+    {
+      "id": "to_delivery_fragment",
+      "kind": "cli",
+      "stage": "assemble",
+      "summary": "转换本仓纯 Mathlib 模块为单文件交付片段",
+      "path": "scripts/to_delivery_fragment.py",
+      "argv": [
+        "python",
+        "scripts/to_delivery_fragment.py",
+        "--module",
+        "FejerSamplingKit",
+        "--out",
+        "work/fragments"
+      ],
+      "requires": "需要自行补齐被移除导入的依赖。--repo 开启上游静态检查",
+      "output": "status on stdout, .lean files with --out"
+    },
+    {
+      "id": "assemble_module",
+      "kind": "cli",
+      "stage": "assemble",
+      "summary": "拼接 base/layers/footer 并可核对目标声明哈希",
+      "path": "scripts/assemble_module.py",
+      "argv": [
+        "python",
+        "scripts/assemble_module.py",
+        "--base",
+        "Base.lean",
+        "--layers",
+        "Layer.lean",
+        "--out",
+        "Final.lean"
+      ],
+      "requires": "调用方按依赖顺序排列 layers",
+      "output": "LF 单文件 .lean"
+    },
+    {
+      "id": "verify_full_mathlib",
+      "kind": "cli",
+      "stage": "verify",
+      "summary": "审计单文件 LF、Lean 编译与目标定理公理",
+      "path": "scripts/verify_full_mathlib.py",
+      "argv": [
+        "python",
+        "scripts/verify_full_mathlib.py",
+        "Final.lean",
+        "Qualified.theorem",
+        "--repo",
+        "UPSTREAM",
+        "--inject-mathlib"
+      ],
+      "requires": "已构建上游 Lean 项目。送审复验使用真实 Main",
+      "output": "诊断、目标公理白名单结果与退出码"
+    },
+    {
+      "id": "check_guards",
+      "kind": "cli",
+      "stage": "verify",
+      "summary": "运行上游 local_check_proof、imports 和 closure 守卫",
+      "path": "scripts/check_guards.py",
+      "argv": [
+        "python",
+        "scripts/check_guards.py",
+        "Final.lean",
+        "--repo",
+        "UPSTREAM",
+        "--module",
+        "Conjectures.Goldbach.Final",
+        "--rel-path",
+        "lean/Conjectures/Goldbach/Final.lean"
+      ],
+      "requires": "匹配上游 revision 的守卫、Node.js 及 Python",
+      "output": "三道平台静态守卫结果与退出码"
+    },
+    {
+      "id": "verify",
+      "kind": "cli",
+      "stage": "verify",
+      "summary": "复验本仓纯 Mathlib 模块和示例",
+      "path": "verify.py",
+      "argv": [
+        "python",
+        "verify.py",
+        "--project",
+        "UPSTREAM/lean"
+      ],
+      "requires": "已构建 Lean 4.36.0 + Mathlib 项目",
+      "output": "编译、公理审计结果与退出码"
+    },
+    {
+      "id": "certify_uncond_k5_k6_exact",
+      "kind": "experiment",
+      "stage": "sieve-linnik",
+      "summary": "有理区间、Bernstein 系数与无条件 K=5/6 精确计算",
+      "path": "research_handoff/tools/certify_uncond_k5_k6_exact.py",
+      "argv": [
+        "python",
+        "research_handoff/tools/certify_uncond_k5_k6_exact.py"
+      ],
+      "requires": "Python 标准库及同目录 dirs_4d_k5.json",
+      "output": "研究计算日志。证据范围见报告",
+      "references": [
+        "docs/SESSION_HANDOFF_2026-12-01.md"
+      ]
+    },
+    {
+      "id": "test_c1_threshold_k4",
+      "kind": "experiment",
+      "stage": "sieve-linnik",
+      "summary": "K=4 的 C1 阈值扫描",
+      "path": "research_handoff/tools/test_c1_threshold_k4.py",
+      "argv": [
+        "python",
+        "research_handoff/tools/test_c1_threshold_k4.py"
+      ],
+      "requires": "NumPy、SciPy",
+      "output": "研究计算日志。证据范围见报告",
+      "references": [
+        "docs/SESSION_HANDOFF_2026-12-01.md"
+      ]
+    },
+    {
+      "id": "test_grh_k5_k6_k7_subpower",
+      "kind": "experiment",
+      "stage": "sieve-linnik",
+      "summary": "GRH K=5/6/7 亚幂次参数 LP",
+      "path": "research_handoff/tools/test_grh_k5_k6_k7_subpower.py",
+      "argv": [
+        "python",
+        "research_handoff/tools/test_grh_k5_k6_k7_subpower.py"
+      ],
+      "requires": "NumPy、SciPy",
+      "output": "研究计算日志。证据范围见报告",
+      "references": [
+        "docs/SESSION_HANDOFF_2026-12-01.md"
+      ]
+    },
+    {
+      "id": "test_grh_k6_enhanced_and_uncond",
+      "kind": "experiment",
+      "stage": "sieve-linnik",
+      "summary": "K=6 增强模型与无条件常数扫描",
+      "path": "research_handoff/tools/test_grh_k6_enhanced_and_uncond.py",
+      "argv": [
+        "python",
+        "research_handoff/tools/test_grh_k6_enhanced_and_uncond.py"
+      ],
+      "requires": "NumPy、SciPy",
+      "output": "研究计算日志。证据范围见报告",
+      "references": [
+        "docs/SESSION_HANDOFF_2026-12-01.md"
+      ]
+    },
+    {
+      "id": "test_k6_zero_diag_re",
+      "kind": "experiment",
+      "stage": "sieve-linnik",
+      "summary": "K=6 零对角 Re 优控 LP",
+      "path": "research_handoff/tools/test_k6_zero_diag_re.py",
+      "argv": [
+        "python",
+        "research_handoff/tools/test_k6_zero_diag_re.py"
+      ],
+      "requires": "NumPy、SciPy",
+      "output": "研究计算日志。证据范围见报告",
+      "references": [
+        "docs/SESSION_HANDOFF_2026-12-01.md"
+      ]
+    },
+    {
+      "id": "test_multideg_majorant_k4",
+      "kind": "experiment",
+      "stage": "sieve-linnik",
+      "summary": "K=4 多次数优控 LP",
+      "path": "research_handoff/tools/test_multideg_majorant_k4.py",
+      "argv": [
+        "python",
+        "research_handoff/tools/test_multideg_majorant_k4.py"
+      ],
+      "requires": "NumPy、SciPy",
+      "output": "研究计算日志。证据范围见报告",
+      "references": [
+        "docs/SESSION_HANDOFF_2026-12-01.md"
+      ]
+    },
+    {
+      "id": "test_pointwise_k5_k6_boost",
+      "kind": "experiment",
+      "stage": "sieve-linnik",
+      "summary": "K=5/6 逐点增益 LP",
+      "path": "research_handoff/tools/test_pointwise_k5_k6_boost.py",
+      "argv": [
+        "python",
+        "research_handoff/tools/test_pointwise_k5_k6_boost.py"
+      ],
+      "requires": "NumPy、SciPy",
+      "output": "研究计算日志。证据范围见报告",
+      "references": [
+        "docs/SESSION_HANDOFF_2026-12-01.md"
+      ]
+    },
+    {
+      "id": "xray_goldbach_farey_adversary",
+      "kind": "experiment",
+      "stage": "sieve-linnik",
+      "summary": "Farey 分壳 FFT 与 Liouville 压力探测",
+      "path": "research_handoff/tools/xray_goldbach_farey_adversary.py",
+      "argv": [
+        "python",
+        "research_handoff/tools/xray_goldbach_farey_adversary.py"
+      ],
+      "requires": "NumPy",
+      "output": "研究计算日志。证据范围见报告",
+      "references": [
+        "docs/SESSION_HANDOFF_2026-12-01.md"
+      ]
+    },
+    {
+      "id": "AGENT_RESEARCH_GUIDE",
+      "kind": "document",
+      "stage": "discover",
+      "summary": "选题、资料检索、裁决和八台研究审计",
+      "path": "docs/AGENT_RESEARCH_GUIDE.md"
+    },
+    {
+      "id": "COMMUNITY_TOOLS_CATALOG",
+      "kind": "document",
+      "stage": "discover",
+      "summary": "上游与社区工具快照和本仓映射",
+      "path": "docs/COMMUNITY_TOOLS_CATALOG.md"
+    },
+    {
+      "id": "GRH_EXPLICIT_BOUNDS",
+      "kind": "document",
+      "stage": "explicit-bounds",
+      "summary": "RH/GRH 显式界入口、常数窗口、内核预算",
+      "path": "docs/GRH_EXPLICIT_BOUNDS.md"
+    },
+    {
+      "id": "LINNIK_GRH_ROADMAP",
+      "kind": "document",
+      "stage": "sieve-linnik",
+      "summary": "Linnik/GRH 选题路线与已知障碍",
+      "path": "docs/LINNIK_GRH_ROADMAP.md"
+    },
+    {
+      "id": "MASTER_TECHNIQUES_HANDBOOK",
+      "kind": "document",
+      "stage": "discover",
+      "summary": "社区证明技巧、定理索引、依赖预算",
+      "path": "docs/MASTER_TECHNIQUES_HANDBOOK.md"
+    },
+    {
+      "id": "MERTENS_PEER_LEARNING",
+      "kind": "document",
+      "stage": "explicit-bounds",
+      "summary": "Mertens 同行方案和 Abel 求和笔记",
+      "path": "docs/MERTENS_PEER_LEARNING.md"
+    },
+    {
+      "id": "MIDSEG_EXTENSION_NOTES",
+      "kind": "document",
+      "stage": "explicit-bounds",
+      "summary": "Chebyshev 中段延拓笔记",
+      "path": "docs/MIDSEG_EXTENSION_NOTES.md"
+    },
+    {
+      "id": "SESSION_HANDOFF_2026-12-01",
+      "kind": "document",
+      "stage": "sieve-linnik",
+      "summary": "2026-12-01 会话交接、数值证书与复现顺序",
+      "path": "docs/SESSION_HANDOFF_2026-12-01.md"
+    },
+    {
+      "id": "TASK_VERDICT_CHECKLIST",
+      "kind": "document",
+      "stage": "verify",
+      "summary": "声明冻结、验真与任务裁决检查表",
+      "path": "docs/TASK_VERDICT_CHECKLIST.md"
+    },
+    {
+      "id": "TOOLKIT_GUIDE",
+      "kind": "document",
+      "stage": "discover",
+      "summary": "按研究场景选择工具和工作流",
+      "path": "docs/TOOLKIT_GUIDE.md"
+    },
+    {
+      "id": "TWISTED_PRIME_SUMS",
+      "kind": "document",
+      "stage": "explicit-bounds",
+      "summary": "扭曲素数和声明、调用范例和适用条件",
+      "path": "docs/TWISTED_PRIME_SUMS.md"
+    },
+    {
+      "id": "WINDOWS_WORKFLOW",
+      "kind": "document",
+      "stage": "iterate",
+      "summary": "Windows 代理、工作树和 Lean 缓存配置",
+      "path": "docs/WINDOWS_WORKFLOW.md"
+    },
+    {
+      "id": "AGENT_TOOL_WORKFLOWS",
+      "kind": "document",
+      "stage": "iterate",
+      "summary": "Agent 工具链的调用顺序及交接字段",
+      "path": "docs/AGENT_TOOL_WORKFLOWS.md"
+    }
+  ]
+}

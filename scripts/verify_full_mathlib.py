@@ -19,14 +19,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-
-def find_exe(name: str, elan_home: Path | None) -> str:
-    if elan_home:
-        ext = ".exe" if os.name == "nt" else ""
-        cand = elan_home / "bin" / f"{name}{ext}"
-        if cand.exists():
-            return str(cand)
-    return name
+from lean_project import find_exe, lake_lean_path, project_env
 
 
 def main() -> int:
@@ -59,25 +52,12 @@ def main() -> int:
     mod_text = mod_text.rstrip() + f"\n\n#print axioms {args.theorem}\n"
 
     lean_dir = args.repo.resolve() / "lean"
-    toolchain = (lean_dir / "lean-toolchain").read_text(encoding="utf-8").strip()
-    env = os.environ.copy()
-    if args.elan_home:
-        env["ELAN_HOME"] = str(args.elan_home)
-        env["PATH"] = str(args.elan_home / "bin") + os.pathsep + env.get("PATH", "")
-    env["ELAN_TOOLCHAIN"] = toolchain
-
+    env = project_env(lean_dir, args.elan_home)
     lake_exe = find_exe("lake", args.elan_home)
     lean_exe = find_exe("lean", args.elan_home)
-
-    if args.cache_lean_path and args.cache_lean_path.exists():
-        base_lean_path = args.cache_lean_path.read_text(encoding="utf-8").strip()
-    else:
-        base_lean_path = subprocess.check_output(
-            [lake_exe, "env", sys.executable, "-c", "import os; print(os.environ.get('LEAN_PATH', ''))"],
-            cwd=lean_dir,
-            env=env,
-            text=True,
-        ).strip()
+    base_lean_path = lake_lean_path(
+        lean_dir, env, lake_exe, args.cache_lean_path
+    )
 
     parts = []
     if args.stub_dir:
