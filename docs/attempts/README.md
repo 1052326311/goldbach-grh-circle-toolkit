@@ -11,3 +11,4 @@
 | :--- | :--- | :--- | :--- |
 | 2026-12-01 | `L-goldbach-frontier-type2-b1-b1`（Type-II 格点 (1,1)，2861 pt） | 未完成，已释放 | [2026-12-01-frontier-type2-b1-b1.md](./2026-12-01-frontier-type2-b1-b1.md) |
 | 2026-12-01 | `L-goldbach-cut-56fe4d3c93ba2d0b10e28a6b`（bulk-288 的 `n≡4 mod 6` 下界，1245 pt） | 未完成，13 刀拆分后释放 | [2026-12-01-cut-56fe4d3c.md](./2026-12-01-cut-56fe4d3c.md) |
+| 2026-12-01 | `L-goldbach-cut-4d63a19702e4921661ef4543`（按奇偶拆带的 child 1，1349 pt） | 坏题（常数倒挂 0.59%），已释放 | [2026-12-01-cut-4d63a197.md](./2026-12-01-cut-4d63a197.md) |
