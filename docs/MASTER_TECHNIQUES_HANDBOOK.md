@@ -122,7 +122,7 @@
   - 定义 `tripleRes z := ‖z‖⁶ - 0.148 ‖z‖² - 0.098 Re(z²)`。
   - 与 `|G_L|²` 不同（其物理空间含对角项 $2^a - 2^b = 0$，贡献 $L \cdot N \log N$），**`Re(G_L²)` 的物理空间展开只含和式 $2^a + 2^b > 0$（`zeroPairs L 2 0 = ∅`），对角项严格恒为 0**——即使在 $L = \varepsilon \log_2 N$ 或亚幂次尺度下也绝无对角项爆炸！
   - 在 Ruelle 轨道体上，`‖z‖` 的最大值落在实轴方向（`Im(z)` 明显小于 `Re(z)`），因此 `Re(z²) = (Re z)² - (Im z)²` 能以纯经典 Selberg 上界（$C_1 = 8.008$）精准削平实轴尖峰，将 $\int_0^1 |S|^2 |G_L|^6 dt$ 压到 `1.985 × 2N = 3.97 N`（`< 4N`）。
-- **定量边界实测**：对 `L-goldbach-linnik-six-subpower-shift`（任意 $\varepsilon > 0$，$\rho = 0.34664$），将零对角 `Re(G_0^a G_1^b)` 加入 4D 逐点优控 LP 后，经典 Selberg（$C_1 = 8.008$）停在 `0.8001 / 0.8081`；实测精确过线门槛为 **$C_1^* \approx 6.92$**（Lichtman $C_1 = 6.7814$ 达 `1.0297 / 1.0285`）。
+- **六幂实验**。在模 $55335$、$C_1=6.7814$ 的六幂实验中，去掉原点附近不可能出现的二、三次项，并用两条四进制 Markov 链检验拟合出的多项式。计入检验点后，两组候选比值约为 $0.72221$、$0.96126$。其他候选仍可重拟合，逐点证书和全模尾界仍待证明。[体内检验点、必要条件与复算](../research_handoff/reports/grh_subpolynomial_linnik_six_breakthrough.md#packet-2-的必要条件与独立检验点)
 
 ### 工程 D：高频主干底座的 `comm_deps ≤ 16` 传递闭包速查表（`origin/main` `de423746b`）
 在 `goldbach-proofs` 中提交证明前，`outside-guard.mjs closure` 强制要求传递依赖的社区模块总数 `comm_deps ≤ 16`：

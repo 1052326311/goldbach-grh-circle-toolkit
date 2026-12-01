@@ -107,13 +107,33 @@ for deg in [2, 3, 4, 5, 6]:
         b = deg - a
         S_ab[(a, b)] = np.fft.irfft((F0 ** a) * (F1 ** b) * F_mult, n=M)
 
-def solve_pointwise(z0, z1, mon_list, basis_info, res_mod3):
+def pointwise_ratios(lhs, rhs):
+    ratios = np.full_like(rhs, np.inf)
+    np.divide(lhs, rhs, out=ratios, where=rhs > 0)
+    ratios[(rhs == 0) & (lhs == 0)] = 1.0
+    return ratios
+
+
+def solve_pointwise(z0, z1, mon_list, basis_info, res_mod3, *, holdout_count=0):
+    # The last holdout_count rows only evaluate the candidate after fitting.
+    fit_count = len(z0) - holdout_count
+    if not 0 < fit_count <= len(z0):
+        raise ValueError("holdout_count must leave at least one fitting point")
     idx_N = np.arange(res_mod3, M, 3)
     K_b = len(basis_info)
     n_m = len(mon_list)
     M_costs = [diag + (C1_licht / 2.0) * pos - full for (_, _, diag, pos, full) in basis_info]
     B_vals = np.column_stack([item[1] for item in basis_info])
     M_pts = np.column_stack([sgn * (z0 ** a) * (z1 ** b) for (a, b, sgn) in mon_list])
+    # Scaling both sides leaves the constraints unchanged and keeps small points
+    # near the origin visible to the LP solver's absolute feasibility tolerance.
+    scale = np.maximum(np.max(np.abs(M_pts), axis=1), np.max(np.abs(B_vals), axis=1))
+    scale[scale == 0] = 1.0
+    M_pts /= scale[:, None]
+    B_vals /= scale[:, None]
+
+    M_check, B_check = M_pts[fit_count:], B_vals[fit_count:]
+    M_pts, B_vals = M_pts[:fit_count], B_vals[:fit_count]
 
     n_vars = n_m + K_b + 1
     t_var = n_vars - 1
@@ -130,7 +150,7 @@ def solve_pointwise(z0, z1, mon_list, basis_info, res_mod3):
         A_ub.append(build_lhs_row(n_idx)); b_ub.append(0.0)
 
     phase_c = np.exp(-1j * np.linspace(0, 2 * np.pi, 12, endpoint=False))
-    seed_idx = np.linspace(0, len(z0) - 1, 260, dtype=int)
+    seed_idx = np.linspace(0, fit_count - 1, 260, dtype=int)
     for pi in seed_idx:
         mv = M_pts[pi]; bv = B_vals[pi]
         for ph in phase_c:
@@ -155,8 +175,9 @@ def solve_pointwise(z0, z1, mon_list, basis_info, res_mod3):
 
         p_vals = M_pts @ x[:n_m]
         rhs_vals = B_vals @ x[n_m : n_m + K_b]
-        rel = np.where(rhs_vals > 1e-8, np.abs(p_vals) / np.maximum(rhs_vals, 1e-14), 1.0)
-        gaps = np.abs(p_vals) - rhs_vals
+        lhs_vals = np.abs(p_vals)
+        rel = pointwise_ratios(lhs_vals, rhs_vals)
+        gaps = lhs_vals - rhs_vals
         wi_rel = int(np.argmax(rel))
         max_rel = float(rel[wi_rel])
         added = 0
@@ -180,7 +201,14 @@ def solve_pointwise(z0, z1, mon_list, basis_info, res_mod3):
             added += 1
         if added == 0:
             break
-    true_ratio = true_lhs / max(1.0, max_rel)
+    if holdout_count:
+        ratios = pointwise_ratios(np.abs(M_check @ x[:n_m]), B_check @ x[n_m : n_m + K_b])
+        check_rel = float(np.max(ratios))
+        print(f"    N={res_mod3} mod 3 | max |P|/RHS: fit={max_rel:.6f} holdout={check_rel:.6f}")
+        max_rel = max(max_rel, check_rel)
+    # A negative majorant, or a zero majorant with nonzero |P|, cannot
+    # be repaired by any finite rescaling of the candidate.
+    true_ratio = true_lhs / max(1.0, max_rel) if math.isfinite(max_rel) else math.nan
     active = [(basis_info[k][0], round(M_costs[k] * x[n_m + k], 3)) for k in range(K_b) if M_costs[k] * x[n_m + k] > 0.005]
     return true_ratio, max_rel, active
 
