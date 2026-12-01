@@ -14,54 +14,19 @@
   "Quot.sound"
  ],
  "grh_discharge": "import Main; pass LFunction_ne_zero_of_half_lt_re for hGRH",
+ "explicit_constant": "K = 825000 (twisted_prim_explicit : TP 825000)",
  "declarations": [
-  {
-   "name": "TwistedGRH.twisted_prim",
-   "signature": "theorem twisted_prim (hGRH : ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0) : ∃ K : ℝ, 0 < K ∧ ∀ (N H η : ℝ), 1 ≤ H → 2 + H ≤ N → 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → (q : ℝ) ≤ N → ∀ M : ℕ, N ≤ M → ‖(∑ n ∈ Finset.range M, (χ (n : ZMod q) * (ArithmeticFunction.vonMangoldt n : ℂ)) * ((wt N H n : ℝ) : ℂ) * exo (n * η)) - (if q = 1 then Wm N H η else 0)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)",
-   "doc": "The per-character bound in a usable shape.",
-   "use": "Primitive chi mod q <= N, smooth weight, main term for q = 1: K log^2 N (sqrt N + sqrt|eta| N)."
-  },
-  {
-   "name": "TwistedGRH.TP",
-   "signature": "def TP (K : ℝ) : Prop",
-   "doc": "The twisted bound for primitive characters, as a predicate on the constant.",
-   "use": "Predicate: K works in twisted_prim. Obtain from exists_TP."
-  },
-  {
-   "name": "TwistedGRH.char_bound_all",
-   "signature": "lemma char_bound_all {K : ℝ} (hb : TP K) {N : ℕ} {Hw η : ℝ} (hH : 1 ≤ Hw) (hN : 2 + Hw ≤ N) (h16 : 16 ≤ N) (hη : |η| ≤ 1) {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (hχ : χ ≠ 1) (hqN : q ≤ N) : ‖∑ n ∈ Finset.range N, (χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ)) * (((wt N Hw n : ℝ) : ℂ) * exo (n * η))‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) + (Real.log q / Real.log 2) * Real.log N",
-   "doc": "Nonprincipal characters of any modulus `q ≤ N`.",
-   "use": "Any chi != 1 mod q <= N, smooth weight: + (log q / log 2) log N."
-  },
-  {
-   "name": "TwistedGRH.sharp_twisted_bound",
-   "signature": "theorem sharp_twisted_bound (hGRH : GRHH) : ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N → ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)",
-   "doc": "Sharp cutoff, any nonprincipal character of modulus at most `N`: `‖∑_{n<N} χ(n) Λ(n) e(nη)‖ ≤ K log² N (√N + √|η| N)`.",
-   "use": "Any chi != 1 mod q <= N, sharp cutoff n < N: K log^2 N (sqrt N + sqrt|eta| N)."
-  },
-  {
-   "name": "TwistedGRH.residue_twisted_bound",
-   "signature": "theorem residue_twisted_bound (hGRH : GRHH) : ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (a : ZMod q), IsUnit a → q ≤ N → ‖(∑ n ∈ (Finset.range N).filter (fun n : ℕ => ((n : ℕ) : ZMod q) = a), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)) - (1 / (q.totient : ℂ)) * ∑ n ∈ (Finset.range N).filter (fun n : ℕ => IsUnit ((n : ℕ) : ZMod q)), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)",
-   "doc": "Residue classes: for a unit `a` mod `q ≤ N`, the twisted sum over `n ≡ a (mod q)` differs from `1/φ(q)` times the twisted sum over `n` coprime to `q` by at most `K log² N (√N + √|η| N)`.",
-   "use": "Residue class n = a mod q (a unit), sharp cutoff, centred at 1/phi(q) times coprime sum."
-  },
-  {
-   "name": "TwistedGRH.main_bound",
-   "signature": "theorem main_bound {K : ℝ} (hK : 0 < K) (hb : TP K) {N q : ℕ} (a : ℤ) (β : ℝ) (h16 : 16 ≤ N) (hq : 0 < q) (hqN : q ^ 2 ≤ N) (ha : a.natAbs.Coprime q) (hβ : |β - a / q| ≤ 1 / (q * Real.sqrt N)) : ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex (n * β)‖ ≤ (4 * K + 10) * Real.log N ^ 2 * ((N : ℝ) / Real.sqrt (max (q : ℝ) (q * N * |β - a / q|)))",
-   "doc": "The main GRH bound for `Λ`-sums near a rational with small denominator.",
-   "use": "Near a/q, q^2 <= N, |beta - a/q| <= 1/(q sqrt N): (4K+10) log^2 N N / sqrt(max q (qN|beta - a/q|))."
-  },
-  {
-   "name": "TwistedGRH.eps_bound",
-   "signature": "theorem eps_bound (hGRH : GRHH) (ε : ℝ) (hε : 0 < ε) : ∃ N0 : ℕ, ∀ (N q : ℕ), N0 ≤ N → ∀ (a : ℤ) (β : ℝ), 0 < q → q ^ 2 ≤ N → a.natAbs.Coprime q → |β - (a : ℝ) / (q : ℝ)| ≤ 1 / ((q : ℝ) * Real.sqrt N) → ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex ((n : ℝ) * β)‖ ≤ (N : ℝ) ^ ε * N / Real.sqrt (max (q : ℝ) (q * N * |β - (a : ℝ) / (q : ℝ)|)) ∧ 2 * ‖∑ n ∈ (Finset.range N).filter (fun n => Nat.Prime n), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex ((n : ℝ) * β)‖ ≤ (N : ℝ) ^ ε * N / Real.sqrt (max (q : ℝ) (q * N * |β - (a : ℝ) / (q : ℝ)|))",
-   "doc": "The `N^ε` form of `main_bound`, for `Λ`-sums and for prime sums.",
-   "use": "N^eps form of main_bound (.1) and prime-only form with factor 2 (.2)."
-  },
   {
    "name": "TwistedGRH.GRHH",
    "signature": "def GRHH : Prop",
    "doc": "The GRH hypothesis, in the form of `DirichletLNonvanishingRightOfHalf`.",
    "use": "GRH hypothesis; definitionally DirichletLNonvanishingRightOfHalf. Discharge with LFunction_ne_zero_of_half_lt_re (import Main)."
+  },
+  {
+   "name": "TwistedGRH.exo",
+   "signature": "noncomputable def exo (t : ℝ) : ℂ",
+   "doc": "The additive character (same definition as in the rational-point part).",
+   "use": "exo t = Complex.exp (2 pi i t). Desk form converts via TwistedGRHResidue.exp_eq_ex."
   },
   {
    "name": "TwistedGRH.wt",
@@ -70,10 +35,16 @@
    "use": "Smooth compact weight: 0 for t <= 3/2 and t >= N, 1 on [2, N - H], values in [0,1]."
   },
   {
-   "name": "TwistedGRH.exo",
-   "signature": "noncomputable def exo (t : ℝ) : ℂ",
-   "doc": "The additive character (same definition as in the rational-point part).",
-   "use": "exo t = Complex.exp (2 pi i t). Desk form converts via TwistedGRHResidue.exp_eq_ex."
+   "name": "TwistedGRH.S",
+   "signature": "noncomputable def S (k : ℕ) (x : ℝ) : ℝ",
+   "doc": "`S k` is the `k`-th derivative of the explicit C⁴ step `S 0 x = (1/120) ∑_{j ≤ 5} (-1)^j (5 choose j) (5x - j)₊⁵` (integrated cardinal B-spline): `0` for `x ≤ 0`, `1` for `x ≥ 1`. Only `k ≤ 4` is used; higher `k` are set to `0`.",
+   "use": "Explicit C4 step (k = 0) and its derivatives (k = 1..4): integrated cardinal B-spline."
+  },
+  {
+   "name": "TwistedGRH.S_bound",
+   "signature": "lemma S_bound : ∀ k ≤ 3, ∀ x, |S k x| ≤ 50000",
+   "doc": "Explicit bound on the first three derivatives of the step.",
+   "use": "Explicit weight: |S k x| <= 50000 for k <= 3."
   },
   {
    "name": "TwistedGRH.Wm",
@@ -94,16 +65,196 @@
    "use": "|Wm| <= 1/|eta| for eta != 0."
   },
   {
+   "name": "TwistedGRH.TP",
+   "signature": "def TP (K : ℝ) : Prop",
+   "doc": "The twisted bound for primitive characters, as a predicate on the constant.",
+   "use": "Predicate: K works in twisted_prim. Obtain from exists_TP."
+  },
+  {
+   "name": "TwistedGRH.Kexp",
+   "signature": "noncomputable def Kexp : ℝ",
+   "doc": "The explicit constant: `Kexp = 2 · Kc 50000 Czeta`.",
+   "use": "The constant 2 * Kc 50000 Czeta produced by the proof."
+  },
+  {
+   "name": "TwistedGRH.Kexp_le",
+   "signature": "lemma Kexp_le : Kexp ≤ 825000",
+   "doc": "`Kexp ≤ 825000`.",
+   "use": "Kexp <= 825000."
+  },
+  {
+   "name": "TwistedGRH.TP_mono",
+   "signature": "lemma TP_mono {K K' : ℝ} (h : K ≤ K') (hb : TP K) : TP K'",
+   "doc": "",
+   "use": "TP K implies TP K2 for K <= K2."
+  },
+  {
+   "name": "TwistedGRH.twisted_prim_explicit",
+   "signature": "theorem twisted_prim_explicit (hGRH : GRHH) : TP 825000",
+   "doc": "**Explicit constant.** Under GRH the twisted bound for primitive characters holds with `K = 825000`.",
+   "use": "Explicit: TP 825000 (primitive chi, smooth weight, main term for q = 1)."
+  },
+  {
+   "name": "TwistedGRH.sharp_twisted_bound_explicit",
+   "signature": "theorem sharp_twisted_bound_explicit (hGRH : GRHH) : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N → ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ (825000 + 4) * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)",
+   "doc": "**Explicit.** Sharp twisted sums, any nonprincipal `χ` mod `q ≤ N`.",
+   "use": "Explicit: sharp cutoff, chi != 1 mod q <= N, constant 825000 + 4."
+  },
+  {
+   "name": "TwistedGRH.residue_twisted_bound_explicit",
+   "signature": "theorem residue_twisted_bound_explicit (hGRH : GRHH) : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (a : ZMod q), IsUnit a → q ≤ N → ‖(∑ n ∈ (Finset.range N).filter (fun n : ℕ => ((n : ℕ) : ZMod q) = a), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)) - (1 / (q.totient : ℂ)) * ∑ n ∈ (Finset.range N).filter (fun n : ℕ => IsUnit ((n : ℕ) : ZMod q)), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ ((825000 + 4)) * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)",
+   "doc": "**Explicit.** Residue classes `n ≡ a (mod q)` against `1/φ(q)` times the coprime sum.",
+   "use": "Explicit: residue class against coprime mean, constant 825000 + 4."
+  },
+  {
+   "name": "TwistedGRH.major_arc_explicit",
+   "signature": "theorem major_arc_explicit (hGRH : GRHH) : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ), 0 < q → q ≤ N → ∀ (a : ℤ), a.natAbs.Coprime q → ‖(∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η))) - ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) * Wm N (Real.sqrt N) η‖ ≤ (825000 + 4) * (Real.sqrt q + 2) * (Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N))",
+   "doc": "**Explicit.** Major-arc asymptotic, sharp cutoff.",
+   "use": "Explicit: major arcs, error (825000 + 4)(sqrt q + 2) log^2 N (sqrt N + sqrt|eta| N)."
+  },
+  {
+   "name": "TwistedGRH.main_bound_explicit",
+   "signature": "theorem main_bound_explicit (hGRH : GRHH) {N q : ℕ} (a : ℤ) (β : ℝ) (h16 : 16 ≤ N) (hq : 0 < q) (hqN : q ^ 2 ≤ N) (ha : a.natAbs.Coprime q) (hβ : |β - a / q| ≤ 1 / (q * Real.sqrt N)) : ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex (n * β)‖ ≤ (4 * 825000 + 10) * Real.log N ^ 2 * ((N : ℝ) / Real.sqrt (max (q : ℝ) (q * N * |β - a / q|)))",
+   "doc": "**Explicit.** The rational-shift bound with `K = 825000`.",
+   "use": "Explicit: rational shift, constant 4 * 825000 + 10."
+  },
+  {
+   "name": "TwistedGRH.all_beta_bound_explicit",
+   "signature": "theorem all_beta_bound_explicit (hGRH : GRHH) : ∀ (N : ℕ), 16 ≤ N → ∀ β : ℝ, ∃ (q : ℕ) (a : ℤ), 0 < q ∧ q ^ 2 ≤ N ∧ a.natAbs.Coprime q ∧ |β - a / q| ≤ 1 / (q * Real.sqrt N) ∧ ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex (n * β)‖ ≤ (4 * 825000 + 10) * Real.log N ^ 2 * ((N : ℝ) / Real.sqrt (max (q : ℝ) (q * N * |β - a / q|)))",
+   "doc": "**Explicit.** Every real `β`, after Dirichlet approximation.",
+   "use": "Explicit: every real beta, constant 4 * 825000 + 10."
+  },
+  {
+   "name": "TwistedGRH.exp_twisted_bound_explicit",
+   "signature": "theorem exp_twisted_bound_explicit (hGRH : GRHH) : ∀ (X : ℝ) (M : ℕ) (η : ℝ), 16 ≤ X → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → ‖∑ n ∈ Finset.range M, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * ((Real.exp (-(n : ℝ) / X) : ℝ) : ℂ) * exo (n * η)‖ ≤ (2 * 1921 * (8 * (825000 + 4) + 34)) * (Real.log X ^ 2 * (Real.sqrt X + Real.sqrt |η| * X) + q * Real.log X)",
+   "doc": "**Explicit.** Exponential weight `e^{-n/X}`, uniform in the truncation.",
+   "use": "Explicit: exponential weight, constant 2 * 1921 * (8 * (825000 + 4) + 34)."
+  },
+  {
+   "name": "TwistedGRH.eps_bound",
+   "signature": "theorem eps_bound (hGRH : GRHH) (ε : ℝ) (hε : 0 < ε) : ∃ N0 : ℕ, ∀ (N q : ℕ), N0 ≤ N → ∀ (a : ℤ) (β : ℝ), 0 < q → q ^ 2 ≤ N → a.natAbs.Coprime q → |β - (a : ℝ) / (q : ℝ)| ≤ 1 / ((q : ℝ) * Real.sqrt N) → ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex ((n : ℝ) * β)‖ ≤ (N : ℝ) ^ ε * N / Real.sqrt (max (q : ℝ) (q * N * |β - (a : ℝ) / (q : ℝ)|)) ∧ 2 * ‖∑ n ∈ (Finset.range N).filter (fun n => Nat.Prime n), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex ((n : ℝ) * β)‖ ≤ (N : ℝ) ^ ε * N / Real.sqrt (max (q : ℝ) (q * N * |β - (a : ℝ) / (q : ℝ)|))",
+   "doc": "The `N^ε` form of `main_bound`, for `Λ`-sums and for prime sums.",
+   "use": "N^eps form of main_bound (.1) and prime-only form with factor 2 (.2)."
+  },
+  {
    "name": "TwistedGRH.exists_TP",
    "signature": "theorem exists_TP (hGRH : GRHH) : ∃ K : ℝ, 0 < K ∧ TP K",
    "doc": "Front door: the GRH constant for primitive characters (see `TP`).",
    "use": "Under GRH, exists K > 0 with TP K."
   },
   {
+   "name": "TwistedGRH.twisted_prim",
+   "signature": "theorem twisted_prim (hGRH : ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0) : ∃ K : ℝ, 0 < K ∧ ∀ (N H η : ℝ), 1 ≤ H → 2 + H ≤ N → 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → (q : ℝ) ≤ N → ∀ M : ℕ, N ≤ M → ‖(∑ n ∈ Finset.range M, (χ (n : ZMod q) * (ArithmeticFunction.vonMangoldt n : ℂ)) * ((wt N H n : ℝ) : ℂ) * exo (n * η)) - (if q = 1 then Wm N H η else 0)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)",
+   "doc": "",
+   "use": "Primitive chi mod q <= N, smooth weight, main term for q = 1: K log^2 N (sqrt N + sqrt|eta| N)."
+  },
+  {
+   "name": "TwistedGRH.char_bound_all",
+   "signature": "lemma char_bound_all {K : ℝ} (hb : TP K) {N : ℕ} {Hw η : ℝ} (hH : 1 ≤ Hw) (hN : 2 + Hw ≤ N) (h16 : 16 ≤ N) (hη : |η| ≤ 1) {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (hχ : χ ≠ 1) (hqN : q ≤ N) : ‖∑ n ∈ Finset.range N, (χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ)) * (((wt N Hw n : ℝ) : ℂ) * exo (n * η))‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) + (Real.log q / Real.log 2) * Real.log N",
+   "doc": "Nonprincipal characters of any modulus `q ≤ N`.",
+   "use": "Any chi != 1 mod q <= N, smooth weight: + (log q / log 2) log N."
+  },
+  {
+   "name": "TwistedGRH.sharp_twisted_bound_of",
+   "signature": "theorem sharp_twisted_bound_of {K : ℝ} (hK : 0 < K) (hb : TP K) : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N → ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ (K + 4) * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)",
+   "doc": "Sharp cutoff, any nonprincipal character of modulus at most `N`: `‖∑_{n<N} χ(n) Λ(n) e(nη)‖ ≤ K log² N (√N + √|η| N)`.",
+   "use": "Sharp-cutoff bound from any TP K, constant K + 4."
+  },
+  {
+   "name": "TwistedGRH.residue_twisted_bound_of",
+   "signature": "theorem residue_twisted_bound_of {K : ℝ} (hK : 0 < K) (hb : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N → ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)) : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (a : ZMod q), IsUnit a → q ≤ N → ‖(∑ n ∈ (Finset.range N).filter (fun n : ℕ => ((n : ℕ) : ZMod q) = a), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)) - (1 / (q.totient : ℂ)) * ∑ n ∈ (Finset.range N).filter (fun n : ℕ => IsUnit ((n : ℕ) : ZMod q)), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ (K) * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)",
+   "doc": "Residue classes: for a unit `a` mod `q ≤ N`, the twisted sum over `n ≡ a (mod q)` differs from `1/φ(q)` times the twisted sum over `n` coprime to `q` by at most `K log² N (√N + √|η| N)`.",
+   "use": "Residue-class bound from any TP K, constant K + 4."
+  },
+  {
+   "name": "TwistedGRH.major_arc_of",
+   "signature": "theorem major_arc_of {K : ℝ} (hK : 0 < K) (hb : TP K) : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ), 0 < q → q ≤ N → ∀ (a : ℤ), a.natAbs.Coprime q → ‖(∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η))) - ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) * Wm N (Real.sqrt N) η‖ ≤ (K + 4) * (Real.sqrt q + 2) * (Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N))",
+   "doc": "GRH major-arc asymptotic, sharp cutoff: at `β = a/q + η` with `q ≤ N`, `∑_{n<N} Λ(n) e(nβ) = μ(q)/φ(q) · Wm N √N η + O((√q + 2) log² N (√N + √|η| N))`.",
+   "use": "Major-arc asymptotic from any TP K, error (K + 4)(sqrt q + 2)."
+  },
+  {
+   "name": "TwistedGRH.major_arc_smooth",
+   "signature": "theorem major_arc_smooth {K : ℝ} (hK : 0 < K) (hb : TP K) {N : ℕ} {Hw η : ℝ} (hH : 1 ≤ Hw) (hN : 2 + Hw ≤ N) (h16 : 16 ≤ N) (hη : |η| ≤ 1) {q : ℕ} (hq : 0 < q) (hqN : q ≤ N) (a : ℤ) (ha : a.natAbs.Coprime q) : ‖(∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * ((wt N Hw n : ℝ) : ℂ) * TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η))) - ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) * Wm N Hw η‖ ≤ (K + 2) * (Real.sqrt q + 2) * (Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N))",
+   "doc": "GRH major-arc asymptotic with the smooth weight: at `β = a/q + η` the weighted sum equals `μ(q)/φ(q) · Wm` up to `(K + 2)(√q + 2) log² N (√N + √|η| N)`.",
+   "use": "Major arcs with the smooth weight wt N H: main term mu(q)/phi(q) Wm(N, H, eta)."
+  },
+  {
+   "name": "TwistedGRH.all_beta_bound_of",
+   "signature": "theorem all_beta_bound_of {K : ℝ} (hK : 0 < K) (hb : TP K) : ∀ (N : ℕ), 16 ≤ N → ∀ β : ℝ, ∃ (q : ℕ) (a : ℤ), 0 < q ∧ q ^ 2 ≤ N ∧ a.natAbs.Coprime q ∧ |β - a / q| ≤ 1 / (q * Real.sqrt N) ∧ ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex (n * β)‖ ≤ (4 * K + 10) * Real.log N ^ 2 * ((N : ℝ) / Real.sqrt (max (q : ℝ) (q * N * |β - a / q|)))",
+   "doc": "Every real `β`: by Dirichlet approximation with denominators up to `√N`, there are `q ≤ √N` and `a` coprime to `q` with `|β - a/q| ≤ 1/(q√N)` and `‖∑_{n<N} Λ(n) e(nβ)‖ ≤ C log² N · N / √(max q (q N |β - a/q|))`.",
+   "use": "Every-beta bound from any TP K, constant 4K + 10."
+  },
+  {
+   "name": "TwistedGRH.exp_twisted_bound_of",
+   "signature": "theorem exp_twisted_bound_of {K : ℝ} (hK : 0 < K) (hsharp : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N → ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)) : ∀ (X : ℝ) (M : ℕ) (η : ℝ), 16 ≤ X → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → ‖∑ n ∈ Finset.range M, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * ((Real.exp (-(n : ℝ) / X) : ℝ) : ℂ) * exo (n * η)‖ ≤ (2 * 1921 * (8 * K + 34)) * (Real.log X ^ 2 * (Real.sqrt X + Real.sqrt |η| * X) + q * Real.log X)",
+   "doc": "Exponentially weighted twisted sums: for any nonprincipal `χ`, any truncation `M`, and `X ≥ 16`, `‖∑_{n<M} χ(n) Λ(n) e^{-n/X} e(nη)‖ ≤ C (log² X (√X + √|η| X) + q log X)`.",
+   "use": "Exponential-weight bound from any TP K."
+  },
+  {
+   "name": "TwistedGRH.main_bound",
+   "signature": "theorem main_bound {K : ℝ} (hK : 0 < K) (hb : TP K) {N q : ℕ} (a : ℤ) (β : ℝ) (h16 : 16 ≤ N) (hq : 0 < q) (hqN : q ^ 2 ≤ N) (ha : a.natAbs.Coprime q) (hβ : |β - a / q| ≤ 1 / (q * Real.sqrt N)) : ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex (n * β)‖ ≤ (4 * K + 10) * Real.log N ^ 2 * ((N : ℝ) / Real.sqrt (max (q : ℝ) (q * N * |β - a / q|)))",
+   "doc": "The main GRH bound for `Λ`-sums near a rational with small denominator.",
+   "use": "Near a/q, q^2 <= N, |beta - a/q| <= 1/(q sqrt N): (4K+10) log^2 N N / sqrt(max q (qN|beta - a/q|))."
+  },
+  {
+   "name": "TwistedGRH.sharp_twisted_bound",
+   "signature": "theorem sharp_twisted_bound (hGRH : GRHH) : ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N → ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)",
+   "doc": "",
+   "use": "Any chi != 1 mod q <= N, sharp cutoff n < N: K log^2 N (sqrt N + sqrt|eta| N). (existential K; see the _explicit version)"
+  },
+  {
+   "name": "TwistedGRH.residue_twisted_bound",
+   "signature": "theorem residue_twisted_bound (hGRH : GRHH) : ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (a : ZMod q), IsUnit a → q ≤ N → ‖(∑ n ∈ (Finset.range N).filter (fun n : ℕ => ((n : ℕ) : ZMod q) = a), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)) - (1 / (q.totient : ℂ)) * ∑ n ∈ (Finset.range N).filter (fun n : ℕ => IsUnit ((n : ℕ) : ZMod q)), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)",
+   "doc": "",
+   "use": "Residue class n = a mod q (a unit), sharp cutoff, centred at 1/phi(q) times coprime sum. (existential K; see the _explicit version)"
+  },
+  {
+   "name": "TwistedGRH.major_arc",
+   "signature": "theorem major_arc (hGRH : GRHH) : ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ), 0 < q → q ≤ N → ∀ (a : ℤ), a.natAbs.Coprime q → ‖(∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η))) - ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) * Wm N (Real.sqrt N) η‖ ≤ K * (Real.sqrt q + 2) * (Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N))",
+   "doc": "",
+   "use": "Major arcs, sharp cutoff: sum at a/q + eta minus mu(q)/phi(q) Wm(N, sqrt N, eta) is O(K (sqrt q + 2) log^2 N (sqrt N + sqrt|eta| N)). (existential K; see the _explicit version)"
+  },
+  {
+   "name": "TwistedGRH.all_beta_bound",
+   "signature": "theorem all_beta_bound (hGRH : GRHH) : ∃ C : ℝ, 0 < C ∧ ∀ (N : ℕ), 16 ≤ N → ∀ β : ℝ, ∃ (q : ℕ) (a : ℤ), 0 < q ∧ q ^ 2 ≤ N ∧ a.natAbs.Coprime q ∧ |β - a / q| ≤ 1 / (q * Real.sqrt N) ∧ ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex (n * β)‖ ≤ C * Real.log N ^ 2 * ((N : ℝ) / Real.sqrt (max (q : ℝ) (q * N * |β - a / q|)))",
+   "doc": "",
+   "use": "Every real beta: returns q^2 <= N, a coprime, |beta - a/q| <= 1/(q sqrt N), and C log^2 N N / sqrt(max q (qN|beta - a/q|)). (existential K; see the _explicit version)"
+  },
+  {
+   "name": "TwistedGRH.exp_twisted_bound",
+   "signature": "theorem exp_twisted_bound (hGRH : GRHH) : ∃ C : ℝ, 0 < C ∧ ∀ (X : ℝ) (M : ℕ) (η : ℝ), 16 ≤ X → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → ‖∑ n ∈ Finset.range M, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * ((Real.exp (-(n : ℝ) / X) : ℝ) : ℂ) * exo (n * η)‖ ≤ C * (Real.log X ^ 2 * (Real.sqrt X + Real.sqrt |η| * X) + q * Real.log X)",
+   "doc": "",
+   "use": "Exponential weight e^{-n/X}, chi != 1, any truncation M: C (log^2 X (sqrt X + sqrt|eta| X) + q log X). (existential K; see the _explicit version)"
+  },
+  {
+   "name": "TwistedGRH.char_twist_bound",
+   "signature": "theorem char_twist_bound (hGRH : ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0) : ∃ C0 Cz : ℝ, 1 ≤ C0 ∧ 0 ≤ Cz ∧ ∀ (N H c θ : ℝ), 1 ≤ H → 2 + H ≤ N → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → ‖GoldbachR581.mangoldtSum χ (hth N H c θ) - (if q = 1 then GoldbachR581.laplaceTransform (hth N H c θ) 1 else 0)‖ ≤ 5 * Real.log N + (2 * (41 / 10 * Real.log (96 * q * ((114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2) + 4))) + Cz) * (2 * Real.sqrt N + 21 * Real.sqrt N * (1 + Real.log (114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2)) + 64 * Real.sqrt |c| * N) + 8 * (Real.log ((q : ℝ) * (114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2)) + 6)",
+   "doc": "The bound for one primitive character and one phase `θ`, with explicit constants.",
+   "use": "Explicit-formula bound for primitive chi (before simplification)."
+  },
+  {
+   "name": "TwistedGRH.exists_window_count",
+   "signature": "theorem exists_window_count : ∃ Cz : ℝ, 0 ≤ Cz ∧ ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → ∀ (k : ℕ) (U : Finset ℂ), (∀ z ∈ U, z.re = 1 / 2 ∧ (k : ℝ) ≤ |z.im| ∧ |z.im| < k + 1 ∧ χ.LFunction z = 0) → (∑ z ∈ U, (analyticOrderNatAt χ.LFunction z : ℝ)) ≤ 2 * (41 / 10 * Real.log (96 * q * (k + 4))) + Cz",
+   "doc": "",
+   "use": "Zero count per unit window: 2(4.1 log(96 q (k+4))) + Cz."
+  },
+  {
    "name": "TwistedGRH.decomp",
    "signature": "lemma decomp {q : ℕ} [NeZero q] (a : ℤ) (ha : a.natAbs.Coprime q) (M : ℕ) (g : ℕ → ℂ) (hg : ∀ n, ‖g n‖ ≤ 1) (B Bm : ℝ) (hB0 : 0 ≤ B) (hchar : ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 → ‖∑ n ∈ Finset.range M, (χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ)) * g n‖ ≤ B) (hmean : ‖∑ n ∈ (Finset.range M).filter (fun n => n.Coprime q), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n‖ ≤ Bm) : ‖∑ n ∈ Finset.range M, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n * TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ)))‖ ≤ (Real.sqrt q.totient * B + Bm / q.totient) + (Real.log q / Real.log 2) * Real.log M",
    "doc": "Twisted residue decomposition with complex weights `g`.",
    "use": "Residue decomposition of twisted sums with complex weights g, |g| <= 1 (Parseval over characters)."
+  },
+  {
+   "name": "TwistedGRH.decomp_main",
+   "signature": "lemma decomp_main {q : ℕ} [NeZero q] (a : ℤ) (ha : a.natAbs.Coprime q) (M : ℕ) (g : ℕ → ℂ) (hg : ∀ n, ‖g n‖ ≤ 1) (B : ℝ) (hB0 : 0 ≤ B) (hchar : ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 → ‖∑ n ∈ Finset.range M, (χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ)) * g n‖ ≤ B) : ‖(∑ n ∈ Finset.range M, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n * TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ)))) - ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) * ∑ n ∈ (Finset.range M).filter (fun n => n.Coprime q), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n‖ ≤ Real.sqrt q.totient * B + (Real.log q / Real.log 2) * Real.log M",
+   "doc": "Residue decomposition with the main term kept: the twisted sum at `a/q` minus `μ(q)/φ(q)` times the coprime sum.",
+   "use": "Residue decomposition keeping the main term mu(q)/phi(q) times the coprime sum."
+  },
+  {
+   "name": "TwistedGRH.mean_dev_bound",
+   "signature": "lemma mean_dev_bound {q : ℕ} [NeZero q] (A e : ZMod q → ℂ) (he1 : ∀ r, IsUnit r → ‖e r‖ = 1) (B : ℝ) (hB0 : 0 ≤ B) (hB : ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 → ‖∑ r, A r * χ r‖ ≤ B) : ‖(∑ r ∈ Finset.univ.filter IsUnit, A r * e r) - (∑ r ∈ Finset.univ.filter IsUnit, A r) / (q.totient : ℂ) * ∑ r ∈ Finset.univ.filter IsUnit, e r‖ ≤ Real.sqrt q.totient * B",
+   "doc": "Deviation form of `mean_bound`: the twisted residue sum minus its mean term.",
+   "use": "Deviation of the twisted residue sum from its mean term: <= sqrt(phi) B."
   },
   {
    "name": "TwistedGRH.prim_diff",
@@ -122,6 +273,30 @@
    "signature": "lemma mean_part {K : ℝ} (hb : TP K) {N : ℕ} {Hw η : ℝ} (hH : 1 ≤ Hw) (hN : 2 + Hw ≤ N) (h16 : 16 ≤ N) (hη : |η| ≤ 1) {q : ℕ} (hq1 : 1 ≤ q) : ‖∑ n ∈ (Finset.range N).filter (fun n => n.Coprime q), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * (((wt N Hw n : ℝ) : ℂ) * exo (n * η))‖ ≤ ‖Wm N Hw η‖ + K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) + (Real.log q / Real.log 2) * Real.log N",
    "doc": "The mean over reduced residues, via the trivial character mod 1.",
    "use": "Coprime mean via trivial character mod 1: |Wm| + K log^2 N (...) + (log q / log 2) log N."
+  },
+  {
+   "name": "TwistedGRH.mean_part_diff",
+   "signature": "lemma mean_part_diff {K : ℝ} (hb : TP K) {N : ℕ} {Hw η : ℝ} (hH : 1 ≤ Hw) (hN : 2 + Hw ≤ N) (h16 : 16 ≤ N) (hη : |η| ≤ 1) {q : ℕ} (hq1 : 1 ≤ q) : ‖(∑ n ∈ (Finset.range N).filter (fun n => n.Coprime q), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * (((wt N Hw n : ℝ) : ℂ) * exo (n * η))) - Wm N Hw η‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) + (Real.log q / Real.log 2) * Real.log N",
+   "doc": "The coprime sum against the main term `Wm`.",
+   "use": "Coprime twisted sum minus Wm: K log^2 N (...) + (log q / log 2) log N."
+  },
+  {
+   "name": "TwistedGRH.abel_antitone",
+   "signature": "lemma abel_antitone (a : ℕ → ℂ) (w : ℕ → ℝ) (n : ℕ) (B : ℝ) (hw : ∀ i, w (i + 1) ≤ w i) (hw0 : ∀ i, 0 ≤ w i) (hA : ∀ m ≤ n, ‖∑ i ∈ Finset.range m, a i‖ ≤ B) : ‖∑ i ∈ Finset.range n, (w i : ℂ) * a i‖ ≤ w 0 * B",
+   "doc": "Summation by parts with a nonincreasing nonnegative real weight.",
+   "use": "Summation by parts with a nonincreasing nonnegative weight: <= w(0) max |initial-segment sum|."
+  },
+  {
+   "name": "TwistedGRH.partial_twisted_le",
+   "signature": "lemma partial_twisted_le {K : ℝ} (hK : 0 < K) (hsharp : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N → ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)) {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (hχ : χ ≠ 1) {η : ℝ} (hη : |η| ≤ 1) {t : ℕ} (ht : 16 ≤ t) : ∀ m ≤ t, ‖∑ n ∈ Finset.range m, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ K * Real.log t ^ 2 * (Real.sqrt t + Real.sqrt |η| * t) + ((q : ℝ) + 16) * Real.log t",
+   "doc": "Initial-segment sums of the sharp twisted sum, for every cutoff up to `t`.",
+   "use": "Initial-segment sums of the sharp twisted sum for every cutoff m <= t."
+  },
+  {
+   "name": "TwistedGRH.exp_cube_sum_le",
+   "signature": "lemma exp_cube_sum_le (J : ℕ) : ∑ j ∈ Finset.range J, Real.exp (-(j : ℝ)) * ((j : ℝ) + 1) ^ 3 ≤ 1921",
+   "doc": "`∑_{j<J} e^{-j} (j+1)³ ≤ 1921`.",
+   "use": "sum_{j<J} e^{-j} (j+1)^3 <= 1921."
   },
   {
    "name": "TwistedGRH.vdc_first",
@@ -148,22 +323,40 @@
    "use": "Laplace transform of the test function on Re z = 1/2 in terms of Iosc."
   },
   {
+   "name": "TwistedGRH.hth_cubic_decay",
+   "signature": "lemma hth_cubic_decay {N H c θ : ℝ} (hH : 0 < H) (hN : 0 < N) : GoldbachR581.HasLaplaceCubicDecay (hth N H c θ) (Real.log (3 / 2)) (Real.log N)",
+   "doc": "The cubic decay hypothesis of the explicit formula, for the test functions `hth`.",
+   "use": "Cubic Laplace decay of the test functions (hypothesis of the explicit formula)."
+  },
+  {
    "name": "TwistedGRH.crit_sum_le",
    "signature": "theorem crit_sum_le (hGRH : ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0) {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q} (hχ : χ.IsPrimitive) {W : ℂ → ℂ} (hsum : Summable fun z => ‖GoldbachR581.dirichletCriticalZeroTerm χ W z‖) {T A : ℝ} (hT : 2 ≤ T) (hA : 0 ≤ A) (hcubic : ∀ z : ℂ, z.re = 1 / 2 → ‖W z‖ * ‖z‖ ^ 3 ≤ A) (cnt : ℕ → ℝ) (hcnt : ∀ (k : ℕ) (U : Finset ℂ), (∀ z ∈ U, z.re = 1 / 2 ∧ (k : ℝ) ≤ |z.im| ∧ |z.im| < k + 1 ∧ χ.LFunction z = 0) → (∑ z ∈ U, (analyticOrderNatAt χ.LFunction z : ℝ)) ≤ cnt k) (G : ℕ → ℝ) (hG0 : ∀ k, 0 ≤ G k) (hG : ∀ z : ℂ, z.re = 1 / 2 → ∀ k : ℕ, (k : ℝ) ≤ |z.im| → |z.im| < k + 1 → ‖W z‖ ≤ G k) : ‖∑' z, GoldbachR581.dirichletCriticalZeroTerm χ W z‖ ≤ (∑ k ∈ Finset.range (⌊T⌋₊ + 1), cnt k * G k) + A * (8 * (Real.log ((q : ℝ) * T) + 6) / T ^ 2)",
    "doc": "Sum over the zeros of a primitive `L`-function, under GRH, given window counts, window bounds for `W`, and a cubic bound for `W` on the critical line.",
    "use": "Sum over critical zeros by height windows."
   },
   {
-   "name": "TwistedGRH.exists_window_count",
-   "signature": "theorem exists_window_count : ∃ Cz : ℝ, 0 ≤ Cz ∧ ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → ∀ (k : ℕ) (U : Finset ℂ), (∀ z ∈ U, z.re = 1 / 2 ∧ (k : ℝ) ≤ |z.im| ∧ |z.im| < k + 1 ∧ χ.LFunction z = 0) → (∑ z ∈ U, (analyticOrderNatAt χ.LFunction z : ℝ)) ≤ 2 * (41 / 10 * Real.log (96 * q * (k + 4))) + Cz",
-   "doc": "Window counts for primitive characters, uniformly in the modulus.",
-   "use": "Zero count per unit window: 2(4.1 log(96 q (k+4))) + Cz."
+   "name": "TwistedGRH.window_count",
+   "signature": "theorem window_count : ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → ∀ (k : ℕ) (U : Finset ℂ), (∀ z ∈ U, z.re = 1 / 2 ∧ (k : ℝ) ≤ |z.im| ∧ |z.im| < k + 1 ∧ χ.LFunction z = 0) → (∑ z ∈ U, (analyticOrderNatAt χ.LFunction z : ℝ)) ≤ 2 * (41 / 10 * Real.log (96 * q * (k + 4))) + Czeta",
+   "doc": "Window counts for primitive characters, uniformly in the modulus, with an explicit constant.",
+   "use": "Explicit zero count per unit window for primitive characters: 2(4.1 log(96 q (k+4))) + Czeta."
   },
   {
-   "name": "TwistedGRH.char_twist_bound",
-   "signature": "theorem char_twist_bound (hGRH : ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0) : ∃ C0 Cz : ℝ, 1 ≤ C0 ∧ 0 ≤ Cz ∧ ∀ (N H c θ : ℝ), 1 ≤ H → 2 + H ≤ N → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → ‖GoldbachR581.mangoldtSum χ (hth N H c θ) - (if q = 1 then GoldbachR581.laplaceTransform (hth N H c θ) 1 else 0)‖ ≤ 5 * Real.log N + (2 * (41 / 10 * Real.log (96 * q * ((114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2) + 4))) + Cz) * (2 * Real.sqrt N + 21 * Real.sqrt N * (1 + Real.log (114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2)) + 64 * Real.sqrt |c| * N) + 8 * (Real.log ((q : ℝ) * (114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2)) + 6)",
+   "name": "TwistedGRH.zeta_small_window_order_le",
+   "signature": "lemma zeta_small_window_order_le (t : ℝ) (ht : |t| ≤ 3 / 2) (Z : Finset ℂ) (hZ : ∀ z ∈ Z, z.re = 1 / 2 ∧ |z.im - t| ≤ 1 / 2) : ((∑ z ∈ Z, analyticOrderNatAt riemannZeta z) : ℝ) ≤ 23 / 5 * Real.log 1600",
+   "doc": "Explicit zero count for `ζ` in the two lowest unit windows (centres `|t| ≤ 3/2`).",
+   "use": "Explicit zeta zero count in windows centred at |t| <= 3/2: (23/5) log 1600."
+  },
+  {
+   "name": "TwistedGRH.char_twist_bound_of",
+   "signature": "theorem char_twist_bound_of (hGRH : ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ), 1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0) {C0 Cz : ℝ} (hC1 : 1 ≤ C0) (hC : ∀ k ≤ 3, ∀ x, |S k x| ≤ C0) (hCz0 : 0 ≤ Cz) (hcount : ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → ∀ (k : ℕ) (U : Finset ℂ), (∀ z ∈ U, z.re = 1 / 2 ∧ (k : ℝ) ≤ |z.im| ∧ |z.im| < k + 1 ∧ χ.LFunction z = 0) → (∑ z ∈ U, (analyticOrderNatAt χ.LFunction z : ℝ)) ≤ 2 * (41 / 10 * Real.log (96 * q * (k + 4))) + Cz) : ∀ (N H c θ : ℝ), 1 ≤ H → 2 + H ≤ N → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → ‖GoldbachR581.mangoldtSum χ (hth N H c θ) - (if q = 1 then GoldbachR581.laplaceTransform (hth N H c θ) 1 else 0)‖ ≤ 5 * Real.log N + (2 * (41 / 10 * Real.log (96 * q * ((114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2) + 4))) + Cz) * (2 * Real.sqrt N + 21 * Real.sqrt N * (1 + Real.log (114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2)) + 64 * Real.sqrt |c| * N) + 8 * (Real.log ((q : ℝ) * (114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2)) + 6)",
    "doc": "The bound for one primitive character and one phase `θ`.",
-   "use": "Explicit-formula bound for primitive chi (before simplification)."
+   "use": "Per-character bound from explicit weight and window-count constants C0, Cz."
+  },
+  {
+   "name": "TwistedGRH.twisted_prim_of",
+   "signature": "theorem twisted_prim_of {C0 Cz : ℝ} (hC1 : 1 ≤ C0) (hCz : 0 ≤ Cz) (hB : ∀ (N H c θ : ℝ), 1 ≤ H → 2 + H ≤ N → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → ‖GoldbachR581.mangoldtSum χ (hth N H c θ) - (if q = 1 then GoldbachR581.laplaceTransform (hth N H c θ) 1 else 0)‖ ≤ 5 * Real.log N + (2 * (41 / 10 * Real.log (96 * q * ((114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2) + 4))) + Cz) * (2 * Real.sqrt N + 21 * Real.sqrt N * (1 + Real.log (114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2)) + 64 * Real.sqrt |c| * N) + 8 * (Real.log ((q : ℝ) * (114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2)) + 6)) : ∀ (N H η : ℝ), 1 ≤ H → 2 + H ≤ N → 16 ≤ N → |η| ≤ 1 → ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → (q : ℝ) ≤ N → ∀ M : ℕ, N ≤ M → ‖(∑ n ∈ Finset.range M, (χ (n : ZMod q) * (ArithmeticFunction.vonMangoldt n : ℂ)) * ((wt N H n : ℝ) : ℂ) * exo (n * η)) - (if q = 1 then Wm N H η else 0)‖ ≤ (2 * Kc C0 Cz) * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)",
+   "doc": "The per-character bound in a usable shape.",
+   "use": "TP (2 * Kc C0 Cz) from explicit weight and window-count constants."
   }
  ]
 }

@@ -2,29 +2,36 @@ import Mathlib
 import Conjectures.Goldbach.GmSmoothedExplicitFormula
 
 /-!
-# Twisted prime sums under GRH
+# Twisted prime sums under GRH, with explicit constants
 
 All results take GRH as the hypothesis `TwistedGRH.GRHH`, which has exactly the shape of
 `DirichletLNonvanishingRightOfHalf`; with the pinned GRH package pass `LFunction_ne_zero_of_half_lt_re`.
 Notation: `exo t = exp (2 π i t)`, `Λ = ArithmeticFunction.vonMangoldt`,
-`wt N H t = S (2 t - 3) * S ((N - t) / H)` with `S = Real.smoothTransition` (zero for `t ≤ 3/2` and
-`t ≥ N`, one on `[2, N - H]`).
+`wt N H t = S 0 (2 t - 3) * S 0 ((N - t) / H)` where `S 0` is the explicit C⁴ step
+`S 0 x = (1/120) ∑_{j ≤ 5} (-1)^j (5 choose j) (5x - j)₊⁵` (integrated cardinal B-spline): zero for
+`t ≤ 3/2` and `t ≥ N`, one on `[2, N - H]`, with `|S k| ≤ 50000` for `k ≤ 3` (`S_bound`).
 
-Main results.
-* `TwistedGRH.twisted_prim` : primitive `χ` mod `q ≤ N`, smooth weight, with main term `Wm` for `q = 1`:
-  `‖∑ χ(n) Λ(n) wt(n) e(nη) - [q = 1] Wm‖ ≤ K log² N (√N + √|η| N)`.
-* `TwistedGRH.char_bound_all` : any `χ ≠ 1` mod `q ≤ N`, smooth weight, extra `(log q / log 2) log N`.
-* `TwistedGRH.sharp_twisted_bound` : any `χ ≠ 1` mod `q ≤ N`, sharp cutoff `n < N`.
-* `TwistedGRH.residue_twisted_bound` : residue class `n ≡ a (mod q)`, sharp cutoff, minus `1/φ(q)` times
-  the coprime sum.
-* `TwistedGRH.main_bound` : near `a/q` with `q² ≤ N`, `|β - a/q| ≤ 1/(q√N)`:
-  `‖∑_{n<N} Λ(n) e(nβ)‖ ≤ (4K + 10) log² N · N / √(max q (q N |β - a/q|))`.
-* `TwistedGRH.eps_bound` : the `N^ε` form of `main_bound`, and the prime-only form with factor `2`.
-* `TwistedGRH.norm_Wm_le`, `TwistedGRH.norm_Wm_le_inv` : `‖Wm‖ ≤ 2N` and `‖Wm‖ ≤ 1/|η|`.
+Explicit constant: `twisted_prim_explicit : TP 825000`, i.e. `K = 825000` below.
+* `TwistedGRH.twisted_prim_explicit` : primitive `χ` mod `q ≤ N`, smooth weight, main term `Wm` for
+  `q = 1`: `‖∑ χ(n) Λ(n) wt(n) e(nη) - [q = 1] Wm‖ ≤ 825000 log² N (√N + √|η| N)`.
+* `TwistedGRH.sharp_twisted_bound_explicit` : any `χ ≠ 1` mod `q ≤ N`, sharp cutoff `n < N`,
+  constant `825000 + 4`.
+* `TwistedGRH.residue_twisted_bound_explicit` : residue class `n ≡ a (mod q)` minus `1/φ(q)` times the
+  coprime sum, constant `825000 + 4`.
+* `TwistedGRH.major_arc_explicit` : at `a/q + η`, minus `μ(q)/φ(q) · Wm N √N η`, error
+  `(825000 + 4)(√q + 2) log² N (√N + √|η| N)`.
+* `TwistedGRH.main_bound_explicit` : near `a/q` with `q² ≤ N`, `|β - a/q| ≤ 1/(q√N)`:
+  `‖∑_{n<N} Λ(n) e(nβ)‖ ≤ (4 · 825000 + 10) log² N · N / √(max q (q N |β - a/q|))`.
+* `TwistedGRH.all_beta_bound_explicit` : every real `β` (Dirichlet approximation), same constant.
+* `TwistedGRH.exp_twisted_bound_explicit` : weight `e^{-n/X}`, any `χ ≠ 1`, any truncation:
+  constant `2 · 1921 · (8 (825000 + 4) + 34)` times `log² X (√X + √|η| X) + q log X`.
+* `TwistedGRH.eps_bound` : the `N^ε` form of the rational-shift bound, and the prime-only form.
+* The `_of` versions take any constant `K` with `TP K`; `Kexp = 2 · Kc 50000 Czeta ≤ 825000`.
 
-Route: explicit formula `GoldbachR581.mangoldtSum_eq_full_zero_sums` applied to
-`w(e^s) cos(2π η e^s - θ)`, van der Corput first and second derivative tests per zero, three
-integrations by parts for the tail, window zero counts from `GoldbachZeroCount`; residue
+Route: explicit formula `GoldbachR581.mangoldtSum_eq_full_zero_sums_of_cubic` applied to
+`w(e^s) cos(2π η e^s - θ)` (cubic Laplace decay from three integrations by parts), van der Corput
+first and second derivative tests per zero, window zero counts from `GoldbachZeroCount` with the two
+lowest windows of `ζ` counted explicitly by Jensen (`zeta_small_window_order_le`); residue
 decomposition by Parseval over characters for the rational shift.
 -/
 
@@ -2163,43 +2170,122 @@ theorem vdc_second {A φ g A' g' : ℝ → ℝ} {a b mu MA VA : ℝ} (hab : a �
 
 
 
-/-- `S k = σ^{(k)}` for the smooth transition `σ`. -/
-noncomputable def S (k : ℕ) : ℝ → ℝ := iteratedDeriv k Real.smoothTransition
+/-- Truncated power `max u 0 ^ n`. -/
+noncomputable def tpow (n : ℕ) (u : ℝ) : ℝ := (max u 0) ^ n
 
-lemma S_zero : S 0 = Real.smoothTransition := by simp [S]
+lemma continuous_tpow (n : ℕ) : Continuous (tpow n) :=
+  (continuous_id.max continuous_const).pow n
 
-lemma hasDerivAt_S (k : ℕ) (x : ℝ) : HasDerivAt (S k) (S (k + 1) x) x := by
-  have hd : Differentiable ℝ (iteratedDeriv k Real.smoothTransition) :=
-    (Real.smoothTransition.contDiff (n := ⊤)).differentiable_iteratedDeriv k
-      (WithTop.coe_lt_coe.2 (ENat.natCast_lt_top k))
-  have := (hd x).hasDerivAt
-  rw [← iteratedDeriv_succ] at this
-  exact this
+lemma tpow_nonneg (n : ℕ) (u : ℝ) : 0 ≤ tpow n u := pow_nonneg (le_max_right _ _) n
 
-lemma continuous_S (k : ℕ) : Continuous (S k) :=
-  (Real.smoothTransition.contDiff (n := ⊤)).continuous_iteratedDeriv k
-    (by simp)
+lemma tpow_of_nonpos {n : ℕ} (hn : 1 ≤ n) {u : ℝ} (hu : u ≤ 0) : tpow n u = 0 := by
+  unfold tpow; rw [max_eq_right hu]; exact zero_pow (by omega)
 
-lemma S_eq_zero_of_neg (k : ℕ) : ∀ x < 0, S k x = 0 := by
-  induction k with
-  | zero => intro x hx; rw [S_zero]; exact Real.smoothTransition.zero_of_nonpos hx.le
-  | succ k ih =>
-    intro x hx
-    have hev : S k =ᶠ[𝓝 x] fun _ => (0 : ℝ) := by
-      filter_upwards [Iio_mem_nhds hx] with y hy using ih y hy
-    rw [← (hasDerivAt_S k x).deriv, hev.deriv_eq]
-    simp
+lemma tpow_of_nonneg (n : ℕ) {u : ℝ} (hu : 0 ≤ u) : tpow n u = u ^ n := by
+  unfold tpow; rw [max_eq_left hu]
 
-lemma S_eq_of_gt_one (k : ℕ) : ∀ x > 1, S k x = if k = 0 then 1 else 0 := by
-  induction k with
-  | zero =>
-    intro x hx; rw [S_zero]; simp [Real.smoothTransition.one_of_one_le hx.le]
-  | succ k ih =>
-    intro x hx
-    have hev : S k =ᶠ[𝓝 x] fun _ => (if k = 0 then (1 : ℝ) else 0) := by
-      filter_upwards [Ioi_mem_nhds hx] with y hy using ih y hy
-    rw [← (hasDerivAt_S k x).deriv, hev.deriv_eq]
-    simp
+lemma hasDerivAt_tpow {n : ℕ} (hn : 2 ≤ n) (u : ℝ) :
+    HasDerivAt (tpow n) ((n : ℝ) * tpow (n - 1) u) u := by
+  have hR : HasDerivWithinAt (tpow n) ((n : ℝ) * tpow (n - 1) u) (Ici 0) u := by
+    by_cases hu : 0 ≤ u
+    · have h := (hasDerivAt_pow n u).hasDerivWithinAt (s := Ici (0 : ℝ))
+      rw [tpow_of_nonneg _ hu]
+      exact h.congr (fun y hy => tpow_of_nonneg n hy) (tpow_of_nonneg n hu)
+    · have hc : u ∉ closure (Ici (0 : ℝ)) := by
+        rw [closure_Ici]; simpa using lt_of_not_ge hu
+      exact HasFDerivWithinAt.of_notMem_closure hc
+  have hL : HasDerivWithinAt (tpow n) ((n : ℝ) * tpow (n - 1) u) (Iic 0) u := by
+    by_cases hu : u ≤ 0
+    · rw [tpow_of_nonpos (by omega) hu, mul_zero]
+      exact (hasDerivWithinAt_const u (Iic (0 : ℝ)) (0 : ℝ)).congr
+        (fun y hy => tpow_of_nonpos (by omega) hy) (tpow_of_nonpos (by omega) hu)
+    · have hc : u ∉ closure (Iic (0 : ℝ)) := by
+        rw [closure_Iic]; simpa using lt_of_not_ge hu
+      exact HasFDerivWithinAt.of_notMem_closure hc
+  have h := hL.union hR
+  rw [Iic_union_Ici] at h
+  exact hasDerivWithinAt_univ.mp h
+
+/-- `S k` is the `k`-th derivative of the explicit C⁴ step
+`S 0 x = (1/120) ∑_{j ≤ 5} (-1)^j (5 choose j) (5x - j)₊⁵` (integrated cardinal B-spline):
+`0` for `x ≤ 0`, `1` for `x ≥ 1`. Only `k ≤ 4` is used; higher `k` are set to `0`. -/
+noncomputable def S (k : ℕ) (x : ℝ) : ℝ :=
+  if k ≤ 4 then (5 : ℝ) ^ k * ((Nat.descFactorial 5 k : ℝ) / 120) *
+    ∑ j ∈ Finset.range 6, (-1 : ℝ) ^ j * (Nat.choose 5 j : ℝ) * tpow (5 - k) (5 * x - j) else 0
+
+lemma S_formula {k : ℕ} (hk : k ≤ 4) : S k = fun x => (5 : ℝ) ^ k *
+    ((Nat.descFactorial 5 k : ℝ) / 120) *
+    ∑ j ∈ Finset.range 6, (-1 : ℝ) ^ j * (Nat.choose 5 j : ℝ) * tpow (5 - k) (5 * x - j) := by
+  funext x; simp only [S, if_pos hk]
+
+lemma hasDerivAt_S (k : ℕ) (x : ℝ) (hk : k ≤ 3 := by omega) :
+    HasDerivAt (S k) (S (k + 1) x) x := by
+  have hn : 2 ≤ 5 - k := by omega
+  have hlin : ∀ j : ℕ, HasDerivAt (fun x : ℝ => 5 * x - (j : ℝ)) 5 x := fun j => by
+    simpa using ((hasDerivAt_id x).const_mul (5 : ℝ)).sub_const (j : ℝ)
+  have hterm : ∀ j ∈ Finset.range 6, HasDerivAt
+      (fun x : ℝ => (-1 : ℝ) ^ j * (Nat.choose 5 j : ℝ) * tpow (5 - k) (5 * x - j))
+      ((-1 : ℝ) ^ j * (Nat.choose 5 j : ℝ) *
+        (((5 - k : ℕ) : ℝ) * tpow (5 - k - 1) (5 * x - j) * 5)) x := by
+    intro j _
+    have hc := HasDerivAt.comp (h₂ := tpow (5 - k)) (h := fun x : ℝ => 5 * x - (j : ℝ)) x
+      (hasDerivAt_tpow hn (5 * x - j)) (hlin j)
+    exact hc.const_mul _
+  have hsum : HasDerivAt (fun x : ℝ => ∑ j ∈ Finset.range 6,
+        (-1 : ℝ) ^ j * (Nat.choose 5 j : ℝ) * tpow (5 - k) (5 * x - j))
+      (∑ j ∈ Finset.range 6, (-1 : ℝ) ^ j * (Nat.choose 5 j : ℝ) *
+        (((5 - k : ℕ) : ℝ) * tpow (5 - k - 1) (5 * x - j) * 5)) x :=
+    HasDerivAt.sum hterm
+  have hfull := hsum.const_mul ((5 : ℝ) ^ k * ((Nat.descFactorial 5 k : ℝ) / 120))
+  have hval : (5 : ℝ) ^ k * ((Nat.descFactorial 5 k : ℝ) / 120) *
+      (∑ j ∈ Finset.range 6, (-1 : ℝ) ^ j * (Nat.choose 5 j : ℝ) *
+        (((5 - k : ℕ) : ℝ) * tpow (5 - k - 1) (5 * x - j) * 5)) = S (k + 1) x := by
+    simp only [S, if_pos (show k + 1 ≤ 4 by omega)]
+    rw [Nat.descFactorial_succ, show 5 - (k + 1) = 5 - k - 1 by omega, Nat.cast_mul,
+      Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    ring
+  rw [S_formula (show k ≤ 4 by omega)]
+  exact hfull.congr_deriv hval
+
+lemma continuous_S (k : ℕ) : Continuous (S k) := by
+  by_cases hk : k ≤ 4
+  · rw [S_formula hk]
+    have h : ∀ j ∈ Finset.range 6, Continuous
+        (fun x : ℝ => (-1 : ℝ) ^ j * (Nat.choose 5 j : ℝ) * tpow (5 - k) (5 * x - j)) :=
+      fun j _ => continuous_const.mul
+        ((continuous_tpow _).comp ((continuous_const.mul continuous_id).sub continuous_const))
+    exact continuous_const.mul (continuous_finsetSum (Finset.range 6) h)
+  · have : S k = fun _ => 0 := by funext x; simp only [S, if_neg hk]
+    rw [this]; exact continuous_const
+
+lemma S_eq_zero_of_nonpos (k : ℕ) {x : ℝ} (hx : x ≤ 0) : S k x = 0 := by
+  by_cases hk : k ≤ 4
+  · rw [S_formula hk]
+    simp only
+    rw [Finset.sum_eq_zero, mul_zero]
+    intro j _
+    rw [tpow_of_nonpos (by omega) (by have : (0 : ℝ) ≤ j := Nat.cast_nonneg j; linarith), mul_zero]
+  · simp only [S, if_neg hk]
+
+lemma S_eq_zero_of_neg (k : ℕ) : ∀ x < 0, S k x = 0 := fun x hx => S_eq_zero_of_nonpos k hx.le
+
+lemma S_eq_of_ge_one (k : ℕ) {x : ℝ} (hx : 1 ≤ x) : S k x = if k = 0 then 1 else 0 := by
+  by_cases hk : k ≤ 4
+  · rw [S_formula hk]
+    simp only
+    have hnn : ∀ j ∈ Finset.range 6, tpow (5 - k) (5 * x - j) = (5 * x - j) ^ (5 - k) := by
+      intro j hj
+      have : (j : ℝ) ≤ 5 := by exact_mod_cast (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))
+      exact tpow_of_nonneg _ (by linarith)
+    rw [Finset.sum_congr rfl (fun j hj => by rw [hnn j hj])]
+    interval_cases k <;>
+      simp [Finset.sum_range_succ, Nat.descFactorial, Nat.choose] <;> ring
+  · simp only [S, if_neg hk]
+    rw [if_neg (by omega)]
+
+lemma S_eq_of_gt_one (k : ℕ) : ∀ x > 1, S k x = if k = 0 then 1 else 0 :=
+  fun x hx => S_eq_of_ge_one k hx.le
 
 lemma S_eq_zero_outside {k : ℕ} (hk : 1 ≤ k) {x : ℝ} (hx : x ∉ Icc (0 : ℝ) 1) : S k x = 0 := by
   rw [mem_Icc, not_and_or, not_le, not_le] at hx
@@ -2207,34 +2293,125 @@ lemma S_eq_zero_outside {k : ℕ} (hk : 1 ≤ k) {x : ℝ} (hx : x ∉ Icc (0 : 
   · exact S_eq_zero_of_neg k x h
   · rw [S_eq_of_gt_one k x h, if_neg (by omega)]
 
-lemma exists_S_bound : ∃ C : ℝ, 1 ≤ C ∧ ∀ k ≤ 3, ∀ x, |S k x| ≤ C := by
-  have hb : ∀ k : ℕ, ∃ C : ℝ, ∀ x ∈ Icc (0 : ℝ) 1, |S k x| ≤ C := by
-    intro k
-    obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (continuous_S k).continuousOn
-    exact ⟨C, fun x hx => by simpa [Real.norm_eq_abs] using hC x hx⟩
-  obtain ⟨C0, h0⟩ := hb 0
-  obtain ⟨C1, h1⟩ := hb 1
-  obtain ⟨C2, h2⟩ := hb 2
-  obtain ⟨C3, h3⟩ := hb 3
-  refine ⟨max 1 (max (max C0 C1) (max C2 C3)), le_max_left _ _, ?_⟩
-  intro k hk x
-  have hM : ∀ D, D ≤ max (max C0 C1) (max C2 C3) → D ≤ max 1 (max (max C0 C1) (max C2 C3)) :=
-    fun D hD => hD.trans (le_max_right _ _)
-  by_cases hx : x ∈ Icc (0 : ℝ) 1
-  · interval_cases k
-    · exact (h0 x hx).trans (hM _ ((le_max_left _ _).trans (le_max_left _ _)))
-    · exact (h1 x hx).trans (hM _ ((le_max_right _ _).trans (le_max_left _ _)))
-    · exact (h2 x hx).trans (hM _ ((le_max_left _ _).trans (le_max_right _ _)))
-    · exact (h3 x hx).trans (hM _ ((le_max_right _ _).trans (le_max_right _ _)))
-  · rcases Nat.eq_zero_or_pos k with rfl | hk1
-    · rw [S_zero, abs_of_nonneg (Real.smoothTransition.nonneg x)]
-      exact (Real.smoothTransition.le_one x).trans (le_max_left _ _)
-    · rw [S_eq_zero_outside hk1 hx, abs_zero]
-      exact zero_le_one.trans (le_max_left _ _)
+/-- The cardinal B-spline of degree four (times 24) is nonnegative. -/
+lemma M5_nonneg (y : ℝ) : 0 ≤ tpow 4 y - 5 * tpow 4 (y - 1) + 10 * tpow 4 (y - 2) -
+    10 * tpow 4 (y - 3) + 5 * tpow 4 (y - 4) - tpow 4 (y - 5) := by
+  have h4 : (1 : ℕ) ≤ 4 := by norm_num
+  rcases le_or_gt y 0 with h0 | h0
+  · rw [tpow_of_nonpos h4 h0, tpow_of_nonpos h4 (by linarith), tpow_of_nonpos h4 (by linarith),
+      tpow_of_nonpos h4 (by linarith), tpow_of_nonpos h4 (by linarith),
+      tpow_of_nonpos h4 (by linarith)]
+    norm_num
+  rcases le_or_gt y 1 with h1 | h1
+  · rw [tpow_of_nonneg 4 h0.le, tpow_of_nonpos h4 (by linarith), tpow_of_nonpos h4 (by linarith),
+      tpow_of_nonpos h4 (by linarith), tpow_of_nonpos h4 (by linarith),
+      tpow_of_nonpos h4 (by linarith)]
+    have : 0 ≤ y ^ 4 := by positivity
+    linarith
+  rcases le_or_gt y 2 with h2 | h2
+  · rw [tpow_of_nonneg 4 h0.le, tpow_of_nonneg 4 (show 0 ≤ y - 1 by linarith),
+      tpow_of_nonpos h4 (by linarith), tpow_of_nonpos h4 (by linarith),
+      tpow_of_nonpos h4 (by linarith), tpow_of_nonpos h4 (by linarith)]
+    set u := y - 1 with hu
+    have hu0 : 0 ≤ u := by linarith
+    have hu1 : u ≤ 1 := by linarith
+    have hy' : y = 1 + u := by linarith
+    have e : y ^ 4 - 5 * u ^ 4 = 1 + 4 * u + 6 * u ^ 2 + 4 * u ^ 3 - 4 * u ^ 4 := by
+      rw [hy']; ring
+    have h43 : u ^ 4 ≤ u ^ 3 := pow_le_pow_of_le_one hu0 hu1 (by norm_num)
+    have : 0 ≤ u ^ 2 := by positivity
+    have : 0 ≤ u ^ 3 := by positivity
+    nlinarith
+  rcases le_or_gt y 3 with h3 | h3
+  · rw [tpow_of_nonneg 4 h0.le, tpow_of_nonneg 4 (show 0 ≤ y - 1 by linarith),
+      tpow_of_nonneg 4 (show 0 ≤ y - 2 by linarith), tpow_of_nonpos h4 (by linarith),
+      tpow_of_nonpos h4 (by linarith), tpow_of_nonpos h4 (by linarith)]
+    set u := y - 2 with hu
+    have hu0 : 0 ≤ u := by linarith
+    have hu1 : u ≤ 1 := by linarith
+    have hy' : y = 2 + u := by linarith
+    have e : y ^ 4 - 5 * (y - 1) ^ 4 + 10 * u ^ 4 =
+        11 + 12 * u - 6 * u ^ 2 - 12 * u ^ 3 + 6 * u ^ 4 := by rw [hy']; ring
+    have h2' : u ^ 2 ≤ u := by nlinarith
+    have h3' : u ^ 3 ≤ u := by nlinarith [pow_le_pow_of_le_one hu0 hu1 (show 1 ≤ 3 by norm_num)]
+    have : 0 ≤ u ^ 4 := by positivity
+    nlinarith
+  rcases le_or_gt y 4 with h4' | h4'
+  · rw [tpow_of_nonneg 4 h0.le, tpow_of_nonneg 4 (show 0 ≤ y - 1 by linarith),
+      tpow_of_nonneg 4 (show 0 ≤ y - 2 by linarith), tpow_of_nonneg 4 (show 0 ≤ y - 3 by linarith),
+      tpow_of_nonpos h4 (by linarith), tpow_of_nonpos h4 (by linarith)]
+    set v := 4 - y with hv
+    have hv0 : 0 ≤ v := by linarith
+    have hv1 : v ≤ 1 := by linarith
+    have hy' : y = 4 - v := by linarith
+    have e : y ^ 4 - 5 * (y - 1) ^ 4 + 10 * (y - 2) ^ 4 - 10 * (y - 3) ^ 4 =
+        1 + 4 * v + 6 * v ^ 2 + 4 * v ^ 3 - 4 * v ^ 4 := by rw [hy']; ring
+    have h43 : v ^ 4 ≤ v ^ 3 := pow_le_pow_of_le_one hv0 hv1 (by norm_num)
+    have : 0 ≤ v ^ 2 := by positivity
+    have : 0 ≤ v ^ 3 := by positivity
+    nlinarith
+  rcases le_or_gt y 5 with h5 | h5
+  · rw [tpow_of_nonneg 4 h0.le, tpow_of_nonneg 4 (show 0 ≤ y - 1 by linarith),
+      tpow_of_nonneg 4 (show 0 ≤ y - 2 by linarith), tpow_of_nonneg 4 (show 0 ≤ y - 3 by linarith),
+      tpow_of_nonneg 4 (show 0 ≤ y - 4 by linarith), tpow_of_nonpos h4 (by linarith)]
+    have e : y ^ 4 - 5 * (y - 1) ^ 4 + 10 * (y - 2) ^ 4 - 10 * (y - 3) ^ 4 + 5 * (y - 4) ^ 4 - 0 =
+        (5 - y) ^ 4 := by ring
+    rw [e]; positivity
+  · rw [tpow_of_nonneg 4 h0.le, tpow_of_nonneg 4 (show 0 ≤ y - 1 by linarith),
+      tpow_of_nonneg 4 (show 0 ≤ y - 2 by linarith), tpow_of_nonneg 4 (show 0 ≤ y - 3 by linarith),
+      tpow_of_nonneg 4 (show 0 ≤ y - 4 by linarith), tpow_of_nonneg 4 (show 0 ≤ y - 5 by linarith)]
+    have e : y ^ 4 - 5 * (y - 1) ^ 4 + 10 * (y - 2) ^ 4 - 10 * (y - 3) ^ 4 + 5 * (y - 4) ^ 4 -
+        (y - 5) ^ 4 = 0 := by ring
+    rw [e]
 
+/-- The cardinal B-spline is nonnegative: `S 1 ≥ 0`. -/
 lemma S1_nonneg (x : ℝ) : 0 ≤ S 1 x := by
-  have h := Real.smoothTransition.monotone.deriv_nonneg (x := x)
-  rwa [← (hasDerivAt_S 0 x).deriv, S_zero] at *
+  have e : S 1 x = 25 / 120 * (tpow 4 (5 * x) - 5 * tpow 4 (5 * x - 1) +
+      10 * tpow 4 (5 * x - 2) - 10 * tpow 4 (5 * x - 3) + 5 * tpow 4 (5 * x - 4) -
+      tpow 4 (5 * x - 5)) := by
+    simp only [S, if_pos (show 1 ≤ 4 by norm_num), Finset.sum_range_succ, Finset.sum_range_zero]
+    norm_num [Nat.descFactorial, Nat.choose]
+    ring
+  rw [e]
+  exact mul_nonneg (by norm_num) (M5_nonneg (5 * x))
+
+lemma S0_monotone : Monotone (S 0) := by
+  apply monotone_of_deriv_nonneg (fun x => (hasDerivAt_S 0 x).differentiableAt)
+  intro x
+  rw [(hasDerivAt_S 0 x).deriv]
+  exact S1_nonneg x
+
+/-- Explicit bound on the first three derivatives of the step. -/
+lemma S_bound : ∀ k ≤ 3, ∀ x, |S k x| ≤ 50000 := by
+  intro k hk x
+  rcases le_or_gt x 0 with h0 | h0
+  · rw [S_eq_zero_of_nonpos k h0, abs_zero]; norm_num
+  rcases le_or_gt 1 x with h1 | h1
+  · rw [S_eq_of_ge_one k h1]; split_ifs <;> norm_num
+  have hb : ∀ j : ℕ, tpow (5 - k) (5 * x - j) ≤ 5 ^ (5 - k) := by
+    intro j
+    unfold tpow
+    apply pow_le_pow_left₀ (le_max_right _ _)
+    apply max_le _ (by norm_num)
+    have : (0 : ℝ) ≤ j := Nat.cast_nonneg j
+    linarith
+  rw [S_formula (by omega)]
+  simp only
+  rw [abs_mul]
+  have hsum : |∑ j ∈ Finset.range 6, (-1 : ℝ) ^ j * (Nat.choose 5 j : ℝ) * tpow (5 - k) (5 * x - j)| ≤
+      ∑ j ∈ Finset.range 6, (Nat.choose 5 j : ℝ) * 5 ^ (5 - k) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+    rw [abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, Nat.abs_cast,
+      abs_of_nonneg (tpow_nonneg _ _)]
+    exact mul_le_mul_of_nonneg_left (hb j) (Nat.cast_nonneg _)
+  have hc0 : 0 ≤ |(5 : ℝ) ^ k * ((Nat.descFactorial 5 k : ℝ) / 120)| := abs_nonneg _
+  calc _ ≤ |(5 : ℝ) ^ k * ((Nat.descFactorial 5 k : ℝ) / 120)| *
+        ∑ j ∈ Finset.range 6, (Nat.choose 5 j : ℝ) * 5 ^ (5 - k) := mul_le_mul_of_nonneg_left hsum hc0
+    _ ≤ 50000 := by
+      interval_cases k <;> simp [Finset.sum_range_succ, Nat.descFactorial, Nat.choose] <;> norm_num
+
+lemma exists_S_bound : ∃ C : ℝ, 1 ≤ C ∧ ∀ k ≤ 3, ∀ x, |S k x| ≤ C :=
+  ⟨50000, by norm_num, S_bound⟩
 
 /-- The smooth cutoff weight: `0` below `3/2`, `1` on `[2, N - H]`, `0` above `N`. -/
 noncomputable def wt (N H t : ℝ) : ℝ := S 0 (2 * t - 3) * S 0 ((N - t) / H)
@@ -2250,20 +2427,20 @@ noncomputable def W3 (N H t : ℝ) : ℝ :=
     (6 / H ^ 2) * (S 1 (2 * t - 3) * S 2 ((N - t) / H)) -
     (1 / H ^ 3) * (S 0 (2 * t - 3) * S 3 ((N - t) / H))
 
-lemma hasDerivAt_Su (k : ℕ) (t : ℝ) :
+lemma hasDerivAt_Su (k : ℕ) (t : ℝ) (hk : k ≤ 3 := by omega) :
     HasDerivAt (fun t => S k (2 * t - 3)) (S (k + 1) (2 * t - 3) * 2) t := by
   have hu : HasDerivAt (fun t : ℝ => 2 * t - 3) 2 t :=
     (((hasDerivAt_id' t).const_mul (2 : ℝ)).sub_const 3).congr_deriv (mul_one 2)
   have h := HasDerivAt.comp (h₂ := S k) (h := fun t : ℝ => 2 * t - 3) t
-    (hasDerivAt_S k (2 * t - 3)) hu
+    (hasDerivAt_S k (2 * t - 3) hk) hu
   exact h
 
-lemma hasDerivAt_Sv (k : ℕ) (N H t : ℝ) :
+lemma hasDerivAt_Sv (k : ℕ) (N H t : ℝ) (hk : k ≤ 3 := by omega) :
     HasDerivAt (fun t => S k ((N - t) / H)) (S (k + 1) ((N - t) / H) * (-(1 / H))) t := by
   have hv : HasDerivAt (fun t : ℝ => (N - t) / H) (-(1 / H)) t :=
     (((hasDerivAt_id' t).const_sub N).div_const H).congr_deriv (by ring)
   have h := HasDerivAt.comp (h₂ := S k) (h := fun t : ℝ => (N - t) / H) t
-    (hasDerivAt_S k ((N - t) / H)) hv
+    (hasDerivAt_S k ((N - t) / H) hk) hv
   exact h
 
 lemma hasDerivAt_wt (N H t : ℝ) : HasDerivAt (wt N H) (W1 N H t) t := by
@@ -2290,8 +2467,12 @@ lemma hasDerivAt_W2 (N H t : ℝ) : HasDerivAt (W2 N H) (W3 N H t) t := by
   · simp only [W3, Nat.reduceAdd]; ring
 
 
-lemma S0_nonneg (x : ℝ) : 0 ≤ S 0 x := by rw [S_zero]; exact Real.smoothTransition.nonneg x
-lemma S0_le_one (x : ℝ) : S 0 x ≤ 1 := by rw [S_zero]; exact Real.smoothTransition.le_one x
+lemma S0_nonneg (x : ℝ) : 0 ≤ S 0 x := by
+  have h := S0_monotone (min_le_left x 0)
+  rwa [S_eq_zero_of_nonpos 0 (min_le_right x 0)] at h
+lemma S0_le_one (x : ℝ) : S 0 x ≤ 1 := by
+  have h := S0_monotone (le_max_left x 1)
+  rwa [S_eq_of_ge_one 0 (le_max_right x 1), if_pos rfl] at h
 
 lemma S_eq_zero_of_nonpos' (k : ℕ) {x : ℝ} (hx : x < 0) : S k x = 0 := S_eq_zero_of_neg k x hx
 
@@ -2300,18 +2481,17 @@ lemma wt_le_one (N H t : ℝ) : wt N H t ≤ 1 :=
   mul_le_one₀ (S0_le_one _) (S0_nonneg _) (S0_le_one _)
 
 lemma wt_eq_zero_of_le {N H t : ℝ} (ht : t ≤ 3 / 2) : wt N H t = 0 := by
-  simp only [wt, S_zero]
-  rw [Real.smoothTransition.zero_of_nonpos (by linarith), zero_mul]
+  simp only [wt]
+  rw [S_eq_zero_of_nonpos 0 (by linarith), zero_mul]
 
 lemma wt_eq_zero_of_ge {N H t : ℝ} (hH : 0 < H) (ht : N ≤ t) : wt N H t = 0 := by
-  simp only [wt, S_zero]
-  rw [Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith) hH.le),
-    mul_zero]
+  simp only [wt]
+  rw [S_eq_zero_of_nonpos 0 (div_nonpos_of_nonpos_of_nonneg (by linarith) hH.le), mul_zero]
 
 lemma wt_eq_one {N H t : ℝ} (hH : 0 < H) (h2 : 2 ≤ t) (hNH : t ≤ N - H) : wt N H t = 1 := by
-  simp only [wt, S_zero]
-  rw [Real.smoothTransition.one_of_one_le (by linarith),
-    Real.smoothTransition.one_of_one_le (by rw [le_div_iff₀ hH]; linarith), mul_one]
+  simp only [wt]
+  rw [S_eq_of_ge_one 0 (by linarith), S_eq_of_ge_one 0 (by rw [le_div_iff₀ hH]; linarith),
+    if_pos rfl, mul_one]
 
 /-- All the derivatives vanish outside `[3/2, N]`. -/
 lemma W_eq_zero_outside {N H t : ℝ} (hH : 0 < H) (ht : t < 3 / 2 ∨ N < t) :
@@ -2774,22 +2954,6 @@ theorem Iosc_bound {N H γ c : ℝ} (hH : 1 ≤ H) (hN : 2 + H ≤ N) (hγ : γ 
 noncomputable def hth (N H c θ : ℝ) (s : ℝ) : ℝ :=
   wt N H (Real.exp s) * Real.cos (c * Real.exp s - θ)
 
-lemma contDiff_S0 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (S 0) := by
-  rw [S_zero]; exact Real.smoothTransition.contDiff (n := ⊤)
-
-lemma contDiff_wt (N H : ℝ) : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (wt N H) := by
-  unfold wt
-  have h1 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun t : ℝ => 2 * t - 3) := (contDiff_const.mul contDiff_id).sub contDiff_const
-  have h2 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun t : ℝ => (N - t) / H) := (contDiff_const.sub contDiff_id).div_const H
-  exact (contDiff_S0.comp h1).mul (contDiff_S0.comp h2)
-
-lemma contDiff_hth (N H c θ : ℝ) : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (hth N H c θ) := by
-  unfold hth
-  have h1 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun s => wt N H (Real.exp s)) := (contDiff_wt N H).comp Real.contDiff_exp
-  have h2 : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun s => Real.cos (c * Real.exp s - θ)) :=
-    Real.contDiff_cos.comp ((contDiff_const.mul Real.contDiff_exp).sub contDiff_const)
-  exact h1.mul h2
-
 lemma hth_eq_zero {N H c θ s : ℝ} (hH : 0 < H) (hN : 0 < N)
     (hs : s ∉ Ioc (Real.log (3 / 2)) (Real.log N)) : hth N H c θ s = 0 := by
   unfold hth
@@ -3162,6 +3326,116 @@ lemma hd3_eq_zero {N H c θ s : ℝ} (hH : 0 < H) (hN : 0 < N)
   simp only [hd3, P1, P2, P3, z0, z1, z2, z3]
   ring
 
+
+/-- Integration by parts for the Laplace transform, for a `C¹` function with compact support. -/
+lemma laplace_deriv_of_hasDerivAt {f f' : ℝ → ℝ} (hf : ∀ x, HasDerivAt f (f' x) x)
+    (hfc : Continuous f) (hf'c : Continuous f') (hcf : HasCompactSupport f)
+    (hcf' : HasCompactSupport f') (z : ℂ) :
+    GoldbachR581.laplaceTransform f' z = -z * GoldbachR581.laplaceTransform f z := by
+  let u (x : ℝ) : ℂ := Complex.exp (z * (x : ℂ))
+  let u' (x : ℝ) : ℂ := z * u x
+  have hu (x : ℝ) : HasDerivAt u (u' x) x := by
+    have hd : HasDerivAt (fun t : ℂ => z * t) z (x : ℂ) := by
+      simpa only [id_eq, mul_one] using (hasDerivAt_id (x : ℂ)).const_mul z
+    simpa only [u, u', mul_comm] using hd.cexp.comp_ofReal
+  have hv (x : ℝ) : HasDerivAt (fun x => ((f x : ℝ) : ℂ)) ((f' x : ℝ) : ℂ) x := (hf x).ofReal_comp
+  have huc : Continuous u := by unfold u; fun_prop
+  have huc' : Continuous u' := continuous_const.mul huc
+  have hint {v : ℝ → ℝ} (hv : Continuous v) (hcv : HasCompactSupport v) {w : ℝ → ℂ}
+      (hw : Continuous w) : MeasureTheory.Integrable (fun x => w x * ((v x : ℝ) : ℂ)) := by
+    apply Continuous.integrable_of_hasCompactSupport (hw.mul (Complex.continuous_ofReal.comp hv))
+    exact (hcv.comp_left Complex.ofReal_zero).mul_left
+  calc GoldbachR581.laplaceTransform f' z = ∫ x : ℝ, u x * ((f' x : ℝ) : ℂ) := by
+        simp only [GoldbachR581.laplaceTransform, u, mul_comm]
+    _ = -(∫ x : ℝ, u' x * ((f x : ℝ) : ℂ)) :=
+        MeasureTheory.integral_mul_deriv_eq_deriv_mul_of_integrable (fun x _ => hu x)
+          (fun x _ => hv x) (hint hf'c hcf' huc) (hint hfc hcf huc') (hint hfc hcf huc)
+    _ = _ := by
+        rw [neg_mul, GoldbachR581.laplaceTransform, ← MeasureTheory.integral_const_mul]
+        simp only [u', u, mul_left_comm, mul_comm]
+
+lemma continuous_hth_d (N H c θ : ℝ) : Continuous (hth N H c θ) :=
+  continuous_iff_continuousAt.2 fun s => (hasDerivAt_hth N H c θ s).continuousAt
+
+/-- Three integrations by parts: the transform of the third derivative is `(-z)³ L(h)`. -/
+lemma laplace_hd3_eq {N H c θ : ℝ} (hH : 0 < H) (hN : 0 < N) (z : ℂ) :
+    GoldbachR581.laplaceTransform (hd3 N H c θ) z =
+      (-z) ^ 3 * GoldbachR581.laplaceTransform (hth N H c θ) z := by
+  have hc0 : HasCompactSupport (hth N H c θ) :=
+    IsCompact.of_isClosed_subset isCompact_Icc (isClosed_tsupport _) (tsupport_hth hH hN)
+  have d1 : deriv (hth N H c θ) = hd1 N H c θ := funext fun s => (hasDerivAt_hth N H c θ s).deriv
+  have d2 : deriv (hd1 N H c θ) = hd2 N H c θ := funext fun s => (hasDerivAt_hd1 N H c θ s).deriv
+  have d3 : deriv (hd2 N H c θ) = hd3 N H c θ := funext fun s => (hasDerivAt_hd2 N H c θ s).deriv
+  have hc1 : HasCompactSupport (hd1 N H c θ) := by rw [← d1]; exact hc0.deriv
+  have hc2 : HasCompactSupport (hd2 N H c θ) := by rw [← d2]; exact hc1.deriv
+  have hc3 : HasCompactSupport (hd3 N H c θ) := by rw [← d3]; exact hc2.deriv
+  have ct1 : Continuous (hd1 N H c θ) :=
+    continuous_iff_continuousAt.2 fun s => (hasDerivAt_hd1 N H c θ s).continuousAt
+  have ct2 : Continuous (hd2 N H c θ) :=
+    continuous_iff_continuousAt.2 fun s => (hasDerivAt_hd2 N H c θ s).continuousAt
+  rw [laplace_deriv_of_hasDerivAt (hasDerivAt_hd2 N H c θ) ct2 (continuous_hd3 N H c θ) hc2 hc3,
+    laplace_deriv_of_hasDerivAt (hasDerivAt_hd1 N H c θ) ct1 ct2 hc1 hc2,
+    laplace_deriv_of_hasDerivAt (hasDerivAt_hth N H c θ) (continuous_hth_d N H c θ) ct1 hc0 hc1]
+  ring
+
+lemma norm_laplace_le_interval {h : ℝ → ℝ} (hh : MeasureTheory.Integrable h)
+    {a b : ℝ} (hab : Function.support h ⊆ Icc a b) (z : ℂ) :
+    ‖GoldbachR581.laplaceTransform h z‖ ≤
+      (∫ x : ℝ, ‖h x‖) * Real.exp (max (z.re * a) (z.re * b)) := by
+  unfold GoldbachR581.laplaceTransform
+  apply (MeasureTheory.norm_integral_le_integral_norm _).trans
+  rw [← MeasureTheory.integral_mul_const]
+  apply MeasureTheory.integral_mono_of_nonneg
+    (Filter.Eventually.of_forall fun _ => norm_nonneg _) (hh.norm.mul_const _)
+  filter_upwards with x
+  by_cases hx : h x = 0
+  · simp [hx]
+  obtain ⟨hla, hhb⟩ := hab (Function.mem_support.mpr hx)
+  have hprod : z.re * x ≤ max (z.re * a) (z.re * b) := by
+    by_cases hz : 0 ≤ z.re
+    · exact (mul_le_mul_of_nonneg_left hhb hz).trans (le_max_right _ _)
+    · exact (mul_le_mul_of_nonpos_left hla (le_of_not_ge hz)).trans (le_max_left _ _)
+  simp only [norm_mul, Complex.norm_real, Complex.norm_exp, Complex.mul_re, Complex.ofReal_re,
+    Complex.ofReal_im, mul_zero, sub_zero]
+  exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hprod) (norm_nonneg _)
+
+/-- The cubic decay hypothesis of the explicit formula, for the test functions `hth`. -/
+lemma hth_cubic_decay {N H c θ : ℝ} (hH : 0 < H) (hN : 0 < N) :
+    GoldbachR581.HasLaplaceCubicDecay (hth N H c θ) (Real.log (3 / 2)) (Real.log N) := by
+  have hc0 : HasCompactSupport (hth N H c θ) :=
+    IsCompact.of_isClosed_subset isCompact_Icc (isClosed_tsupport _) (tsupport_hth hH hN)
+  have hsupp0 : Function.support (hth N H c θ) ⊆ Icc (Real.log (3 / 2)) (Real.log N) :=
+    (subset_tsupport _).trans (tsupport_hth hH hN)
+  have hsupp3 : Function.support (hd3 N H c θ) ⊆ Icc (Real.log (3 / 2)) (Real.log N) := by
+    intro s hs
+    by_contra h
+    exact hs (hd3_eq_zero hH hN h)
+  have hc3 : HasCompactSupport (hd3 N H c θ) :=
+    IsCompact.of_isClosed_subset isCompact_Icc (isClosed_tsupport _)
+      (closure_minimal hsupp3 isClosed_Icc)
+  have hi0 : MeasureTheory.Integrable (hth N H c θ) :=
+    (continuous_hth_d N H c θ).integrable_of_hasCompactSupport (μ := MeasureTheory.volume) hc0
+  have hi3 : MeasureTheory.Integrable (hd3 N H c θ) :=
+    (continuous_hd3 N H c θ).integrable_of_hasCompactSupport (μ := MeasureTheory.volume) hc3
+  have hI0 : 0 ≤ ∫ x : ℝ, ‖hth N H c θ x‖ :=
+    MeasureTheory.integral_nonneg fun _ => norm_nonneg _
+  have hI3 : 0 ≤ ∫ x : ℝ, ‖hd3 N H c θ x‖ :=
+    MeasureTheory.integral_nonneg fun _ => norm_nonneg _
+  refine ⟨(∫ x : ℝ, ‖hth N H c θ x‖) + ∫ x : ℝ, ‖hd3 N H c θ x‖, by positivity, fun z => ?_⟩
+  set E := Real.exp (max (z.re * Real.log (3 / 2)) (z.re * Real.log N)) with hE
+  have h0 := norm_laplace_le_interval hi0 hsupp0 z
+  have h3 := norm_laplace_le_interval hi3 hsupp3 z
+  rw [laplace_hd3_eq hH hN z, norm_mul, norm_pow, norm_neg] at h3
+  rw [le_div_iff₀ (by positivity)]
+  have him : |z.im| ^ 3 ≤ ‖z‖ ^ 3 :=
+    pow_le_pow_left₀ (abs_nonneg _) (Complex.abs_im_le_norm z) 3
+  have hL0 : 0 ≤ ‖GoldbachR581.laplaceTransform (hth N H c θ) z‖ := norm_nonneg _
+  have hm : ‖GoldbachR581.laplaceTransform (hth N H c θ) z‖ * |z.im| ^ 3 ≤
+      ‖z‖ ^ 3 * ‖GoldbachR581.laplaceTransform (hth N H c θ) z‖ := by
+    rw [mul_comm]; exact mul_le_mul_of_nonneg_right him hL0
+  have hE0 : 0 ≤ E := (Real.exp_pos _).le
+  nlinarith
+
 /-- Cubic decay of the Laplace transform on the critical line. -/
 theorem norm_laplace_hth_cubic {C : ℝ} (hC1 : 1 ≤ C) (hC : ∀ k ≤ 3, ∀ x, |S k x| ≤ C)
     {N H c θ : ℝ} (hH : 1 ≤ H) (hN : 2 + H ≤ N) (z : ℂ) (hz : z.re = 1 / 2) :
@@ -3173,8 +3447,7 @@ theorem norm_laplace_hth_cubic {C : ℝ} (hC1 : 1 ≤ C) (hC : ∀ k ≤ 3, ∀ 
   have ha0 : 0 ≤ Real.log (3 / 2) := Real.log_nonneg (by norm_num)
   have hcs : HasCompactSupport (hth N H c θ) :=
     IsCompact.of_isClosed_subset isCompact_Icc (isClosed_tsupport _) (tsupport_hth hH0 hN0)
-  have key := GoldbachR581.laplaceTransform_iteratedDeriv (contDiff_hth N H c θ) hcs z 3
-  rw [iteratedDeriv_three_hth] at key
+  have key := laplace_hd3_eq (c := c) (θ := θ) hH0 hN0 z
   have hnorm : ‖GoldbachR581.laplaceTransform (hth N H c θ) z‖ * ‖z‖ ^ 3 =
       ‖GoldbachR581.laplaceTransform (hd3 N H c θ) z‖ := by
     rw [key, norm_mul, norm_pow, norm_neg]; ring
@@ -3404,26 +3677,165 @@ lemma window_part_le {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (hχ1 
   have hpos : 0 < 96 * (q : ℝ) * (|t| + 3) := by positivity
   exact mul_le_mul_of_nonneg_left (Real.log_le_log hpos hle) (by norm_num)
 
-/-- Window counts for primitive characters, uniformly in the modulus. -/
-theorem exists_window_count : ∃ Cz : ℝ, 0 ≤ Cz ∧ ∀ (q : ℕ) [NeZero q]
+/-- `‖ζ₁(z)‖ ≤ ‖z‖ + 16 ‖z - 1‖ ‖z‖` for `Re z ≥ 1/16`, where `ζ₁(z) = (z - 1) ζ(z)`. -/
+lemma zeta1_norm_bound (z : ℂ) (hz : 1 / 16 ≤ z.re) :
+    ‖riemannZeta₁ z‖ ≤ ‖z‖ + ‖z - 1‖ * ‖z‖ * 16 := by
+  have hz' : 0 < z.re := by linarith
+  have he : -(z.re + 1) < -1 := by linarith
+  have hI : ‖∫ t in Set.Ioi (1 : ℝ),
+      (((t - (⌊t⌋₊ : ℝ) : ℝ) : ℂ) * (t : ℂ) ^ (-(z + 1)))‖ ≤ 16 := by
+    calc _ ≤ ∫ t in Set.Ioi (1 : ℝ), t ^ (-(z.re + 1)) := by
+          apply MeasureTheory.norm_integral_le_of_norm_le
+            (integrableOn_Ioi_rpow_of_lt he zero_lt_one)
+          filter_upwards [MeasureTheory.ae_restrict_mem (μ := MeasureTheory.volume)
+            measurableSet_Ioi] with t ht
+          have ht' : (0 : ℝ) < t := zero_lt_one.trans ht
+          rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos ht', Complex.neg_re, Complex.add_re,
+            Complex.one_re, Complex.norm_real, Real.norm_eq_abs]
+          apply mul_le_of_le_one_left (Real.rpow_nonneg ht'.le _)
+          rw [abs_le]
+          constructor
+          · have := Nat.floor_le ht'.le; linarith
+          · have := Nat.lt_floor_add_one t; linarith
+      _ ≤ 16 := by
+          rw [integral_Ioi_rpow_of_lt he zero_lt_one, Real.one_rpow,
+            show -(z.re + 1) + 1 = -z.re by ring, neg_div_neg_eq, div_le_iff₀ hz']
+          linarith
+  rw [GoldbachZeroCount.zeta_pole_removed_eq_floor_integral z hz']
+  set I := ∫ t in Set.Ioi (1 : ℝ), (((t - (⌊t⌋₊ : ℝ) : ℝ) : ℂ) * (t : ℂ) ^ (-(z + 1)))
+  calc ‖z - (z - 1) * z * I‖ ≤ ‖z‖ + ‖(z - 1) * z * I‖ := norm_sub_le _ _
+    _ = ‖z‖ + ‖z - 1‖ * ‖z‖ * ‖I‖ := by rw [norm_mul, norm_mul]
+    _ ≤ ‖z‖ + ‖z - 1‖ * ‖z‖ * 16 := by
+        have h1 := mul_le_mul_of_nonneg_left hI (show 0 ≤ ‖z - 1‖ * ‖z‖ by positivity)
+        linarith
+
+lemma zeta1_order {z : ℂ} (hz : z ≠ 1) :
+    analyticOrderNatAt riemannZeta₁ z = analyticOrderNatAt riemannZeta z := by
+  have he : riemannZeta₁ =ᶠ[nhds z] fun w => (w - 1) * riemannZeta w := by
+    filter_upwards [compl_singleton_mem_nhds hz] with w hw
+    rw [riemannZeta_eq_inv_sub_mul hw, ← mul_assoc, mul_inv_cancel₀ (sub_ne_zero.mpr hw), one_mul]
+  have hfactor : AnalyticAt ℂ (fun w : ℂ => w - 1) z := by fun_prop
+  have hζ : AnalyticAt ℂ riemannZeta z :=
+    DifferentiableOn.analyticAt (s := {1}ᶜ)
+      (fun w hw => (differentiableAt_riemannZeta hw).differentiableWithinAt)
+      (isOpen_compl_singleton.mem_nhds hz)
+  rw [analyticOrderNatAt, analyticOrderAt_congr he, analyticOrderAt_fun_mul hfactor hζ,
+    hfactor.analyticOrderAt_eq_zero.mpr (sub_ne_zero.mpr hz), zero_add]
+  rfl
+
+/-- Explicit zero count for `ζ` in the two lowest unit windows (centres `|t| ≤ 3/2`). -/
+lemma zeta_small_window_order_le (t : ℝ) (ht : |t| ≤ 3 / 2) (Z : Finset ℂ)
+    (hZ : ∀ z ∈ Z, z.re = 1 / 2 ∧ |z.im - t| ≤ 1 / 2) :
+    ((∑ z ∈ Z, analyticOrderNatAt riemannZeta z) : ℝ) ≤ 23 / 5 * Real.log 1600 := by
+  set c : ℂ := ⟨3 / 2, t⟩ with hc
+  have hcre : c.re = 3 / 2 := rfl
+  have hcim : c.im = t := rfl
+  have hc1lo : (1 / 2 : ℝ) ≤ ‖c - 1‖ := by
+    have h := Complex.abs_re_le_norm (c - 1)
+    rw [Complex.sub_re, hcre, Complex.one_re] at h
+    norm_num at h
+    linarith
+  have hc1hi : ‖c - 1‖ ≤ 2 := by
+    have h := Complex.norm_le_abs_re_add_abs_im (c - 1)
+    rw [Complex.sub_re, hcre, Complex.one_re, Complex.sub_im, hcim, Complex.one_im] at h
+    norm_num at h
+    linarith
+  have hchi : ‖c‖ ≤ 3 := by
+    have h := Complex.norm_le_abs_re_add_abs_im c
+    rw [hcre, hcim] at h
+    norm_num at h
+    linarith
+  have hζ : (1 / 3 : ℝ) ≤ ‖riemannZeta c‖ := by
+    simpa only [DirichletCharacter.LFunction_modOne_eq] using
+      GoldbachZeroCount.third_le_norm_dirichletL_at_three_halves (1 : DirichletCharacter ℂ 1)
+        (s := c) hcre
+  have hcne : c ≠ 1 := by
+    intro h
+    have := congrArg Complex.re h
+    rw [hcre, Complex.one_re] at this
+    norm_num at this
+  have hcen : (1 / 6 : ℝ) ≤ ‖riemannZeta₁ c‖ := by
+    have e : riemannZeta₁ c = (c - 1) * riemannZeta c := by
+      rw [riemannZeta_eq_inv_sub_mul hcne, ← mul_assoc, mul_inv_cancel₀ (sub_ne_zero.mpr hcne),
+        one_mul]
+    rw [e, norm_mul]
+    nlinarith
+  have hcpos : 0 < ‖riemannZeta₁ c‖ := by linarith
+  have hbound : ∀ z ∈ Metric.sphere c (23 / 16), ‖riemannZeta₁ z‖ ≤ 257 := by
+    intro z hz
+    have hd : ‖z - c‖ = 23 / 16 := by simpa only [Metric.mem_sphere, dist_eq_norm] using hz
+    have hre : (1 / 16 : ℝ) ≤ z.re := by
+      have h := Complex.abs_re_le_norm (z - c)
+      rw [hd, Complex.sub_re, hcre] at h
+      have := (abs_le.mp h).1
+      linarith
+    have hz1 : ‖z‖ ≤ 9 / 2 := by
+      have := norm_le_norm_sub_add z c
+      linarith
+    have hz2 : ‖z - 1‖ ≤ 7 / 2 := by
+      have := norm_le_norm_sub_add (z - 1) (c - 1)
+      rw [show (z - 1) - (c - 1) = z - c by ring, hd] at this
+      linarith
+    have h := zeta1_norm_bound z hre
+    have hz0 : 0 ≤ ‖z‖ := norm_nonneg _
+    have hz20 : 0 ≤ ‖z - 1‖ := norm_nonneg _
+    have : ‖z - 1‖ * ‖z‖ ≤ 7 / 2 * (9 / 2) := mul_le_mul hz2 hz1 hz0 (by norm_num)
+    nlinarith
+  have hcount := GoldbachZeroCount.criticalLine_window_order_le
+    (fun z => differentiable_riemannZeta₁.analyticAt z) t 257 (by norm_num) Z hZ
+    (norm_pos_iff.mp hcpos) hbound
+  have heqN : ∑ z ∈ Z, analyticOrderNatAt riemannZeta₁ z =
+      ∑ z ∈ Z, analyticOrderNatAt riemannZeta z := by
+    apply Finset.sum_congr rfl
+    intro z hz
+    have hz' : z ≠ 1 := by
+      intro he
+      have := (hZ z hz).1
+      rw [he, Complex.one_re] at this
+      norm_num at this
+    exact zeta1_order hz'
+  have heq : ((∑ z ∈ Z, analyticOrderNatAt riemannZeta₁ z) : ℝ) =
+      ((∑ z ∈ Z, analyticOrderNatAt riemannZeta z) : ℝ) := by
+    exact_mod_cast congrArg (fun n : ℕ => (n : ℝ)) heqN
+  rw [← heq]
+  refine hcount.trans ?_
+  have hratio : (5 / 23 : ℝ) ≤ Real.log (23 / 18) := by
+    have h := Real.one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 23 / 18)
+    norm_num at h ⊢
+    linarith
+  have hrpos : 0 < Real.log (23 / 18) := by linarith
+  have hq : 257 / ‖riemannZeta₁ c‖ ≤ 1600 := by
+    rw [div_le_iff₀ hcpos]; linarith
+  have hlog : Real.log (257 / ‖riemannZeta₁ c‖) ≤ Real.log 1600 :=
+    Real.log_le_log (by positivity) hq
+  have hl1600 : 0 ≤ Real.log 1600 := Real.log_nonneg (by norm_num)
+  rw [div_le_iff₀ hrpos]
+  have hlog0 : 0 ≤ Real.log (257 / ‖riemannZeta₁ c‖) ∨ Real.log (257 / ‖riemannZeta₁ c‖) < 0 :=
+    le_or_gt 0 _
+  nlinarith
+
+/-- The explicit constant for the two lowest windows of `ζ`. -/
+noncomputable def Czeta : ℝ := 2 * (23 / 5 * Real.log 1600)
+
+lemma Czeta_nonneg : 0 ≤ Czeta := by
+  unfold Czeta
+  have : 0 ≤ Real.log 1600 := Real.log_nonneg (by norm_num)
+  positivity
+
+/-- Window counts for primitive characters, uniformly in the modulus, with an explicit constant. -/
+theorem window_count : ∀ (q : ℕ) [NeZero q]
     (χ : DirichletCharacter ℂ q), χ.IsPrimitive → ∀ (k : ℕ) (U : Finset ℂ),
     (∀ z ∈ U, z.re = 1 / 2 ∧ (k : ℝ) ≤ |z.im| ∧ |z.im| < k + 1 ∧ χ.LFunction z = 0) →
     (∑ z ∈ U, (analyticOrderNatAt χ.LFunction z : ℝ)) ≤
-      2 * (41 / 10 * Real.log (96 * q * (k + 4))) + Cz := by
+      2 * (41 / 10 * Real.log (96 * q * (k + 4))) + Czeta := by
   classical
-  obtain ⟨Zz, hZz⟩ := GoldbachZeroCount.exists_nontrivial_character_zero_finset
-    (1 : DirichletCharacter ℂ 1) 2
-  refine ⟨∑ z ∈ Zz, (analyticOrderNatAt (1 : DirichletCharacter ℂ 1).LFunction z : ℝ),
-    Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _, ?_⟩
   intro q _ χ hχ k U hU
   have hlog0 : 0 ≤ Real.log (96 * q * (k + 4)) := by
     apply Real.log_nonneg
     have hq : (1 : ℝ) ≤ q := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne q)
     have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
     nlinarith
-  have hCz0 : 0 ≤ ∑ z ∈ Zz, (analyticOrderNatAt (1 : DirichletCharacter ℂ 1).LFunction z : ℝ) :=
-    Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
-  -- split by the sign of the imaginary part
+  have hCz0 := Czeta_nonneg
   rw [← Finset.sum_filter_add_sum_filter_not U (fun z => 0 ≤ z.im)]
   have hpos : ∀ z ∈ U.filter (fun z => 0 ≤ z.im), z.re = 1 / 2 ∧ |z.im - (k + 1 / 2)| ≤ 1 / 2 := by
     intro z hz
@@ -3467,20 +3879,30 @@ theorem exists_window_count : ∃ Cz : ℝ, 0 ≤ Cz ∧ ∀ (q : ℕ) [NeZero q
       have b := hzeta _ (by rw [abs_neg, abs_of_pos (by positivity)]; linarith) ht2 _ hneg
       linarith
     · push_neg at hk
-      have hsub : ∀ V ⊆ U, (∑ z ∈ V, (analyticOrderNatAt (1 : DirichletCharacter ℂ 1).LFunction z : ℝ)) ≤
-          ∑ z ∈ Zz, (analyticOrderNatAt (1 : DirichletCharacter ℂ 1).LFunction z : ℝ) := by
-        intro V hV
-        refine Finset.sum_le_sum_of_subset_of_nonneg (fun z hz => ?_) (fun _ _ _ => Nat.cast_nonneg _)
-        obtain ⟨hre, _, hk2, hL⟩ := hU z (hV hz)
-        have hkR : (k : ℝ) + 1 ≤ 2 := by
-          have : k + 1 ≤ 2 := hk
-          exact_mod_cast this
-        exact (hZz z).mpr ⟨by rw [hre]; norm_num, by rw [hre]; norm_num, by linarith, hL⟩
-      have hsplit := Finset.sum_filter_add_sum_filter_not U (fun z => 0 ≤ z.im)
-        (fun z => (analyticOrderNatAt (1 : DirichletCharacter ℂ 1).LFunction z : ℝ))
-      rw [hsplit]
-      exact (hsub U le_rfl).trans (le_add_of_nonneg_left
-        (mul_nonneg (by norm_num) (mul_nonneg (by norm_num) hlog0)))
+      have hkR : (k : ℝ) ≤ 1 := by exact_mod_cast Nat.lt_succ_iff.mp hk
+      have hsmall : ∀ (t : ℝ), |t| ≤ 3 / 2 → ∀ V : Finset ℂ,
+          (∀ z ∈ V, z.re = 1 / 2 ∧ |z.im - t| ≤ 1 / 2) →
+          (∑ z ∈ V, (analyticOrderNatAt (1 : DirichletCharacter ℂ 1).LFunction z : ℝ)) ≤
+            23 / 5 * Real.log 1600 := by
+        intro t ht V hV
+        have h := zeta_small_window_order_le t ht V hV
+        rw [DirichletCharacter.LFunction_modOne_eq]
+        push_cast at h ⊢
+        exact h
+      have a := hsmall _ (by rw [abs_of_pos (by positivity)]; linarith) _ hpos
+      have b := hsmall _ (by rw [abs_neg, abs_of_pos (by positivity)]; linarith) _ hneg
+      have hmain : 0 ≤ 2 * (41 / 10 * Real.log (96 * ((1 : ℕ) : ℝ) * (k + 4))) := by
+        have : 0 ≤ Real.log (96 * ((1 : ℕ) : ℝ) * (k + 4)) := by simpa using hlog0
+        positivity
+      unfold Czeta
+      linarith
+
+theorem exists_window_count : ∃ Cz : ℝ, 0 ≤ Cz ∧ ∀ (q : ℕ) [NeZero q]
+    (χ : DirichletCharacter ℂ q), χ.IsPrimitive → ∀ (k : ℕ) (U : Finset ℂ),
+    (∀ z ∈ U, z.re = 1 / 2 ∧ (k : ℝ) ≤ |z.im| ∧ |z.im| < k + 1 ∧ χ.LFunction z = 0) →
+    (∑ z ∈ U, (analyticOrderNatAt χ.LFunction z : ℝ)) ≤
+      2 * (41 / 10 * Real.log (96 * q * (k + 4))) + Cz :=
+  ⟨Czeta, Czeta_nonneg, window_count⟩
 
 /-- The per-window weights. -/
 noncomputable def Gw (N c : ℝ) (k : ℕ) : ℝ :=
@@ -3552,8 +3974,7 @@ lemma abs_hth_le (N H c θ t : ℝ) : ‖hth N H c θ t‖ ≤ 1 := by
   rw [abs_mul, abs_of_nonneg (wt_nonneg _ _ _)]
   exact mul_le_one₀ (wt_le_one _ _ _) (abs_nonneg _) (Real.abs_cos_le_one _)
 
-lemma continuous_hth (N H c θ : ℝ) : Continuous (hth N H c θ) :=
-  (contDiff_hth N H c θ).continuous
+lemma continuous_hth (N H c θ : ℝ) : Continuous (hth N H c θ) := continuous_hth_d N H c θ
 
 /-- The trivial zeros contribute at most `5 log N`. -/
 lemma trivial_zero_sum_le {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) {N H c θ : ℝ}
@@ -3576,10 +3997,16 @@ lemma trivial_zero_sum_le {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) {
   linarith
 
 /-- The bound for one primitive character and one phase `θ`. -/
-theorem char_twist_bound
+theorem char_twist_bound_of
     (hGRH : ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ),
-      1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0) :
-    ∃ C0 Cz : ℝ, 1 ≤ C0 ∧ 0 ≤ Cz ∧ ∀ (N H c θ : ℝ), 1 ≤ H → 2 + H ≤ N →
+      1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0) {C0 Cz : ℝ} (hC1 : 1 ≤ C0)
+    (hC : ∀ k ≤ 3, ∀ x, |S k x| ≤ C0) (hCz0 : 0 ≤ Cz)
+    (hcount : ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive →
+      ∀ (k : ℕ) (U : Finset ℂ),
+      (∀ z ∈ U, z.re = 1 / 2 ∧ (k : ℝ) ≤ |z.im| ∧ |z.im| < k + 1 ∧ χ.LFunction z = 0) →
+      (∑ z ∈ U, (analyticOrderNatAt χ.LFunction z : ℝ)) ≤
+        2 * (41 / 10 * Real.log (96 * q * (k + 4))) + Cz) :
+    ∀ (N H c θ : ℝ), 1 ≤ H → 2 + H ≤ N →
       ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive →
       ‖GoldbachR581.mangoldtSum χ (hth N H c θ) -
           (if q = 1 then GoldbachR581.laplaceTransform (hth N H c θ) 1 else 0)‖ ≤
@@ -3589,9 +4016,6 @@ theorem char_twist_bound
           (2 * Real.sqrt N + 21 * Real.sqrt N * (1 + Real.log (114 * C0 ^ 2 * (1 + |c|) ^ 3 *
             N ^ 3 * Real.sqrt N + 2)) + 64 * Real.sqrt |c| * N) +
           8 * (Real.log ((q : ℝ) * (114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2)) + 6) := by
-  obtain ⟨C0, hC1, hC⟩ := exists_S_bound
-  obtain ⟨Cz, hCz0, hcount⟩ := exists_window_count
-  refine ⟨C0, Cz, hC1, hCz0, ?_⟩
   intro N H c θ hH hN q _ χ hχ
   have hH0 : 0 < H := by linarith
   have hN0 : 0 < N := by linarith
@@ -3601,10 +4025,11 @@ theorem char_twist_bound
   have hA0 : 0 ≤ A := by positivity
   have hT2 : 2 ≤ T := by linarith
   have hab0 : 0 < Real.log (3 / 2) := Real.log_pos (by norm_num)
-  have hexp := GoldbachR581.mangoldtSum_eq_full_zero_sums hχ (contDiff_hth N H c θ)
-    (tsupport_hth hH0 hN0) hab0
-  have hsum := GoldbachR581.summable_norm_laplace_dirichletCriticalZero χ (contDiff_hth N H c θ)
-    (tsupport_hth hH0 hN0)
+  have hab0' : Real.log (3 / 2) ≤ Real.log N := Real.log_le_log (by norm_num) hN32
+  have hexp := GoldbachR581.mangoldtSum_eq_full_zero_sums_of_cubic hχ (continuous_hth N H c θ)
+    (tsupport_hth hH0 hN0) hab0' (hth_cubic_decay hH0 hN0) hab0
+  have hsum := GoldbachR581.summable_norm_laplace_dirichletCriticalZero_of_cubic χ
+    (hth_cubic_decay (c := c) (θ := θ) hH0 hN0)
   -- the critical zeros
   have hcrit := crit_sum_le hGRH hχ hsum hT2 hA0
     (fun z hz => norm_laplace_hth_cubic hC1 hC hH hN z hz)
@@ -3678,6 +4103,24 @@ theorem char_twist_bound
   rw [heq, norm_neg]
   refine (norm_add_le _ _).trans ?_
   linarith
+
+
+/-- The bound for one primitive character and one phase `θ`, with explicit constants. -/
+theorem char_twist_bound
+    (hGRH : ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ),
+      1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0) :
+    ∃ C0 Cz : ℝ, 1 ≤ C0 ∧ 0 ≤ Cz ∧ ∀ (N H c θ : ℝ), 1 ≤ H → 2 + H ≤ N →
+      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive →
+      ‖GoldbachR581.mangoldtSum χ (hth N H c θ) -
+          (if q = 1 then GoldbachR581.laplaceTransform (hth N H c θ) 1 else 0)‖ ≤
+        5 * Real.log N +
+          (2 * (41 / 10 * Real.log (96 * q * ((114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 *
+            Real.sqrt N + 2) + 4))) + Cz) *
+          (2 * Real.sqrt N + 21 * Real.sqrt N * (1 + Real.log (114 * C0 ^ 2 * (1 + |c|) ^ 3 *
+            N ^ 3 * Real.sqrt N + 2)) + 64 * Real.sqrt |c| * N) +
+          8 * (Real.log ((q : ℝ) * (114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2)) + 6) :=
+  ⟨50000, Czeta, by norm_num, Czeta_nonneg,
+    char_twist_bound_of hGRH (by norm_num) S_bound Czeta_nonneg window_count⟩
 
 
 
@@ -4004,17 +4447,23 @@ lemma bound_simplify {C0 Cz N c η q : ℝ} (hC1 : 1 ≤ C0) (hCz : 0 ≤ Cz) (h
   linarith
 
 /-- The per-character bound in a usable shape. -/
-theorem twisted_prim
-    (hGRH : ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ),
-      1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (N H η : ℝ), 1 ≤ H → 2 + H ≤ N → 16 ≤ N → |η| ≤ 1 →
+theorem twisted_prim_of {C0 Cz : ℝ} (hC1 : 1 ≤ C0) (hCz : 0 ≤ Cz)
+    (hB : ∀ (N H c θ : ℝ), 1 ≤ H → 2 + H ≤ N →
+      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive →
+      ‖GoldbachR581.mangoldtSum χ (hth N H c θ) -
+          (if q = 1 then GoldbachR581.laplaceTransform (hth N H c θ) 1 else 0)‖ ≤
+        5 * Real.log N +
+          (2 * (41 / 10 * Real.log (96 * q * ((114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 *
+            Real.sqrt N + 2) + 4))) + Cz) *
+          (2 * Real.sqrt N + 21 * Real.sqrt N * (1 + Real.log (114 * C0 ^ 2 * (1 + |c|) ^ 3 *
+            N ^ 3 * Real.sqrt N + 2)) + 64 * Real.sqrt |c| * N) +
+          8 * (Real.log ((q : ℝ) * (114 * C0 ^ 2 * (1 + |c|) ^ 3 * N ^ 3 * Real.sqrt N + 2)) + 6)) :
+    ∀ (N H η : ℝ), 1 ≤ H → 2 + H ≤ N → 16 ≤ N → |η| ≤ 1 →
       ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → (q : ℝ) ≤ N →
       ∀ M : ℕ, N ≤ M →
       ‖(∑ n ∈ Finset.range M, (χ (n : ZMod q) * (ArithmeticFunction.vonMangoldt n : ℂ)) *
           ((wt N H n : ℝ) : ℂ) * exo (n * η)) - (if q = 1 then Wm N H η else 0)‖ ≤
-        K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) := by
-  obtain ⟨C0, Cz, hC1, hCz, hB⟩ := char_twist_bound hGRH
-  refine ⟨2 * Kc C0 Cz, by have := Kc_pos hC1 hCz; positivity, ?_⟩
+        (2 * Kc C0 Cz) * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) := by
   intro N H η hH hN hN16 hη q _ χ hχ hqN M hM
   have hH0 : 0 < H := by linarith
   have hc7 : |2 * Real.pi * η| ≤ 7 := by
@@ -4047,6 +4496,19 @@ theorem twisted_prim
   have a := hone 0
   have b := hone (Real.pi / 2)
   linarith
+
+
+theorem twisted_prim
+    (hGRH : ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ),
+      1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (N H η : ℝ), 1 ≤ H → 2 + H ≤ N → 16 ≤ N → |η| ≤ 1 →
+      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ.IsPrimitive → (q : ℝ) ≤ N →
+      ∀ M : ℕ, N ≤ M →
+      ‖(∑ n ∈ Finset.range M, (χ (n : ZMod q) * (ArithmeticFunction.vonMangoldt n : ℂ)) *
+          ((wt N H n : ℝ) : ℂ) * exo (n * η)) - (if q = 1 then Wm N H η else 0)‖ ≤
+        K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) := by
+  obtain ⟨C0, Cz, hC1, hCz, hB⟩ := char_twist_bound hGRH
+  exact ⟨2 * Kc C0 Cz, by have := Kc_pos hC1 hCz; positivity, twisted_prim_of hC1 hCz hB⟩
 
 
 
@@ -4676,13 +5138,12 @@ lemma norm_chi_exo_le {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (η :
 
 /-- Sharp cutoff, any nonprincipal character of modulus at most `N`:
 `‖∑_{n<N} χ(n) Λ(n) e(nη)‖ ≤ K log² N (√N + √|η| N)`. -/
-theorem sharp_twisted_bound (hGRH : GRHH) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+theorem sharp_twisted_bound_of {K : ℝ} (hK : 0 < K) (hb : TP K) :
+    ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
       ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N →
       ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
-          exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) := by
-  obtain ⟨K, hK, hb⟩ := twisted_prim hGRH
-  refine ⟨K + 4, by linarith, fun N η h16 hη q _ χ hχ hqN => ?_⟩
+          exo (n * η)‖ ≤ (K + 4) * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) := by
+  intro N η h16 hη q _ χ hχ hqN
   have hNR : (16 : ℝ) ≤ N := by exact_mod_cast h16
   have hN0 : (0 : ℝ) < N := by linarith
   have hsN : Real.sqrt N * Real.sqrt N = N := Real.mul_self_sqrt hN0.le
@@ -4741,19 +5202,29 @@ theorem sharp_twisted_bound (hGRH : GRHH) :
     _ ≤ (H + 1) * L + (K * L ^ 2 * E0 + Real.log q / Real.log 2 * L) := add_le_add h2 h1
     _ ≤ (K + 4) * L ^ 2 * E0 := by nlinarith
 
+theorem sharp_twisted_bound (hGRH : GRHH) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N →
+      ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+          exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) := by
+  obtain ⟨K, hK, hb⟩ := twisted_prim hGRH
+  exact ⟨K + 4, by linarith, sharp_twisted_bound_of hK hb⟩
+
 /-- Residue classes: for a unit `a` mod `q ≤ N`, the twisted sum over `n ≡ a (mod q)` differs from
 `1/φ(q)` times the twisted sum over `n` coprime to `q` by at most `K log² N (√N + √|η| N)`. -/
-theorem residue_twisted_bound (hGRH : GRHH) :
-    ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+theorem residue_twisted_bound_of {K : ℝ} (hK : 0 < K) (hb : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N →
+      ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+          exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)) :
+    ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
       ∀ (q : ℕ) [NeZero q] (a : ZMod q), IsUnit a → q ≤ N →
       ‖(∑ n ∈ (Finset.range N).filter (fun n : ℕ => ((n : ℕ) : ZMod q) = a),
           ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)) -
         (1 / (q.totient : ℂ)) * ∑ n ∈ (Finset.range N).filter (fun n : ℕ => IsUnit ((n : ℕ) : ZMod q)),
           ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤
-        K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) := by
+        (K) * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) := by
   classical
-  obtain ⟨K, hK, hb⟩ := sharp_twisted_bound hGRH
-  refine ⟨K, hK, fun N η h16 hη q _ a ha hqN => ?_⟩
+  intro N η h16 hη q _ a ha hqN
   have hφpos : (0 : ℝ) < q.totient := by
     exact_mod_cast Nat.totient_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne q))
   set B := K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) with hBdef
@@ -4830,6 +5301,947 @@ theorem residue_twisted_bound (hGRH : GRHH) :
         rw [TwistedGRHResidue.card_chars] at this
         exact_mod_cast this
     _ = B := by field_simp
+
+theorem residue_twisted_bound (hGRH : GRHH) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+      ∀ (q : ℕ) [NeZero q] (a : ZMod q), IsUnit a → q ≤ N →
+      ‖(∑ n ∈ (Finset.range N).filter (fun n : ℕ => ((n : ℕ) : ZMod q) = a),
+          ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)) -
+        (1 / (q.totient : ℂ)) * ∑ n ∈ (Finset.range N).filter (fun n : ℕ => IsUnit ((n : ℕ) : ZMod q)),
+          ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤
+        K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) := by
+  obtain ⟨K, hK, hb⟩ := sharp_twisted_bound hGRH
+  exact ⟨K, hK, residue_twisted_bound_of hK hb⟩
+
+
+
+
+/-- Deviation form of `mean_bound`: the twisted residue sum minus its mean term. -/
+lemma mean_dev_bound {q : ℕ} [NeZero q] (A e : ZMod q → ℂ)
+    (he1 : ∀ r, IsUnit r → ‖e r‖ = 1) (B : ℝ) (hB0 : 0 ≤ B)
+    (hB : ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 → ‖∑ r, A r * χ r‖ ≤ B) :
+    ‖(∑ r ∈ Finset.univ.filter IsUnit, A r * e r) -
+      (∑ r ∈ Finset.univ.filter IsUnit, A r) / (q.totient : ℂ) * ∑ r ∈ Finset.univ.filter IsUnit, e r‖ ≤
+      Real.sqrt q.totient * B := by
+  classical
+  set U : Finset (ZMod q) := Finset.univ.filter IsUnit with hU
+  have hUcard : U.card = q.totient := by rw [hU, TwistedGRHResidue.card_units_filter]
+  have hm0 : (0 : ℝ) < q.totient := by
+    exact_mod_cast Nat.totient_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne q))
+  have hm0' : (q.totient : ℂ) ≠ 0 := by exact_mod_cast hm0.ne'
+  set Abar : ℂ := (∑ r ∈ U, A r) / (q.totient : ℂ) with hAbar
+  set A' : ZMod q → ℂ := fun r => if IsUnit r then A r - Abar else 0 with hA'
+  have hS : ∑ r ∈ U, A r * e r = ∑ r ∈ U, A' r * e r + Abar * ∑ r ∈ U, e r := by
+    have h : ∑ r ∈ U, A' r * e r = ∑ r ∈ U, A r * e r - Abar * ∑ r ∈ U, e r := by
+      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun r hr => ?_
+      have hu : IsUnit r := (Finset.mem_filter.mp hr).2
+      simp only [hA', if_pos hu]; ring
+    rw [h]; ring
+  have hhat : ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 → ∑ r, A' r * χ r = ∑ r, A r * χ r := by
+    intro χ hχ
+    have h0 : ∑ r, χ r = 0 := MulChar.sum_eq_zero_of_ne_one hχ
+    have h : ∀ r, A' r * χ r = A r * χ r - Abar * χ r := by
+      intro r; by_cases hu : IsUnit r
+      · simp only [hA', if_pos hu]; ring
+      · simp only [hA', if_neg hu, MulChar.map_nonunit χ hu]; ring
+    simp_rw [h]; rw [Finset.sum_sub_distrib, ← Finset.mul_sum, h0, mul_zero, sub_zero]
+  have hhat1 : ∑ r, A' r * (1 : DirichletCharacter ℂ q) r = 0 := by
+    have h : ∀ r, A' r * (1 : DirichletCharacter ℂ q) r = if IsUnit r then A r - Abar else 0 := by
+      intro r; by_cases hu : IsUnit r
+      · simp only [hA', if_pos hu, MulChar.one_apply hu, mul_one]
+      · simp only [hA', if_neg hu, zero_mul]
+    simp_rw [h]
+    rw [← Finset.sum_filter, ← hU, Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, hUcard,
+      hAbar]
+    field_simp
+    ring
+  have hsum : ∑ χ : DirichletCharacter ℂ q, ‖∑ r, A' r * χ r‖ ^ 2 ≤ q.totient * B ^ 2 := by
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (1 : DirichletCharacter ℂ q)), hhat1,
+      norm_zero, sq, mul_zero, zero_add]
+    calc ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q), ‖∑ r, A' r * χ r‖ ^ 2
+        ≤ ∑ χ ∈ Finset.univ.erase (1 : DirichletCharacter ℂ q), B ^ 2 := by
+          refine Finset.sum_le_sum fun χ hχ => ?_
+          have hχ1 : χ ≠ 1 := Finset.ne_of_mem_erase hχ
+          rw [hhat χ hχ1]
+          exact pow_le_pow_left₀ (norm_nonneg _) (hB χ hχ1) 2
+      _ = ((Finset.univ.erase (1 : DirichletCharacter ℂ q)).card : ℝ) * B ^ 2 := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ q.totient * B ^ 2 := by
+          gcongr
+          have := Finset.card_erase_le (s := (Finset.univ : Finset (DirichletCharacter ℂ q))) (a := 1)
+          rw [TwistedGRHResidue.card_chars] at this
+          exact_mod_cast this
+  have hvar : ∑ r ∈ U, ‖A' r‖ ^ 2 ≤ B ^ 2 := by
+    have hP := TwistedGRHResidue.parseval A'
+    rw [hP] at hsum
+    exact le_of_mul_le_mul_left hsum hm0
+  have hnn : 0 ≤ ∑ r ∈ U, ‖A' r‖ := Finset.sum_nonneg fun _ _ => norm_nonneg _
+  have hdev : ‖∑ r ∈ U, A' r * e r‖ ≤ Real.sqrt q.totient * B := by
+    calc ‖∑ r ∈ U, A' r * e r‖ ≤ ∑ r ∈ U, ‖A' r‖ := by
+          refine (norm_sum_le _ _).trans (le_of_eq (Finset.sum_congr rfl fun r hr => ?_))
+          rw [norm_mul, he1 r (Finset.mem_filter.mp hr).2, mul_one]
+      _ ≤ Real.sqrt q.totient * B := by
+          have h1 : (∑ r ∈ U, ‖A' r‖) ^ 2 ≤ U.card * ∑ r ∈ U, ‖A' r‖ ^ 2 :=
+            sq_sum_le_card_mul_sum_sq
+          rw [hUcard] at h1
+          have h2 : (∑ r ∈ U, ‖A' r‖) ^ 2 ≤ (Real.sqrt q.totient * B) ^ 2 := by
+            rw [mul_pow, Real.sq_sqrt hm0.le]
+            calc _ ≤ _ := h1
+              _ ≤ (q.totient : ℝ) * B ^ 2 := by gcongr
+          exact (pow_le_pow_iff_left₀ hnn (by positivity) (by norm_num)).mp h2
+  rw [hS, add_sub_cancel_right]
+  exact hdev
+
+/-- Residue decomposition with the main term kept: the twisted sum at `a/q` minus
+`μ(q)/φ(q)` times the coprime sum. -/
+lemma decomp_main {q : ℕ} [NeZero q] (a : ℤ) (ha : a.natAbs.Coprime q) (M : ℕ) (g : ℕ → ℂ)
+    (hg : ∀ n, ‖g n‖ ≤ 1) (B : ℝ) (hB0 : 0 ≤ B)
+    (hchar : ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 →
+      ‖∑ n ∈ Finset.range M, (χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ)) * g n‖ ≤ B) :
+    ‖(∑ n ∈ Finset.range M, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n *
+        TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ)))) -
+      ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) *
+        ∑ n ∈ (Finset.range M).filter (fun n => n.Coprime q),
+          ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n‖ ≤
+      Real.sqrt q.totient * B + (Real.log q / Real.log 2) * Real.log M := by
+  classical
+  set α : ℝ := (a : ℝ) / (q : ℝ) with hα
+  have hq1 : 1 ≤ q := Nat.one_le_iff_ne_zero.mpr (NeZero.ne q)
+  have hunitn : ∀ n : ℕ, n.Coprime q → IsUnit ((n : ZMod q)) := fun n h =>
+    (ZMod.isUnit_iff_coprime n q).mpr h
+  have hnotunit : ∀ n : ℕ, ¬ n.Coprime q → ¬ IsUnit ((n : ZMod q)) := fun n h hu =>
+    h ((ZMod.isUnit_iff_coprime n q).mp hu)
+  rw [← Finset.sum_filter_add_sum_filter_not (Finset.range M) (fun n => n.Coprime q)
+    (fun n => ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n * TwistedGRHResidue.ex ((n : ℝ) * α))]
+  have hNC : ‖∑ n ∈ (Finset.range M).filter (fun n => ¬ n.Coprime q),
+      ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n * TwistedGRHResidue.ex ((n : ℝ) * α)‖ ≤
+        (Real.log q / Real.log 2) * Real.log M := by
+    refine (norm_sum_le _ _).trans ?_
+    refine le_trans (Finset.sum_le_sum fun n _ => ?_) (TwistedGRHResidue.nonunit_part_le hq1 M)
+    rw [norm_mul, norm_mul, TwistedGRHResidue.norm_ex, mul_one, norm_vM]
+    exact mul_le_of_le_one_right ArithmeticFunction.vonMangoldt_nonneg (hg n)
+  set A : ZMod q → ℂ := fun r => ∑ n ∈ ((Finset.range M).filter (fun n => n.Coprime q)).filter
+      (fun n : ℕ => ((n : ZMod q)) = r), ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n with hA
+  set e : ZMod q → ℂ := fun r => TwistedGRHResidue.ex (((r.val : ℕ) : ℝ) * α) with he
+  have hunit : ∑ n ∈ (Finset.range M).filter (fun n => n.Coprime q),
+      ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n * TwistedGRHResidue.ex ((n : ℝ) * α) =
+        ∑ r ∈ Finset.univ.filter IsUnit, A r * e r := by
+    rw [← Finset.sum_fiberwise_of_maps_to (s := (Finset.range M).filter (fun n => n.Coprime q))
+      (t := Finset.univ.filter IsUnit) (g := fun n : ℕ => ((n : ZMod q)))]
+    · refine Finset.sum_congr rfl fun r _ => ?_
+      rw [hA, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun n hn => ?_
+      have hnr : ((n : ZMod q)) = r := (Finset.mem_filter.mp hn).2
+      congr 1
+      rw [he]
+      have hval : r.val = n % q := by rw [← hnr, ZMod.val_natCast]
+      have hq0 : (q : ℝ) ≠ 0 := by exact_mod_cast (NeZero.ne q)
+      have hdecomp : (n : ℝ) * α = ((r.val : ℕ) : ℝ) * α + ((((n / q : ℕ) : ℤ) * a : ℤ) : ℝ) := by
+        rw [hval, hα]
+        have hn' : (n : ℝ) = ((n % q : ℕ) : ℝ) + (q : ℝ) * ((n / q : ℕ) : ℝ) := by
+          exact_mod_cast (Nat.mod_add_div n q).symm
+        rw [Int.cast_mul, Int.cast_natCast]
+        conv_lhs => rw [hn']
+        field_simp
+      rw [hdecomp, TwistedGRHResidue.ex_add_int]
+    · intro n hn
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      exact hunitn n (Finset.mem_filter.mp hn).2
+  have hchar' : ∀ χ : DirichletCharacter ℂ q, χ ≠ 1 → ‖∑ r, A r * χ r‖ ≤ B := by
+    intro χ hχ
+    have h1 : ∑ r, A r * χ r = ∑ n ∈ (Finset.range M).filter (fun n => n.Coprime q),
+        ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n * χ n := by
+      rw [← Finset.sum_fiberwise_of_maps_to (s := (Finset.range M).filter (fun n => n.Coprime q))
+        (t := Finset.univ) (g := fun n : ℕ => ((n : ZMod q))) (fun _ _ => Finset.mem_univ _)]
+      refine Finset.sum_congr rfl fun r _ => ?_
+      rw [hA, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun n hn => ?_
+      rw [(Finset.mem_filter.mp hn).2]
+    have h2 : ∑ n ∈ (Finset.range M).filter (fun n => n.Coprime q),
+        ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n * χ n =
+          ∑ n ∈ Finset.range M, (χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ)) * g n := by
+      rw [Finset.sum_filter]
+      refine Finset.sum_congr rfl fun n _ => ?_
+      by_cases hc : n.Coprime q
+      · rw [if_pos hc]; ring
+      · rw [if_neg hc, MulChar.map_nonunit χ (hnotunit n hc)]; ring
+    rw [h1, h2]
+    exact hchar χ hχ
+  have hdev := mean_dev_bound A e (fun r _ => TwistedGRHResidue.norm_ex _) B hB0 hchar'
+  have hram : ∑ r ∈ Finset.univ.filter IsUnit, e r = ((ArithmeticFunction.moebius q : ℤ) : ℂ) := by
+    rw [he]; exact TwistedGRHResidue.ramanujan_units_eq_moebius a ha
+  have hsumA : ∑ r ∈ Finset.univ.filter IsUnit, A r =
+      ∑ n ∈ (Finset.range M).filter (fun n => n.Coprime q),
+        ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n := by
+    rw [hA]
+    refine Finset.sum_fiberwise_of_maps_to (g := fun n : ℕ => ((n : ZMod q))) ?_ _
+    intro n hn
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact hunitn n (Finset.mem_filter.mp hn).2
+  rw [hram, hsumA] at hdev
+  rw [hunit]
+  set Sc := ∑ n ∈ (Finset.range M).filter (fun n => n.Coprime q),
+        ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n
+  set NC := ∑ n ∈ (Finset.range M).filter (fun n => ¬ n.Coprime q),
+      ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n * TwistedGRHResidue.ex ((n : ℝ) * α)
+  set U := ∑ r ∈ Finset.univ.filter IsUnit, A r * e r
+  have hre : U + NC - ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) * Sc =
+      (U - Sc / (q.totient : ℂ) * ((ArithmeticFunction.moebius q : ℤ) : ℂ)) + NC := by ring
+  rw [hre]
+  exact (norm_add_le _ _).trans (add_le_add hdev hNC)
+
+/-- The coprime sum against the main term `Wm`. -/
+lemma mean_part_diff {K : ℝ} (hb : TP K) {N : ℕ} {Hw η : ℝ} (hH : 1 ≤ Hw) (hN : 2 + Hw ≤ N)
+    (h16 : 16 ≤ N) (hη : |η| ≤ 1) {q : ℕ} (hq1 : 1 ≤ q) :
+    ‖(∑ n ∈ (Finset.range N).filter (fun n => n.Coprime q),
+      ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * (((wt N Hw n : ℝ) : ℂ) * exo (n * η))) -
+        Wm N Hw η‖ ≤
+      K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) +
+        (Real.log q / Real.log 2) * Real.log N := by
+  classical
+  have h16' : (16 : ℝ) ≤ (N : ℝ) := by exact_mod_cast h16
+  have h1 := hb N Hw η hH hN h16' hη 1 (1 : DirichletCharacter ℂ 1)
+    (DirichletCharacter.isPrimitive_one_level_one) (by exact_mod_cast (show 1 ≤ N by omega)) N le_rfl
+  rw [if_pos rfl] at h1
+  have e1 : ∑ n ∈ Finset.range N, ((1 : DirichletCharacter ℂ 1) (n : ZMod 1) *
+      (ArithmeticFunction.vonMangoldt n : ℂ)) * ((wt N Hw n : ℝ) : ℂ) * exo (n * η) =
+      ∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+        (((wt N Hw n : ℝ) : ℂ) * exo (n * η)) := by
+    refine Finset.sum_congr rfl fun n _ => ?_
+    rw [MulChar.one_apply (isUnit_of_subsingleton _), one_mul, mul_assoc]
+  rw [e1] at h1
+  set f : ℕ → ℂ := fun n => ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+        (((wt N Hw n : ℝ) : ℂ) * exo (n * η)) with hf
+  have hsplit := Finset.sum_filter_add_sum_filter_not (Finset.range N) (fun n => n.Coprime q) f
+  have hNC : ‖∑ n ∈ (Finset.range N).filter (fun n => ¬ n.Coprime q), f n‖ ≤
+      (Real.log q / Real.log 2) * Real.log N := by
+    refine (norm_sum_le _ _).trans ?_
+    refine le_trans (Finset.sum_le_sum fun n _ => ?_) (TwistedGRHResidue.nonunit_part_le hq1 N)
+    rw [hf]; dsimp only
+    rw [norm_mul, norm_vM]
+    exact mul_le_of_le_one_right ArithmeticFunction.vonMangoldt_nonneg (norm_wexo_le N Hw η n)
+  set Sc := ∑ n ∈ (Finset.range N).filter (fun n => n.Coprime q), f n
+  set Sn := ∑ n ∈ (Finset.range N).filter (fun n => ¬ n.Coprime q), f n
+  set Sa := ∑ n ∈ Finset.range N, f n
+  have hSc : Sc - Wm N Hw η = (Sa - Wm N Hw η) - Sn := by rw [← hsplit]; ring
+  rw [hSc]
+  exact (norm_sub_le _ _).trans (add_le_add h1 hNC)
+
+/-- GRH major-arc asymptotic with the smooth weight: at `β = a/q + η` the weighted sum equals
+`μ(q)/φ(q) · Wm` up to `(K + 2)(√q + 2) log² N (√N + √|η| N)`. -/
+theorem major_arc_smooth {K : ℝ} (hK : 0 < K) (hb : TP K) {N : ℕ} {Hw η : ℝ} (hH : 1 ≤ Hw)
+    (hN : 2 + Hw ≤ N) (h16 : 16 ≤ N) (hη : |η| ≤ 1) {q : ℕ} (hq : 0 < q) (hqN : q ≤ N) (a : ℤ)
+    (ha : a.natAbs.Coprime q) :
+    ‖(∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * ((wt N Hw n : ℝ) : ℂ) *
+        TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η))) -
+      ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) * Wm N Hw η‖ ≤
+      (K + 2) * (Real.sqrt q + 2) * (Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)) := by
+  haveI : NeZero q := ⟨hq.ne'⟩
+  have hNR : (16 : ℝ) ≤ N := by exact_mod_cast h16
+  have hN0 : (0 : ℝ) < N := by linarith
+  have hq1R : (1 : ℝ) ≤ q := by exact_mod_cast hq
+  set L := Real.log N with hL
+  have hL1 : 1 ≤ L := log_ge_one_of_16 hNR
+  set E0 := Real.sqrt N + Real.sqrt |η| * N with hE0
+  have hsN1 : 1 ≤ Real.sqrt N := by
+    rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by linarith)
+  have hE01 : 1 ≤ E0 := by
+    have : 0 ≤ Real.sqrt |η| * N := by positivity
+    rw [hE0]; linarith
+  set c := Real.log q / Real.log 2 with hc
+  have hlog2 : (1 / 2 : ℝ) < Real.log 2 := by linarith [Real.log_two_gt_d9]
+  have hlogq0 : 0 ≤ Real.log q := Real.log_nonneg hq1R
+  have hc0 : 0 ≤ c := div_nonneg hlogq0 (by linarith)
+  have hc2 : c ≤ 2 * L := by
+    have h1 : Real.log q ≤ L := Real.log_le_log (by linarith) (by exact_mod_cast hqN)
+    rw [hc, div_le_iff₀ (by linarith)]
+    calc Real.log q ≤ L := h1
+      _ = L * 1 := (mul_one L).symm
+      _ ≤ L * (2 * Real.log 2) := mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+      _ = 2 * L * Real.log 2 := by ring
+  set g : ℕ → ℂ := fun n => ((wt N Hw n : ℝ) : ℂ) * exo (n * η) with hg
+  have e0 : ∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+      ((wt N Hw n : ℝ) : ℂ) * TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η)) =
+      ∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n *
+        TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ))) := by
+    refine Finset.sum_congr rfl fun n _ => ?_
+    have : (n : ℝ) * ((a : ℝ) / (q : ℝ) + η) = (n : ℝ) * ((a : ℝ) / (q : ℝ)) + n * η := by ring
+    rw [this, TwistedGRHResidue.ex_add]
+    simp only [hg, exo_eq_ex]
+    ring
+  rw [e0]
+  have hB0 : 0 ≤ K * L ^ 2 * E0 + c * L := by positivity
+  have hdm := decomp_main a ha N g (fun n => norm_wexo_le N Hw η n) (K * L ^ 2 * E0 + c * L) hB0
+    (fun χ hχ => char_bound_all hb hH hN h16 hη χ hχ hqN)
+  have hmp := mean_part_diff hb hH hN h16 hη hq
+  set S := ∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n *
+        TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ)))
+  set Sc := ∑ n ∈ (Finset.range N).filter (fun n => n.Coprime q),
+          ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * g n
+  set μq : ℂ := ((ArithmeticFunction.moebius q : ℤ) : ℂ) with hμq
+  set φ : ℝ := (q.totient : ℝ) with hφ
+  have hφ1 : 1 ≤ φ := by rw [hφ]; exact_mod_cast Nat.totient_pos.mpr hq
+  have hφq : φ ≤ q := by rw [hφ]; exact_mod_cast Nat.totient_le q
+  have hμ : ‖μq / (q.totient : ℂ)‖ ≤ 1 / φ := by
+    rw [norm_div, Complex.norm_natCast, hμq, Complex.norm_intCast]
+    apply div_le_div_of_nonneg_right _ (by linarith)
+    exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+  have hsplit : S - μq / (q.totient : ℂ) * Wm N Hw η =
+      (S - μq / (q.totient : ℂ) * Sc) + μq / (q.totient : ℂ) * (Sc - Wm N Hw η) := by ring
+  have hT : K * L ^ 2 * E0 + c * L ≤ (K + 2) * (L ^ 2 * E0) := by
+    have : c * L ≤ 2 * (L ^ 2 * E0) := by
+      have h1 : c * L ≤ 2 * L * L := mul_le_mul_of_nonneg_right hc2 (by linarith)
+      have h2 : 2 * L * L ≤ 2 * (L ^ 2 * E0) := by nlinarith
+      linarith
+    nlinarith
+  have hrφ : Real.sqrt φ ≤ Real.sqrt q := Real.sqrt_le_sqrt hφq
+  have hY0 : 0 ≤ (K + 2) * (L ^ 2 * E0) := by positivity
+  calc ‖S - μq / (q.totient : ℂ) * Wm N Hw η‖
+      ≤ ‖S - μq / (q.totient : ℂ) * Sc‖ + ‖μq / (q.totient : ℂ)‖ * ‖Sc - Wm N Hw η‖ := by
+        rw [hsplit]; exact (norm_add_le _ _).trans (by rw [norm_mul])
+    _ ≤ (Real.sqrt φ * (K * L ^ 2 * E0 + c * L) + c * L) + 1 / φ * (K * L ^ 2 * E0 + c * L) := by
+        apply add_le_add hdm
+        exact mul_le_mul hμ hmp (norm_nonneg _) (by positivity)
+    _ ≤ (Real.sqrt q * ((K + 2) * (L ^ 2 * E0)) + (K + 2) * (L ^ 2 * E0)) +
+          1 * ((K + 2) * (L ^ 2 * E0)) := by
+        have h1 : Real.sqrt φ * (K * L ^ 2 * E0 + c * L) ≤ Real.sqrt q * ((K + 2) * (L ^ 2 * E0)) :=
+          mul_le_mul hrφ hT hB0 (Real.sqrt_nonneg _)
+        have h2 : c * L ≤ (K + 2) * (L ^ 2 * E0) := by
+          have : 0 ≤ K * L ^ 2 * E0 := by positivity
+          linarith
+        have h3 : 1 / φ * (K * L ^ 2 * E0 + c * L) ≤ 1 * ((K + 2) * (L ^ 2 * E0)) := by
+          apply mul_le_mul _ hT hB0 zero_le_one
+          rw [div_le_one (by linarith)]; exact hφ1
+        linarith
+    _ = (K + 2) * (Real.sqrt q + 2) * (L ^ 2 * E0) := by ring
+
+/-- GRH major-arc asymptotic, sharp cutoff: at `β = a/q + η` with `q ≤ N`,
+`∑_{n<N} Λ(n) e(nβ) = μ(q)/φ(q) · Wm N √N η + O((√q + 2) log² N (√N + √|η| N))`. -/
+theorem major_arc_of {K : ℝ} (hK : 0 < K) (hb : TP K) :
+    ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+      ∀ (q : ℕ), 0 < q → q ≤ N → ∀ (a : ℤ), a.natAbs.Coprime q →
+      ‖(∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+          TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η))) -
+        ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) * Wm N (Real.sqrt N) η‖ ≤
+        (K + 4) * (Real.sqrt q + 2) * (Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)) := by
+  intro N η h16 hη q hq hqN a ha
+  have hNR : (16 : ℝ) ≤ N := by exact_mod_cast h16
+  have hN0 : (0 : ℝ) < N := by linarith
+  have hsN : Real.sqrt N * Real.sqrt N = N := Real.mul_self_sqrt hN0.le
+  have hs4 : 4 ≤ Real.sqrt N := by
+    have h := Real.sqrt_le_sqrt hNR
+    rwa [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)] at h
+  set H := Real.sqrt (N : ℝ) with hHdef
+  have hH1 : 1 ≤ H := by linarith
+  have hHN : 2 + H ≤ (N : ℝ) := by nlinarith
+  have hsm := major_arc_smooth hK hb hH1 hHN h16 hη hq hqN a ha
+  have hss := sharp_smooth hH1 hHN (fun n => TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η)))
+    (fun n => le_of_eq (TwistedGRHResidue.norm_ex _))
+  set L := Real.log N with hL
+  have hL1 : 1 ≤ L := log_ge_one_of_16 hNR
+  set E0 := Real.sqrt N + Real.sqrt |η| * N with hE0
+  have hHE : H ≤ E0 := by
+    have : 0 ≤ Real.sqrt |η| * N := by positivity
+    rw [hE0, hHdef]; linarith
+  have hsq0 : 0 ≤ Real.sqrt (q : ℝ) := Real.sqrt_nonneg _
+  have hcost : (H + 1) * L ≤ 2 * (Real.sqrt q + 2) * (L ^ 2 * E0) := by
+    have h1 : (H + 1) * L ≤ 2 * H * L := by nlinarith
+    have h2 : 2 * H * L ≤ 2 * (L ^ 2 * E0) := by nlinarith
+    have h3 : 2 * (L ^ 2 * E0) ≤ 2 * (Real.sqrt q + 2) * (L ^ 2 * E0) := by
+      have : 0 ≤ L ^ 2 * E0 := by positivity
+      nlinarith
+    linarith
+  set Ss := ∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+      TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η))
+  set Sw := ∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+      ((wt N H n : ℝ) : ℂ) * TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η))
+  set Mt := ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) * Wm N H η
+  calc ‖Ss - Mt‖ = ‖(Ss - Sw) + (Sw - Mt)‖ := by congr 1; ring
+    _ ≤ ‖Ss - Sw‖ + ‖Sw - Mt‖ := norm_add_le _ _
+    _ ≤ (H + 1) * L + (K + 2) * (Real.sqrt q + 2) * (L ^ 2 * E0) := add_le_add hss hsm
+    _ ≤ (K + 4) * (Real.sqrt q + 2) * (L ^ 2 * E0) := by nlinarith
+
+theorem major_arc (hGRH : GRHH) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+      ∀ (q : ℕ), 0 < q → q ≤ N → ∀ (a : ℤ), a.natAbs.Coprime q →
+      ‖(∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+          TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η))) -
+        ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) * Wm N (Real.sqrt N) η‖ ≤
+        K * (Real.sqrt q + 2) * (Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)) := by
+  obtain ⟨K, hK, hb⟩ := exists_TP hGRH
+  exact ⟨K + 4, by linarith, major_arc_of hK hb⟩
+
+/-- Every real `β`: by Dirichlet approximation with denominators up to `√N`, there are
+`q ≤ √N` and `a` coprime to `q` with `|β - a/q| ≤ 1/(q√N)` and
+`‖∑_{n<N} Λ(n) e(nβ)‖ ≤ C log² N · N / √(max q (q N |β - a/q|))`. -/
+theorem all_beta_bound_of {K : ℝ} (hK : 0 < K) (hb : TP K) :
+    ∀ (N : ℕ), 16 ≤ N → ∀ β : ℝ, ∃ (q : ℕ) (a : ℤ), 0 < q ∧ q ^ 2 ≤ N ∧
+      a.natAbs.Coprime q ∧ |β - a / q| ≤ 1 / (q * Real.sqrt N) ∧
+      ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex (n * β)‖ ≤
+        (4 * K + 10) * Real.log N ^ 2 * ((N : ℝ) / Real.sqrt (max (q : ℝ) (q * N * |β - a / q|))) := by
+  intro N h16 β
+  set n0 := Nat.sqrt N with hn0
+  have hn0pos : 0 < n0 := Nat.sqrt_pos.mpr (by omega)
+  obtain ⟨j, k, hk0, hkn, hjk⟩ := Real.exists_int_int_abs_mul_sub_le β hn0pos
+  set r : ℚ := (j : ℚ) / (k : ℚ) with hr
+  have hrR : ((r.num : ℝ) / (r.den : ℝ)) = (j : ℝ) / (k : ℝ) := by
+    have h1 : ((r : ℚ) : ℝ) = (r.num : ℝ) / (r.den : ℝ) := Rat.cast_def r
+    have h2 : ((r : ℚ) : ℝ) = (j : ℝ) / (k : ℝ) := by rw [hr]; push_cast; ring
+    rw [← h1, h2]
+  have hden_dvd : (r.den : ℤ) ∣ k := by
+    have := Rat.den_dvd j k
+    rwa [Rat.divInt_eq_div] at this
+  have hden_le : (r.den : ℤ) ≤ k := Int.le_of_dvd hk0 hden_dvd
+  have hqk : (r.den : ℝ) ≤ (k : ℝ) := by exact_mod_cast hden_le
+  have hq0 : 0 < r.den := r.den_pos
+  have hkR : (0 : ℝ) < k := by exact_mod_cast hk0
+  have hkn' : (k : ℝ) ≤ n0 := by exact_mod_cast hkn
+  have hNR : (16 : ℝ) ≤ N := by exact_mod_cast h16
+  have hsqN : Real.sqrt N < (n0 : ℝ) + 1 := by
+    have h := Nat.lt_succ_sqrt' N
+    have h' : (N : ℝ) < ((n0 : ℝ) + 1) ^ 2 := by exact_mod_cast h
+    rw [Real.sqrt_lt' (by positivity)]; exact h'
+  refine ⟨r.den, r.num, hq0, ?_, r.reduced, ?_, ?_⟩
+  · have h1 : r.den ≤ n0 := by
+      have : (r.den : ℤ) ≤ (n0 : ℤ) := hden_le.trans (by exact_mod_cast hkn)
+      exact_mod_cast this
+    calc r.den ^ 2 ≤ n0 ^ 2 := Nat.pow_le_pow_left h1 2
+      _ ≤ N := Nat.sqrt_le' N
+  · rw [hrR]
+    have hqR : (0 : ℝ) < r.den := by exact_mod_cast hq0
+    have hsN0 : 0 < Real.sqrt (N : ℝ) := Real.sqrt_pos.mpr (by linarith)
+    have e1 : β - (j : ℝ) / (k : ℝ) = ((k : ℝ) * β - j) / k := by field_simp
+    rw [e1, abs_div, abs_of_pos hkR, div_le_div_iff₀ hkR (by positivity)]
+    have h2 : |(k : ℝ) * β - j| ≤ 1 / ((n0 : ℝ) + 1) := by exact_mod_cast hjk
+    have h3 : 1 / ((n0 : ℝ) + 1) ≤ 1 / Real.sqrt N :=
+      one_div_le_one_div_of_le hsN0 hsqN.le
+    have h4 : |(k : ℝ) * β - j| * Real.sqrt N ≤ 1 := by
+      have := mul_le_mul_of_nonneg_right (h2.trans h3) hsN0.le
+      rwa [one_div_mul_cancel hsN0.ne'] at this
+    calc |(k : ℝ) * β - j| * ((r.den : ℝ) * Real.sqrt N)
+        = (|(k : ℝ) * β - j| * Real.sqrt N) * r.den := by ring
+      _ ≤ 1 * r.den := mul_le_mul_of_nonneg_right h4 hqR.le
+      _ ≤ 1 * k := by linarith
+  · have hcop := r.reduced
+    have hqN2 : r.den ^ 2 ≤ N := by
+      have h1 : r.den ≤ n0 := by
+        have : (r.den : ℤ) ≤ (n0 : ℤ) := hden_le.trans (by exact_mod_cast hkn)
+        exact_mod_cast this
+      calc r.den ^ 2 ≤ n0 ^ 2 := Nat.pow_le_pow_left h1 2
+        _ ≤ N := Nat.sqrt_le' N
+    have hβ : |β - (r.num : ℝ) / (r.den : ℝ)| ≤ 1 / ((r.den : ℝ) * Real.sqrt N) := by
+      rw [hrR]
+      have hqR : (0 : ℝ) < r.den := by exact_mod_cast hq0
+      have hsN0 : 0 < Real.sqrt (N : ℝ) := Real.sqrt_pos.mpr (by linarith)
+      have e1 : β - (j : ℝ) / (k : ℝ) = ((k : ℝ) * β - j) / k := by field_simp
+      rw [e1, abs_div, abs_of_pos hkR, div_le_div_iff₀ hkR (by positivity)]
+      have h2 : |(k : ℝ) * β - j| ≤ 1 / ((n0 : ℝ) + 1) := by exact_mod_cast hjk
+      have h3 : 1 / ((n0 : ℝ) + 1) ≤ 1 / Real.sqrt N :=
+        one_div_le_one_div_of_le hsN0 hsqN.le
+      have h4 : |(k : ℝ) * β - j| * Real.sqrt N ≤ 1 := by
+        have := mul_le_mul_of_nonneg_right (h2.trans h3) hsN0.le
+        rwa [one_div_mul_cancel hsN0.ne'] at this
+      calc |(k : ℝ) * β - j| * ((r.den : ℝ) * Real.sqrt N)
+          = (|(k : ℝ) * β - j| * Real.sqrt N) * r.den := by ring
+        _ ≤ 1 * r.den := mul_le_mul_of_nonneg_right h4 hqR.le
+        _ ≤ 1 * k := by linarith
+    exact main_bound hK hb r.num β h16 hq0 hqN2 hcop hβ
+
+theorem all_beta_bound (hGRH : GRHH) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (N : ℕ), 16 ≤ N → ∀ β : ℝ, ∃ (q : ℕ) (a : ℤ), 0 < q ∧ q ^ 2 ≤ N ∧
+      a.natAbs.Coprime q ∧ |β - a / q| ≤ 1 / (q * Real.sqrt N) ∧
+      ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex (n * β)‖ ≤
+        C * Real.log N ^ 2 * ((N : ℝ) / Real.sqrt (max (q : ℝ) (q * N * |β - a / q|))) := by
+  obtain ⟨K, hK, hb⟩ := exists_TP hGRH
+  exact ⟨4 * K + 10, by linarith, all_beta_bound_of hK hb⟩
+
+
+
+
+/-- Summation by parts with a nonincreasing nonnegative real weight. -/
+lemma abel_antitone (a : ℕ → ℂ) (w : ℕ → ℝ) (n : ℕ) (B : ℝ)
+    (hw : ∀ i, w (i + 1) ≤ w i) (hw0 : ∀ i, 0 ≤ w i)
+    (hA : ∀ m ≤ n, ‖∑ i ∈ Finset.range m, a i‖ ≤ B) :
+    ‖∑ i ∈ Finset.range n, (w i : ℂ) * a i‖ ≤ w 0 * B := by
+  have hB0 : 0 ≤ B := by
+    have := hA 0 (Nat.zero_le _)
+    simpa using this
+  rcases Nat.eq_zero_or_pos n with h0 | hn
+  · subst h0
+    simp only [Finset.range_zero, Finset.sum_empty, norm_zero]
+    exact mul_nonneg (hw0 0) hB0
+  have e : ∑ i ∈ Finset.range n, (w i : ℂ) * a i = ∑ i ∈ Finset.range n, w i • a i := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Complex.real_smul]
+  rw [e, Finset.sum_range_by_parts]
+  have h1 : ‖w (n - 1) • ∑ i ∈ Finset.range n, a i‖ ≤ w (n - 1) * B := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hw0 _)]
+    exact mul_le_mul_of_nonneg_left (hA n le_rfl) (hw0 _)
+  have h2 : ‖∑ i ∈ Finset.range (n - 1),
+      (w (i + 1) - w i) • ∑ j ∈ Finset.range (i + 1), a j‖ ≤
+      ∑ i ∈ Finset.range (n - 1), (w i - w (i + 1)) * B := by
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_)
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonpos (by linarith [hw i]), neg_sub]
+    apply mul_le_mul_of_nonneg_left _ (by linarith [hw i])
+    exact hA (i + 1) (by have := Finset.mem_range.mp hi; omega)
+  have h3 : ∑ i ∈ Finset.range (n - 1), (w i - w (i + 1)) * B = (w 0 - w (n - 1)) * B := by
+    rw [← Finset.sum_mul, Finset.sum_range_sub']
+  calc _ ≤ ‖w (n - 1) • ∑ i ∈ Finset.range n, a i‖ +
+        ‖∑ i ∈ Finset.range (n - 1), (w (i + 1) - w i) • ∑ j ∈ Finset.range (i + 1), a j‖ :=
+          norm_sub_le _ _
+    _ ≤ w (n - 1) * B + (w 0 - w (n - 1)) * B := by rw [← h3]; exact add_le_add h1 h2
+    _ = w 0 * B := by ring
+
+/-- Initial-segment sums of the sharp twisted sum, for every cutoff up to `t`. -/
+lemma partial_twisted_le {K : ℝ} (hK : 0 < K)
+    (hsharp : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N →
+      ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+          exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N))
+    {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (hχ : χ ≠ 1) {η : ℝ} (hη : |η| ≤ 1)
+    {t : ℕ} (ht : 16 ≤ t) :
+    ∀ m ≤ t, ‖∑ n ∈ Finset.range m, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+        exo (n * η)‖ ≤
+      K * Real.log t ^ 2 * (Real.sqrt t + Real.sqrt |η| * t) + ((q : ℝ) + 16) * Real.log t := by
+  intro m hm
+  have htR : (16 : ℝ) ≤ t := by exact_mod_cast ht
+  have hLt : 0 ≤ Real.log t := Real.log_nonneg (by linarith)
+  have hmain0 : 0 ≤ K * Real.log t ^ 2 * (Real.sqrt t + Real.sqrt |η| * t) := by positivity
+  have hq0 : 0 ≤ ((q : ℝ) + 16) * Real.log t := by positivity
+  by_cases hbig : 16 ≤ m ∧ q ≤ m
+  · have h := hsharp m η hbig.1 hη q χ hχ hbig.2
+    have hmR : (16 : ℝ) ≤ m := by exact_mod_cast hbig.1
+    have hmt : (m : ℝ) ≤ t := by exact_mod_cast hm
+    have hlog : Real.log m ≤ Real.log t := Real.log_le_log (by linarith) hmt
+    have hlogm0 : 0 ≤ Real.log m := Real.log_nonneg (by linarith)
+    have hE : Real.sqrt m + Real.sqrt |η| * m ≤ Real.sqrt t + Real.sqrt |η| * t := by
+      have h1 := Real.sqrt_le_sqrt hmt
+      have h2 : Real.sqrt |η| * m ≤ Real.sqrt |η| * t :=
+        mul_le_mul_of_nonneg_left hmt (Real.sqrt_nonneg _)
+      linarith
+    have hmono : K * Real.log m ^ 2 * (Real.sqrt m + Real.sqrt |η| * m) ≤
+        K * Real.log t ^ 2 * (Real.sqrt t + Real.sqrt |η| * t) :=
+      mul_le_mul (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hlogm0 hlog 2) hK.le) hE
+        (by positivity) (by positivity)
+    linarith
+  · have hsmall : m ≤ q + 16 := by
+      by_cases h16 : 16 ≤ m
+      · have : ¬ q ≤ m := fun h => hbig ⟨h16, h⟩
+        omega
+      · omega
+    have htriv : ‖∑ n ∈ Finset.range m, χ (n : ZMod q) *
+        ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤ m * Real.log m := by
+      refine (norm_sum_le _ _).trans ?_
+      refine le_trans (Finset.sum_le_sum fun n _ => ?_) (TwistedGRHResidue.vonMangoldt_sum_le m)
+      rw [norm_mul, norm_mul, norm_vM, exo_eq_ex, TwistedGRHResidue.norm_ex, mul_one]
+      exact mul_le_of_le_one_left ArithmeticFunction.vonMangoldt_nonneg
+        (DirichletCharacter.norm_le_one _ _)
+    have hlogm0 : 0 ≤ Real.log m := Real.log_natCast_nonneg m
+    have hlogmt : Real.log m ≤ Real.log t := by
+      rcases Nat.eq_zero_or_pos m with h0 | hpos
+      · subst h0; simp only [Nat.cast_zero, Real.log_zero]; exact hLt
+      · exact Real.log_le_log (by exact_mod_cast hpos) (by exact_mod_cast hm)
+    have hmq : (m : ℝ) ≤ (q : ℝ) + 16 := by exact_mod_cast hsmall
+    have : (m : ℝ) * Real.log m ≤ ((q : ℝ) + 16) * Real.log t :=
+      mul_le_mul hmq hlogmt hlogm0 (by positivity)
+    linarith
+
+/-- `∑_{i<J} 1/(i+1)² ≤ 2`. -/
+lemma sum_inv_succ_sq_le (J : ℕ) :
+    ∑ i ∈ Finset.range J, (((i : ℝ) + 1) ^ 2)⁻¹ ≤ 2 := by
+  have key : ∀ J : ℕ, 1 ≤ J → ∑ i ∈ Finset.range J, (((i : ℝ) + 1) ^ 2)⁻¹ ≤ (2 : ℝ) - 1 / (J : ℝ) := by
+    intro J hJ
+    induction J, hJ using Nat.le_induction with
+    | base => norm_num
+    | succ n hn ih =>
+      rw [Finset.sum_range_succ]
+      have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
+      have hstep : (((n : ℝ) + 1) ^ 2)⁻¹ ≤ 1 / n - 1 / ((n : ℝ) + 1) := by
+        rw [div_sub_div _ _ (by positivity) (by positivity)]
+        rw [inv_eq_one_div, div_le_div_iff₀ (by positivity) (by positivity)]
+        nlinarith
+      push_cast
+      linarith
+  rcases Nat.eq_zero_or_pos J with h0 | hpos
+  · subst h0; simp
+  · have h1 := key J hpos
+    have h2 : (0 : ℝ) ≤ 1 / (J : ℝ) := by positivity
+    linarith
+
+/-- `∑_{j<J} e^{-j} (j+1)³ ≤ 1921`. -/
+lemma exp_cube_sum_le (J : ℕ) :
+    ∑ j ∈ Finset.range J, Real.exp (-(j : ℝ)) * ((j : ℝ) + 1) ^ 3 ≤ 1921 := by
+  have hterm : ∀ j : ℕ, Real.exp (-((j + 1 : ℕ) : ℝ)) * (((j + 1 : ℕ) : ℝ) + 1) ^ 3 ≤
+      960 * (((j : ℝ) + 1) ^ 2)⁻¹ := by
+    intro j
+    set x : ℝ := ((j + 1 : ℕ) : ℝ) with hx
+    have hx1 : (1 : ℝ) ≤ x := by rw [hx]; push_cast; linarith [(j.cast_nonneg : (0 : ℝ) ≤ j)]
+    have hxj : x = (j : ℝ) + 1 := by rw [hx]; push_cast; ring
+    have hexp : x ^ 5 / 120 ≤ Real.exp x := by
+      have := Real.pow_div_factorial_le_exp x (by linarith) 5
+      norm_num [Nat.factorial] at this
+      linarith
+    have hpos : 0 < Real.exp x := Real.exp_pos _
+    have hx2 : 0 < x ^ 2 := by positivity
+    rw [← hxj, Real.exp_neg]
+    have hc : (x + 1) ^ 3 ≤ 8 * x ^ 3 := by
+      have : x + 1 ≤ 2 * x := by linarith
+      calc (x + 1) ^ 3 ≤ (2 * x) ^ 3 := pow_le_pow_left₀ (by linarith) this 3
+        _ = 8 * x ^ 3 := by ring
+    have key : (x + 1) ^ 3 * x ^ 2 ≤ 960 * Real.exp x := by
+      have h5 : 8 * x ^ 5 ≤ 960 * Real.exp x := by linarith
+      nlinarith
+    rw [inv_mul_le_iff₀ hpos, mul_comm (Real.exp x)]
+    rw [show 960 * (x ^ 2)⁻¹ * Real.exp x = 960 * Real.exp x / x ^ 2 by field_simp]
+    rw [le_div_iff₀ hx2]
+    exact key
+  rcases Nat.eq_zero_or_pos J with h0 | hpos
+  · subst h0; simp
+  · obtain ⟨J', rfl⟩ : ∃ J', J = J' + 1 := ⟨J - 1, by omega⟩
+    rw [Finset.sum_range_succ']
+    have h1 : ∑ j ∈ Finset.range J', Real.exp (-((j + 1 : ℕ) : ℝ)) * (((j + 1 : ℕ) : ℝ) + 1) ^ 3 ≤
+        ∑ j ∈ Finset.range J', 960 * (((j : ℝ) + 1) ^ 2)⁻¹ := Finset.sum_le_sum fun j _ => hterm j
+    rw [← Finset.mul_sum] at h1
+    have h2 := sum_inv_succ_sq_le J'
+    simp only [Nat.cast_zero, neg_zero, Real.exp_zero, zero_add, one_pow, mul_one]
+    push_cast at h1 ⊢
+    linarith
+
+/-- Splitting a range into `J` blocks of length `L`. -/
+lemma sum_range_blocks (f : ℕ → ℂ) (L J : ℕ) :
+    ∑ n ∈ Finset.range (J * L), f n =
+      ∑ j ∈ Finset.range J, ∑ i ∈ Finset.range L, f (j * L + i) := by
+  induction J with
+  | zero => simp
+  | succ J ih =>
+    rw [Finset.sum_range_succ, ← ih, show (J + 1) * L = J * L + L by ring, Finset.sum_range_add]
+
+/-- Scaling the segment-sum bound from `L0` to `(j + 1) L0`. -/
+lemma scale_bound {K : ℝ} (hK : 0 ≤ K) {L0 : ℕ} (hL0 : 16 ≤ L0) (j : ℕ) (η q : ℝ) (hq : 0 ≤ q) :
+    K * Real.log (((j + 1) * L0 : ℕ) : ℝ) ^ 2 *
+        (Real.sqrt (((j + 1) * L0 : ℕ) : ℝ) + Real.sqrt |η| * (((j + 1) * L0 : ℕ) : ℝ)) +
+      (q + 16) * Real.log (((j + 1) * L0 : ℕ) : ℝ) ≤
+    ((j : ℝ) + 1) ^ 3 * (K * Real.log L0 ^ 2 * (Real.sqrt L0 + Real.sqrt |η| * L0) +
+      (q + 16) * Real.log L0) := by
+  have hL0R : (16 : ℝ) ≤ L0 := by exact_mod_cast hL0
+  set y : ℝ := (j : ℝ) + 1 with hy
+  have hy1 : 1 ≤ y := by rw [hy]; linarith [(j.cast_nonneg : (0 : ℝ) ≤ j)]
+  have hcast : (((j + 1) * L0 : ℕ) : ℝ) = y * L0 := by rw [hy]; push_cast; ring
+  rw [hcast]
+  set ℓ := Real.log L0 with hℓ
+  have hℓ1 : 1 ≤ ℓ := log_ge_one_of_16 hL0R
+  have hlog : Real.log (y * L0) ≤ y * ℓ := by
+    rw [Real.log_mul (by linarith) (by linarith)]
+    have h1 : Real.log y ≤ y - 1 := Real.log_le_sub_one_of_pos (by linarith)
+    nlinarith
+  have hlog0 : 0 ≤ Real.log (y * L0) := Real.log_nonneg (by nlinarith)
+  have hsq : Real.sqrt (y * L0) ≤ y * Real.sqrt L0 := by
+    rw [Real.sqrt_mul (by linarith)]
+    apply mul_le_mul_of_nonneg_right _ (Real.sqrt_nonneg _)
+    rw [Real.sqrt_le_left (by linarith)]
+    nlinarith
+  have hsL0 : 0 ≤ Real.sqrt (L0 : ℝ) := Real.sqrt_nonneg _
+  have hse : 0 ≤ Real.sqrt |η| := Real.sqrt_nonneg _
+  have hL2 : Real.log (y * L0) ^ 2 ≤ (y * ℓ) ^ 2 := pow_le_pow_left₀ hlog0 hlog 2
+  have hE : Real.sqrt (y * L0) + Real.sqrt |η| * (y * L0) ≤ y * (Real.sqrt L0 + Real.sqrt |η| * L0) := by
+    nlinarith
+  have hE0 : 0 ≤ Real.sqrt (y * L0) + Real.sqrt |η| * (y * L0) := by positivity
+  have t1 : K * Real.log (y * L0) ^ 2 * (Real.sqrt (y * L0) + Real.sqrt |η| * (y * L0)) ≤
+      K * (y * ℓ) ^ 2 * (y * (Real.sqrt L0 + Real.sqrt |η| * L0)) :=
+    mul_le_mul (mul_le_mul_of_nonneg_left hL2 hK) hE hE0 (by positivity)
+  have t2 : (q + 16) * Real.log (y * L0) ≤ (q + 16) * (y * ℓ) :=
+    mul_le_mul_of_nonneg_left hlog (by linarith)
+  have hy3 : y ≤ y ^ 3 := by
+    have hy2 : 1 ≤ y ^ 2 := by nlinarith
+    calc y = y * 1 := (mul_one y).symm
+      _ ≤ y * y ^ 2 := mul_le_mul_of_nonneg_left hy2 (by linarith)
+      _ = y ^ 3 := by ring
+  have t3 : (q + 16) * (y * ℓ) ≤ y ^ 3 * ((q + 16) * ℓ) := by
+    have h0 : 0 ≤ (q + 16) * ℓ := by positivity
+    calc (q + 16) * (y * ℓ) = y * ((q + 16) * ℓ) := by ring
+      _ ≤ y ^ 3 * ((q + 16) * ℓ) := mul_le_mul_of_nonneg_right hy3 h0
+  have t4 : K * (y * ℓ) ^ 2 * (y * (Real.sqrt L0 + Real.sqrt |η| * L0)) =
+      y ^ 3 * (K * ℓ ^ 2 * (Real.sqrt L0 + Real.sqrt |η| * L0)) := by ring
+  nlinarith
+
+/-- Exponentially weighted twisted sums: for any nonprincipal `χ`, any truncation `M`, and
+`X ≥ 16`, `‖∑_{n<M} χ(n) Λ(n) e^{-n/X} e(nη)‖ ≤ C (log² X (√X + √|η| X) + q log X)`. -/
+theorem exp_twisted_bound_of {K : ℝ} (hK : 0 < K) (hsharp : ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N →
+      ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+          exo (n * η)‖ ≤ K * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)) :
+    ∀ (X : ℝ) (M : ℕ) (η : ℝ), 16 ≤ X → |η| ≤ 1 →
+      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 →
+      ‖∑ n ∈ Finset.range M, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+          ((Real.exp (-(n : ℝ) / X) : ℝ) : ℂ) * exo (n * η)‖ ≤
+        (2 * 1921 * (8 * K + 34)) * (Real.log X ^ 2 * (Real.sqrt X + Real.sqrt |η| * X) + q * Real.log X) := by
+  intro X M η hX hη q _ χ hχ
+  set a : ℕ → ℂ := fun n => χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+    exo (n * η) with ha
+  set L0 : ℕ := ⌈X⌉₊ with hL0
+  have hXL : X ≤ L0 := Nat.le_ceil X
+  have hL0X : (L0 : ℝ) < X + 1 := Nat.ceil_lt_add_one (by linarith)
+  have hL016 : 16 ≤ L0 := by exact_mod_cast (show (16 : ℝ) ≤ L0 by linarith)
+  have hL0pos : 0 < L0 := by omega
+  set J := M / L0 + 1 with hJ
+  have hJM : M ≤ J * L0 := by
+    have := Nat.lt_mul_div_succ M hL0pos
+    rw [hJ, mul_comm]; exact this.le
+  set w : ℕ → ℝ := fun n => if n < M then Real.exp (-(n : ℝ) / X) else 0 with hw
+  have hX0 : 0 < X := by linarith
+  have hw_anti : ∀ n, w (n + 1) ≤ w n := by
+    intro n
+    simp only [hw]
+    by_cases h1 : n + 1 < M
+    · rw [if_pos h1, if_pos (by omega)]
+      apply Real.exp_le_exp.mpr
+      rw [div_le_div_iff_of_pos_right hX0]; push_cast; linarith
+    · rw [if_neg h1]
+      split_ifs <;> [exact (Real.exp_pos _).le; exact le_rfl]
+  have hw0 : ∀ n, 0 ≤ w n := by
+    intro n; simp only [hw]; split_ifs <;> [exact (Real.exp_pos _).le; exact le_rfl]
+  -- rewrite as a weighted sum over J blocks
+  have e1 : ∑ n ∈ Finset.range M, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+      ((Real.exp (-(n : ℝ) / X) : ℝ) : ℂ) * exo (n * η) =
+      ∑ n ∈ Finset.range (J * L0), (w n : ℂ) * a n := by
+    rw [← Finset.sum_range_add_sum_Ico _ hJM]
+    have hz : ∑ n ∈ Finset.Ico M (J * L0), (w n : ℂ) * a n = 0 := by
+      refine Finset.sum_eq_zero fun n hn => ?_
+      have : ¬ n < M := by have := (Finset.mem_Ico.mp hn).1; omega
+      simp only [hw, if_neg this, Complex.ofReal_zero, zero_mul]
+    rw [hz, add_zero]
+    refine Finset.sum_congr rfl fun n hn => ?_
+    have : n < M := Finset.mem_range.mp hn
+    simp only [hw, ha, if_pos this]
+    ring
+  rw [e1, sum_range_blocks]
+  -- block bounds
+  set B0 := K * Real.log L0 ^ 2 * (Real.sqrt L0 + Real.sqrt |η| * L0) +
+    ((q : ℝ) + 16) * Real.log L0 with hB0
+  have hblock : ∀ j ∈ Finset.range J, ‖∑ i ∈ Finset.range L0, (w (j * L0 + i) : ℂ) * a (j * L0 + i)‖ ≤
+      Real.exp (-(j : ℝ)) * (2 * (((j : ℝ) + 1) ^ 3 * B0)) := by
+    intro j _
+    have ht : 16 ≤ (j + 1) * L0 := le_trans hL016 (Nat.le_mul_of_pos_left L0 (by omega))
+    have hpart := partial_twisted_le hK hsharp χ hχ hη ht
+    set Bt := K * Real.log (((j + 1) * L0 : ℕ) : ℝ) ^ 2 *
+        (Real.sqrt (((j + 1) * L0 : ℕ) : ℝ) + Real.sqrt |η| * (((j + 1) * L0 : ℕ) : ℝ)) +
+      ((q : ℝ) + 16) * Real.log (((j + 1) * L0 : ℕ) : ℝ) with hBt
+    have hA : ∀ m ≤ L0, ‖∑ i ∈ Finset.range m, a (j * L0 + i)‖ ≤ 2 * Bt := by
+      intro m hm
+      have e2 : ∑ i ∈ Finset.range m, a (j * L0 + i) =
+          (∑ n ∈ Finset.range (j * L0 + m), a n) - ∑ n ∈ Finset.range (j * L0), a n := by
+        rw [Finset.sum_range_add]; ring
+      rw [e2]
+      have h1 := hpart (j * L0 + m) (by nlinarith)
+      have h2 := hpart (j * L0) (by nlinarith)
+      calc _ ≤ ‖∑ n ∈ Finset.range (j * L0 + m), a n‖ + ‖∑ n ∈ Finset.range (j * L0), a n‖ :=
+            norm_sub_le _ _
+        _ ≤ Bt + Bt := add_le_add h1 h2
+        _ = 2 * Bt := by ring
+    have hab := abel_antitone (fun i => a (j * L0 + i)) (fun i => w (j * L0 + i)) L0 (2 * Bt)
+      (fun i => by
+        show w (j * L0 + (i + 1)) ≤ w (j * L0 + i)
+        rw [← Nat.add_assoc]; exact hw_anti (j * L0 + i)) (fun i => hw0 _) hA
+    have hwj : w (j * L0 + 0) ≤ Real.exp (-(j : ℝ)) := by
+      show (if j * L0 + 0 < M then Real.exp (-((j * L0 + 0 : ℕ) : ℝ) / X) else 0) ≤ _
+      split_ifs
+      · apply Real.exp_le_exp.mpr
+        rw [neg_div, neg_le_neg_iff, le_div_iff₀ hX0]
+        push_cast
+        nlinarith [(j.cast_nonneg : (0 : ℝ) ≤ j)]
+      · exact (Real.exp_pos _).le
+    have hsc := scale_bound hK.le hL016 j η q (Nat.cast_nonneg q)
+    rw [← hBt] at hsc
+    have hBt0 : 0 ≤ Bt := le_trans (norm_nonneg _) (hpart 0 (Nat.zero_le _))
+    calc _ ≤ w (j * L0 + 0) * (2 * Bt) := hab
+      _ ≤ Real.exp (-(j : ℝ)) * (2 * (((j : ℝ) + 1) ^ 3 * B0)) := by
+          apply mul_le_mul hwj _ (by positivity) (Real.exp_pos _).le
+          linarith
+  have hB00 : 0 ≤ B0 := by
+    have : (1 : ℝ) ≤ Real.log L0 := log_ge_one_of_16 (by exact_mod_cast hL016)
+    positivity
+  have hsum : ∑ j ∈ Finset.range J, Real.exp (-(j : ℝ)) * (2 * (((j : ℝ) + 1) ^ 3 * B0)) ≤
+      2 * 1921 * B0 := by
+    have : ∑ j ∈ Finset.range J, Real.exp (-(j : ℝ)) * (2 * (((j : ℝ) + 1) ^ 3 * B0)) =
+        2 * B0 * ∑ j ∈ Finset.range J, Real.exp (-(j : ℝ)) * ((j : ℝ) + 1) ^ 3 := by
+      rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ => ?_; ring
+    rw [this]
+    have := exp_cube_sum_le J
+    nlinarith
+  -- B0 in terms of X
+  have hlogX1 : 1 ≤ Real.log X := log_ge_one_of_16 hX
+  have hlogL : Real.log L0 ≤ 2 * Real.log X := by
+    have h1 : Real.log L0 ≤ Real.log (2 * X) := Real.log_le_log (by linarith) (by linarith)
+    rw [Real.log_mul (by norm_num) (by linarith)] at h1
+    have h2 : Real.log 2 ≤ Real.log X := Real.log_le_log (by norm_num) (by linarith)
+    linarith
+  have hlogL0 : 0 ≤ Real.log L0 := Real.log_nonneg (by linarith)
+  have hsqL : Real.sqrt L0 ≤ 2 * Real.sqrt X := by
+    have h1 : Real.sqrt L0 ≤ Real.sqrt (4 * X) := Real.sqrt_le_sqrt (by linarith)
+    rwa [Real.sqrt_mul (by norm_num), show Real.sqrt 4 = 2 by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]] at h1
+  have hsX1 : 1 ≤ Real.sqrt X := by rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by linarith)
+  set A := Real.log X ^ 2 * (Real.sqrt X + Real.sqrt |η| * X) with hAdef
+  have hA1 : Real.log X ≤ A := by
+    have : 0 ≤ Real.log X ^ 2 * (Real.sqrt |η| * X) := by positivity
+    rw [hAdef, mul_add]; nlinarith
+  have hB0X : B0 ≤ (8 * K + 34) * (A + q * Real.log X) := by
+    have hEL : Real.sqrt L0 + Real.sqrt |η| * L0 ≤ 2 * (Real.sqrt X + Real.sqrt |η| * X) := by
+      have : Real.sqrt |η| * L0 ≤ Real.sqrt |η| * (2 * X) :=
+        mul_le_mul_of_nonneg_left (by linarith) (Real.sqrt_nonneg _)
+      linarith
+    have hl2 : Real.log L0 ^ 2 ≤ 4 * Real.log X ^ 2 := by
+      have := pow_le_pow_left₀ hlogL0 hlogL 2
+      nlinarith
+    have t1 : K * Real.log L0 ^ 2 * (Real.sqrt L0 + Real.sqrt |η| * L0) ≤ 8 * K * A := by
+      have hE0 : 0 ≤ Real.sqrt L0 + Real.sqrt |η| * L0 := by positivity
+      calc K * Real.log L0 ^ 2 * (Real.sqrt L0 + Real.sqrt |η| * L0)
+          ≤ K * (4 * Real.log X ^ 2) * (2 * (Real.sqrt X + Real.sqrt |η| * X)) :=
+            mul_le_mul (mul_le_mul_of_nonneg_left hl2 hK.le) hEL hE0 (by positivity)
+        _ = 8 * K * A := by rw [hAdef]; ring
+    have t2 : ((q : ℝ) + 16) * Real.log L0 ≤ 2 * q * Real.log X + 32 * A := by
+      have h1 : ((q : ℝ) + 16) * Real.log L0 ≤ ((q : ℝ) + 16) * (2 * Real.log X) :=
+        mul_le_mul_of_nonneg_left hlogL (by positivity)
+      nlinarith
+    have hqlog : 0 ≤ (q : ℝ) * Real.log X := by positivity
+    have hA0 : 0 ≤ A := by linarith
+    rw [hB0]; nlinarith
+  calc _ ≤ ∑ j ∈ Finset.range J,
+        ‖∑ i ∈ Finset.range L0, (w (j * L0 + i) : ℂ) * a (j * L0 + i)‖ := norm_sum_le _ _
+    _ ≤ ∑ j ∈ Finset.range J, Real.exp (-(j : ℝ)) * (2 * (((j : ℝ) + 1) ^ 3 * B0)) :=
+        Finset.sum_le_sum hblock
+    _ ≤ 2 * 1921 * B0 := hsum
+    _ ≤ 2 * 1921 * ((8 * K + 34) * (A + q * Real.log X)) := by nlinarith
+    _ = 2 * 1921 * (8 * K + 34) * (A + q * Real.log X) := by ring
+
+theorem exp_twisted_bound (hGRH : GRHH) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (X : ℝ) (M : ℕ) (η : ℝ), 16 ≤ X → |η| ≤ 1 →
+      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 →
+      ‖∑ n ∈ Finset.range M, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+          ((Real.exp (-(n : ℝ) / X) : ℝ) : ℂ) * exo (n * η)‖ ≤
+        C * (Real.log X ^ 2 * (Real.sqrt X + Real.sqrt |η| * X) + q * Real.log X) := by
+  obtain ⟨K, hK, hsharp⟩ := sharp_twisted_bound hGRH
+  exact ⟨2 * 1921 * (8 * K + 34), by positivity, exp_twisted_bound_of hK hsharp⟩
+
+
+
+
+/-- The explicit constant: `Kexp = 2 · Kc 50000 Czeta`. -/
+noncomputable def Kexp : ℝ := 2 * Kc 50000 Czeta
+
+lemma Kexp_pos : 0 < Kexp := by
+  unfold Kexp
+  have := Kc_pos (by norm_num : (1 : ℝ) ≤ 50000) Czeta_nonneg
+  positivity
+
+/-- Under GRH, the primitive twisted bound holds with the explicit constant `Kexp`. -/
+theorem TP_Kexp (hGRH : GRHH) : TP Kexp :=
+  twisted_prim_of (by norm_num) Czeta_nonneg
+    (char_twist_bound_of hGRH (by norm_num) S_bound Czeta_nonneg window_count)
+
+lemma TP_mono {K K' : ℝ} (h : K ≤ K') (hb : TP K) : TP K' := by
+  intro N H η hH hN h16 hη q _ χ hχ hqN M hM
+  refine (hb N H η hH hN h16 hη q χ hχ hqN M hM).trans ?_
+  have hE : 0 ≤ Real.sqrt N + Real.sqrt |η| * N := by
+    have : (0 : ℝ) ≤ N := by linarith
+    positivity
+  exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h (sq_nonneg _)) hE
+
+lemma log_le_of_le_pow {x : ℝ} {n : ℕ} (hx : 0 < x) (h : x ≤ (27 / 10 : ℝ) ^ n) :
+    Real.log x ≤ n := by
+  rw [Real.log_le_iff_le_exp hx]
+  refine h.trans ?_
+  have he : (27 / 10 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
+  calc (27 / 10 : ℝ) ^ n ≤ Real.exp 1 ^ n := pow_le_pow_left₀ (by norm_num) he n
+    _ = Real.exp n := by rw [← Real.exp_nat_mul, mul_one]
+
+/-- `Kexp ≤ 825000`. -/
+lemma Kexp_le : Kexp ≤ 825000 := by
+  unfold Kexp Kc Czeta
+  have h1 : Real.log (96 * (58368 * (50000 : ℝ) ^ 2 + 2 + 4)) ≤ 38 := by
+    have := log_le_of_le_pow (x := 96 * (58368 * (50000 : ℝ) ^ 2 + 2 + 4)) (n := 38)
+      (by positivity) (by norm_num)
+    exact_mod_cast this
+  have h2 : Real.log (58368 * (50000 : ℝ) ^ 2 + 2) ≤ 33 := by
+    have := log_le_of_le_pow (x := 58368 * (50000 : ℝ) ^ 2 + 2) (n := 33)
+      (by positivity) (by norm_num)
+    exact_mod_cast this
+  have h3 : Real.log 1600 ≤ 8 := by
+    have := log_le_of_le_pow (x := 1600) (n := 8) (by norm_num) (by norm_num)
+    exact_mod_cast this
+  have l1 : 0 ≤ Real.log (96 * (58368 * (50000 : ℝ) ^ 2 + 2 + 4)) := Real.log_nonneg (by norm_num)
+  have l2 : 0 ≤ Real.log (58368 * (50000 : ℝ) ^ 2 + 2) := Real.log_nonneg (by norm_num)
+  have l3 : 0 ≤ Real.log 1600 := Real.log_nonneg (by norm_num)
+  set a1 := Real.log (96 * (58368 * (50000 : ℝ) ^ 2 + 2 + 4))
+  set a2 := Real.log (58368 * (50000 : ℝ) ^ 2 + 2)
+  set l := Real.log 1600
+  have f1 : 8.2 * (a1 + 5) + 2 * (23 / 5 * l) ≤ 8.2 * (38 + 5) + 2 * (23 / 5 * 8) := by linarith
+  have f2 : 2 + 21 * (a2 + 5) + 167 ≤ 2 + 21 * (33 + 5) + 167 := by linarith
+  have f10 : 0 ≤ 8.2 * (a1 + 5) + 2 * (23 / 5 * l) := by positivity
+  have f20 : 0 ≤ 2 + 21 * (a2 + 5) + 167 := by positivity
+  have hp := mul_le_mul f1 f2 f20 (by norm_num)
+  nlinarith
+
+/-- **Explicit constant.** Under GRH the twisted bound for primitive characters holds with
+`K = 825000`. -/
+theorem twisted_prim_explicit (hGRH : GRHH) : TP 825000 :=
+  TP_mono Kexp_le (TP_Kexp hGRH)
+
+/-- **Explicit.** Sharp twisted sums, any nonprincipal `χ` mod `q ≤ N`. -/
+theorem sharp_twisted_bound_explicit (hGRH : GRHH) :
+    ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 → q ≤ N →
+      ‖∑ n ∈ Finset.range N, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+          exo (n * η)‖ ≤ (825000 + 4) * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) :=
+  sharp_twisted_bound_of (by norm_num) (twisted_prim_explicit hGRH)
+
+/-- **Explicit.** Residue classes `n ≡ a (mod q)` against `1/φ(q)` times the coprime sum. -/
+theorem residue_twisted_bound_explicit (hGRH : GRHH) :
+    ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+      ∀ (q : ℕ) [NeZero q] (a : ZMod q), IsUnit a → q ≤ N →
+      ‖(∑ n ∈ (Finset.range N).filter (fun n : ℕ => ((n : ℕ) : ZMod q) = a),
+          ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)) -
+        (1 / (q.totient : ℂ)) * ∑ n ∈ (Finset.range N).filter (fun n : ℕ => IsUnit ((n : ℕ) : ZMod q)),
+          ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * exo (n * η)‖ ≤
+        ((825000 + 4)) * Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N) :=
+  residue_twisted_bound_of (by norm_num) (sharp_twisted_bound_explicit hGRH)
+
+/-- **Explicit.** Major-arc asymptotic, sharp cutoff. -/
+theorem major_arc_explicit (hGRH : GRHH) :
+    ∀ (N : ℕ) (η : ℝ), 16 ≤ N → |η| ≤ 1 →
+      ∀ (q : ℕ), 0 < q → q ≤ N → ∀ (a : ℤ), a.natAbs.Coprime q →
+      ‖(∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+          TwistedGRHResidue.ex ((n : ℝ) * ((a : ℝ) / (q : ℝ) + η))) -
+        ((ArithmeticFunction.moebius q : ℤ) : ℂ) / (q.totient : ℂ) * Wm N (Real.sqrt N) η‖ ≤
+        (825000 + 4) * (Real.sqrt q + 2) * (Real.log N ^ 2 * (Real.sqrt N + Real.sqrt |η| * N)) :=
+  major_arc_of (by norm_num) (twisted_prim_explicit hGRH)
+
+/-- **Explicit.** Every real `β`, after Dirichlet approximation. -/
+theorem all_beta_bound_explicit (hGRH : GRHH) :
+    ∀ (N : ℕ), 16 ≤ N → ∀ β : ℝ, ∃ (q : ℕ) (a : ℤ), 0 < q ∧ q ^ 2 ≤ N ∧
+      a.natAbs.Coprime q ∧ |β - a / q| ≤ 1 / (q * Real.sqrt N) ∧
+      ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex (n * β)‖ ≤
+        (4 * 825000 + 10) * Real.log N ^ 2 * ((N : ℝ) / Real.sqrt (max (q : ℝ) (q * N * |β - a / q|))) :=
+  all_beta_bound_of (by norm_num) (twisted_prim_explicit hGRH)
+
+/-- **Explicit.** Exponential weight `e^{-n/X}`, uniform in the truncation. -/
+theorem exp_twisted_bound_explicit (hGRH : GRHH) :
+    ∀ (X : ℝ) (M : ℕ) (η : ℝ), 16 ≤ X → |η| ≤ 1 →
+      ∀ (q : ℕ) [NeZero q] (χ : DirichletCharacter ℂ q), χ ≠ 1 →
+      ‖∑ n ∈ Finset.range M, χ (n : ZMod q) * ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) *
+          ((Real.exp (-(n : ℝ) / X) : ℝ) : ℂ) * exo (n * η)‖ ≤
+        (2 * 1921 * (8 * (825000 + 4) + 34)) * (Real.log X ^ 2 * (Real.sqrt X + Real.sqrt |η| * X) + q * Real.log X) :=
+  exp_twisted_bound_of (by norm_num) (sharp_twisted_bound_explicit hGRH)
+
+/-- **Explicit.** The rational-shift bound with `K = 825000`. -/
+theorem main_bound_explicit (hGRH : GRHH) {N q : ℕ} (a : ℤ) (β : ℝ) (h16 : 16 ≤ N)
+    (hq : 0 < q) (hqN : q ^ 2 ≤ N) (ha : a.natAbs.Coprime q)
+    (hβ : |β - a / q| ≤ 1 / (q * Real.sqrt N)) :
+    ‖∑ n ∈ Finset.range N, ((ArithmeticFunction.vonMangoldt n : ℝ) : ℂ) * TwistedGRHResidue.ex (n * β)‖ ≤
+      (4 * 825000 + 10) * Real.log N ^ 2 *
+        ((N : ℝ) / Real.sqrt (max (q : ℝ) (q * N * |β - a / q|))) :=
+  main_bound (by norm_num) (twisted_prim_explicit hGRH) a β h16 hq hqN ha hβ
 
 
 end TwistedGRH
