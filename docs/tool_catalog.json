@@ -191,6 +191,7 @@
       "import": "GoldbachCircleToolkit.WeilDispersionKit",
       "imports": [
         "Mathlib",
+        "GoldbachCircleToolkit.AnalyticTricksKit",
         "GoldbachCircleToolkit.KloostermanDispersionKit"
       ]
     },
@@ -677,7 +678,7 @@
       "kind": "document",
       "stage": "discover",
       "summary": "上游与社区工具快照和本仓映射",
-      "path": "docs/COMMUNITY_TOOLS_CATALOG.md"
+      "path": "docs/tooling/COMMUNITY_TOOLS_CATALOG.md"
     },
     {
       "id": "GRH_EXPLICIT_BOUNDS",
@@ -733,7 +734,7 @@
       "kind": "document",
       "stage": "discover",
       "summary": "按研究场景选择工具和工作流",
-      "path": "docs/TOOLKIT_GUIDE.md"
+      "path": "docs/tooling/TOOLKIT_GUIDE.md"
     },
     {
       "id": "TWISTED_PRIME_SUMS",
@@ -754,14 +755,14 @@
       "kind": "document",
       "stage": "iterate",
       "summary": "Windows 代理、工作树和 Lean 缓存配置",
-      "path": "docs/WINDOWS_WORKFLOW.md"
+      "path": "docs/tooling/WINDOWS_WORKFLOW.md"
     },
     {
       "id": "AGENT_TOOL_WORKFLOWS",
       "kind": "document",
       "stage": "iterate",
       "summary": "Agent 工具链的调用顺序及交接字段",
-      "path": "docs/AGENT_TOOL_WORKFLOWS.md"
+      "path": "docs/tooling/AGENT_TOOL_WORKFLOWS.md"
     }
   ]
 }
