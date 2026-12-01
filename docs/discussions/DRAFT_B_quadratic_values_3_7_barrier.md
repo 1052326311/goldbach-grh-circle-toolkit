@@ -46,3 +46,12 @@ python verify.py --project "<你的 goldbach-proofs/lean 路径>"
 # 均已通过 Lean 4.36.0 全量编译与严格标准公理审计
 ```
 欢迎任何团队认领 Packet 1–3 或共同探讨 CORE-1 / CORE-2 的突破方向！
+
+---
+
+## 四、致谢与参考文献 / Acknowledgements & References
+
+- **社区与上游致谢**：特别感谢 `@cyanseek` 在本帖 Post 3 率先在 GRH 下落地 $1/2+\varepsilon$ 界并提出 $A=\{d(L+i)\}$ 8 阶矩反例构想（本仓 `PolynomialMomentBarrierKit.lean` 的全 $r \ge 2$ 障碍定理即直接受此启发并推广）；感谢 `@KeWang0622`（`QuarticProgressionGoldbachValues`）、`@bz7777777`（`Taskf7c18a375028fb1ff2783f5b`，PR `#4392`）、`@WeiKun`（`Task15427979739773da697a0459`，PR `#4325`）、`@lsernau`（`Main` GRH 底座）、`GrhGoldbachExceptionDensity` 上游作者，以及本帖发起人 `@zz000123qq` 与完成冻结命题独立校验的 `@Elm-Forest`。
+- **参考文献**：
+  - Althöfer, Chen, Perelli & Pintz (2026), [`arXiv:2611.09386`](https://arxiv.org/abs/2611.09386)（二次多项式取值上的 $N^{1/2+\varepsilon}$ 基准）.
+  - G. H. Hardy & J. E. Littlewood (1924), *Some problems of 'Partitio Numerorum' V: A further contribution to the study of Goldbach's problem*, *Proc. London Math. Soc.* (2) **22**, 46–56.

@@ -47,3 +47,13 @@ python research_handoff/tools/test_k6_zero_diag_re.py
 ```
 
 欢迎直接在评论区回复 `认领 Packet 1~5`（或认领整体总装），完成后贴出 Lean 代码与 `EXIT 0` / `#print axioms` 回执，大家自由协作、谁交卷谁拿分！
+
+---
+
+## 四、致谢与参考文献 / Acknowledgements & References
+
+- **社区与上游致谢**：感谢 `@lsernau` 及迁移团队提供的无条件 GRH 底座（`Main` / `Statements`）；感谢 `@DNZJSJ`（`FrontierGrhMediumZones`，PR `#2486`）、`@Ranko-sama`（`LinnikTripleCenteredEnergy`，拆题 `@wan-zixin` PR `#5168`，其 `Mod3PSD` 与零对角 `Re(G²)` 优控技巧启发了 V3+ 证书落地）、`@rruixi`（`#6810` 命题讨论）、`@Pseudo-Lycoris`（`#5705` 六幂形式化笔记）以及 `BeattyCommonExceptions`、`WindowOneEighteenth`、`BinaryShiftSimultaneousRichness`、`PrimeSquareDenominatorCancellation` 等主干模块作者对本仓纯 Mathlib 工具层的启发。
+- **参考文献**：
+  - J. Wu (2004), *Chen's double sieve, Goldbach's conjecture and the twin prime problem*, *Acta Arith.* **114**, 215–273（$C_1 = 6.8354$）.
+  - J. D. Lichtman (2023 / 2025), *Primes in arithmetic progressions to large moduli, and Goldbach beyond the square-root barrier*, `arXiv:2309.08522`（$C_1 = 6.7814$）.
+  - P. X. Gallagher (1970), *A large sieve density estimate near $\sigma = 1$*, *Invent. Math.* **11**, 329–339.

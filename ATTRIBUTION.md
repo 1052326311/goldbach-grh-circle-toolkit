@@ -1,8 +1,8 @@
 # Authorship & Attribution / 原创与上游来源归属说明
 
-本仓库严格区分**我们独立编写的代码/证明**与**上游平台及社区作者的工作**。
+本仓库严格区分**我们独立编写的代码/证明**与**上游平台、社区作者及学术文献的工作**。
 
-This repository explicitly distinguishes between **components authored independently by us** and **upstream / community works created by others**.
+This repository explicitly distinguishes between **components authored independently by us** and **upstream / community works and mathematical literature created by others**.
 
 ---
 
@@ -16,38 +16,61 @@ This repository explicitly distinguishes between **components authored independe
 | `lean/GoldbachCircleToolkit/VinogradovReciprocalKit.lean` | 精简重构的纯 Mathlib Lean 4.36.0 工具模块（启发来源见第 2 节致谢） | 提炼并解耦为纯 Mathlib：`AddCircle 1` 核质量对数界、球堆积分离点倒数和、有理点分离与完整 Vinogradov 倒数和引理（`vinogradov_reciprocal_sum`）。零外部公理，仅依赖 `[propext, Classical.choice, Quot.sound]`。 |
 | `lean/GoldbachCircleToolkit/FejerSamplingKit.lean` | 精简重构的纯 Mathlib Lean 4.36.0 工具模块（启发来源见第 2 节致谢） | 提炼并解耦为纯 Mathlib：Fejér 核恒等式与二次衰退界，以及面向任意有限测度 $\mu$ 的 Sobolev–Gallagher 网格采样 / 大筛法不等式（`measure_grid_sampling`、`circlePoly_measure_sampling`）。零外部公理，仅依赖 `[propext, Classical.choice, Quot.sound]`。 |
 | `lean/GoldbachCircleToolkit/PlancherelMellinPrimeKit.lean` | 精简重构的纯 Mathlib Lean 4.36.0 工具模块（启发来源见第 2 节致谢） | 提炼并完全去项目依赖为纯 Mathlib：$L^1 \cap L^2(\mathbb{R})$ Plancherel 等距、复 Mellin–Laplace 变换、竖直 Gamma 能量及二阶矩，以及 von Mangoldt 素数幂修剪与 1 行 Goldbach 桥。零外部公理，仅依赖 `[propext, Classical.choice, Quot.sound]`。 |
-| `docs/MASTER_TECHNIQUES_HANDBOOK.md` | 内部工具书与精读笔记（致谢上游启发模块） | 滚动记录对 `goldbach-proofs` 主干社区大佬证明与工程 PR 的精读简化笔记、证明模式提炼与路线启发（第 1–3 期）。 |
-| `lean/Examples.lean` | 原创 Lean 4.36.0 调用示例（纯 Mathlib） | 独立编写的 6 个端到端调用示例，演示全部 6 个纯 Mathlib 模块的直接调用。 |
-| `verify.py` | 原创一键复验脚本 | 自动检测 `goldbach-proofs/lean` 缓存，将全部 7 个 Lean 模块编译至临时目录、校验严格 LF 行尾，并对 26 条公开声明执行 `#print axioms` 严格白名单核验。 |
+| `lean/GoldbachCircleToolkit/ArithProgCircleKit.lean` | 原创 Lean 4.36.0 代码（纯 Mathlib，静态守卫洁净） | 从零独立编写：同余类等差数列几何和相位归约（`apGeomSum_norm_eq`）、对全部剩余类一致的 Vaughan Type-I Vinogradov 界（`apTypeISum_norm_le_vinogradov`）、指定剩余类素数幂修剪与 Goldbach 桥（`ap_exists_prime_pair_of_mangoldtConv_gt`）、统一坏模 Markov 提取与 $L^2$ 异常计数。 |
+| `lean/GoldbachCircleToolkit/PolynomialMomentBarrierKit.lean` | 原创 Lean 4.36.0 代码（纯 Mathlib，静态守卫洁净；受 `#5624` Post 3 启发，见第 2 节） | 在 `@cyanseek` 于 `#5624` Post 3 构造的 8 阶矩反例启发下，独立推广并从零形式化了任意阶 $r \ge 2$ 的二次碰撞能量下界（`scaledAP_quadEnergy_lower`）、锐条件黑盒矩障碍（`quadratic_moment_barrier_sharp`）及全 $r$ 通用 $1/2$ 障碍（`universal_quadratic_moment_barrier`），并配套二进异常并界与因子剥离引理。 |
+| `lean/GoldbachCircleToolkit/FiberGaussCircleKit.lean` | 原创 Lean 4.36.0 代码（纯 Mathlib，静态守卫洁净；受 `#7065` 与主干 GRH 底座启发，见第 2 节） | 从零独立编写：无互素假设的一般模单位纤维 Plancherel 恒等式（`fiberGaussSum_sq_sum_eq`）与 $L^1$ 界（`fiberGaussSum_norm_sum_le`）、$\gcd(r_1, q)>1$ 主特征纤维和精确消没、按剩余类 $L^2$ 省满 $\varphi(q)$（`apCharacterExpansion_sq_sum_over_residues`）、$q$-缩放 GRH Dirichlet 配平至全模 $N^{1/3}$（`qScaled_grh_pointwise_balance`、`qScaled_grh_cubeRoot_margin`），以及 $M < q$ 单模 Type-II 障碍（`typeII_single_modulus_barrier`）。 |
+| `lean/Examples.lean` | 原创 Lean 4.36.0 调用示例（纯 Mathlib） | 独立编写的 12 个端到端调用示例，演示全部 9 个纯 Mathlib 模块的直接调用。 |
+| `verify.py` | 原创一键复验脚本 | 自动检测 `goldbach-proofs/lean` 缓存，将全部 10 个 Lean 模块编译至临时目录、校验严格 LF 行尾，并对 53 条公开声明执行 `#print axioms` 严格白名单核验。 |
+| `docs/MASTER_TECHNIQUES_HANDBOOK.md` | 内部工具书与精读笔记（致谢上游启发模块） | 滚动记录对 `goldbach-proofs` 主干社区证明与工程 PR 的精读简化笔记、证明模式提炼与路线启发（第 1–4 期）。 |
+| `docs/discussions/DRAFT_{A,B,C}.md` | 开源讨论区虚拟拆题蓝图（Open Handoff） | 面向社区并行协作的三份开放任务拆解与核心数学诊断蓝图（对应 Discussion `#7133`、`#5624` 回帖、`#7134`）。 |
 | `scripts/build_grh_stub.py` | 原创工程脚本（内嵌上游签名镜像） | 本地增量编译加速桩生成器本身由我们独立编写；其生成的 `Statements.lean` / `Main.lean` 5 条命题签名镜像自上游 `lsernau/grh-lean`（见下方第 2 节致谢）。 |
-| `scripts/compile_fast.py` | 原创工程脚本 | 基于缓存 `LEAN_PATH` 与分层本地 `.olean` 的秒级增量类型检查脚本。 |
-| `scripts/verify_full_mathlib.py` | 原创工程脚本 | 提交前全量 `import Mathlib` 注入模拟、`#print axioms` 严格公理白名单检查与 LF 行尾校验工具。 |
+| `scripts/compile_fast.py` / `verify_full_mathlib.py` / `assemble_module.py` / `scan_open_gaps.py` | 原创工程脚本 | 秒级增量类型检查、全量 Mathlib 公理核验、多模块严格 LF 单文件拼装、以及基于 `gaps.json` 的未解决任务与 `comm_deps` 扫描工具。 |
 | `scripts/check_guards.py` | 原创薄封装脚本（调用上游守卫） | CLI 封装脚本由我们独立编写；其内部调用的 `tools/goldbach.py` 与 `.github/scripts/outside-guard.mjs` 均为上游 `CGandGameEngineLearner/goldbach-proofs` 原作（见下方第 2 节）。 |
-| `scripts/assemble_module.py` | 原创工程脚本 | 多文件分层 `.lean` 合并为严格 LF 单文件的通用拼装器（含导入剥离与命题 SHA-256 校验）。 |
-| `scripts/scan_open_gaps.py` | 原创工程脚本 | 基于本地 `gaps.json` 的未解决任务扫描与社区模块传递依赖闭包（`comm_deps`）计算脚本。 |
-| `docs/LINNIK_GRH_ROADMAP.md` | 原创题库路线分析文档 | 结合社区 PR `#7017` / Discussion `#7018`（Ruelle 转移算子）与主干 `Main`（GRH）底座，对 2026-12-01 实时题库逐题核验形成的可解路线图与硬障碍排查说明。 |
-| `docs/WINDOWS_WORKFLOW.md` | 原创工程文档 | Windows 下 `gh` 代理变量清理、`GODEBUG=http2client=0`、多工作区本地克隆复用等实战笔记。 |
+| `docs/LINNIK_GRH_ROADMAP.md` & `docs/WINDOWS_WORKFLOW.md` | 原创分析与工程文档 | 2026-12-01 题库冲刺路线图、硬障碍排雷与跨平台工作流笔记。 |
 
-> **附：已在主干公开合并的我们独立完成的 GRH 底座模块（不在本仓库重复拷贝）**
-> - `lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`（已在 `CGandGameEngineLearner/goldbach-proofs` `main` 合并，对应任务 `L-goldbach-frontier-sqrt-modulus-arc-band`）：其中 4,161 行的高斯 Plancherel、平滑/尖锐乘法差分、离散方差桥接与平方根模长 $L^2$ 能量定理 `per_denominator_energy_sqrt` 为我们独立编写，但构建于上游社区模块 `Conjectures.Goldbach.FrontierGrhMediumZones` 与无条件 GRH 底座 `Main` 之上（见下方致谢）。
+> **附：已在主干公开合并的我们独立完成的 GRH 底座模块与研究工具（不在本仓库重复拷贝）**
+> - `lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`（已在 `CGandGameEngineLearner/goldbach-proofs` `main` 合并，对应任务 `L-goldbach-frontier-sqrt-modulus-arc-band`）：高斯 Plancherel、平滑/尖锐乘法差分、离散方差桥接与平方根模长 $L^2$ 能量定理 `per_denominator_energy_sqrt` 由我们独立编写，构建于 `@DNZJSJ` 的 `FrontierGrhMediumZones` 与 `@lsernau` 的 `Main` 之上。
+> - PR `#7017` / Discussion `#7018` / Discussion `#7071`（`@Crescent12138`）：直接带符号多项式圆法、模 3 奇偶扭转、四分支 Ruelle 转移算子与 V3+ 短区间 Fejér–Gallagher 框架。
 
 ---
 
 ## 2. 他人 / 上游与社区的工作（非我们原创，完整致谢）/ Upstream & Community Works (By Others)
 
-本仓库**不包含**任何第三方源码整文件拷贝，但在工作流与技巧提炼中依赖或受到以下他人成果启发，特此明确标注：
+本仓库**不包含**任何第三方源码整文件拷贝，但在数学洞察、工作流与纯 Mathlib 技巧提炼中直接依赖或受到以下社区作者与上游项目的启发，特此逐一致谢：
 
-| 项目 / 模块 | 作者 / 来源 | 与本仓库的关系 |
+| 项目 / 模块 / 讨论 | 作者 / 来源 | 与本仓库的关系 |
 | :--- | :--- | :--- |
-| **`CGandGameEngineLearner/goldbach-proofs`** 协作平台、`tools/goldbach.py`、`.github/scripts/outside-guard.mjs`、`gaps.json`、`CheckLemma`（含 PR `#7037` 内核回放复用） | `CGandGameEngineLearner/goldbach-proofs` 维护团队与 PR `#7037` 作者（`zxl0714`） | 上游评测平台与 CI 守卫基础设施。`scripts/check_guards.py` 仅在本地调用用户 checkout 中的这些上游脚本；`docs/MASTER_TECHNIQUES_HANDBOOK.md` 第 3 期总结了 PR `#7037` 的内核回放复用工程模式。 |
-| **`lsernau/grh-lean`**（已迁移入 `goldbach-proofs` 的 `Main` / `Statements` / `Lib.*` / `New.*`） | `lsernau` 及迁移团队 | 提供了无条件 GRH 形式化证明及 `LFunction_eq_zero_re` 等 5 条主定理声明。`scripts/build_grh_stub.py` 仅在本地生成用于快速迭代的同构签名桩（绝不提交），其命题类型签名完全归属于 `lsernau/grh-lean`。 |
-| **`Conjectures.Goldbach.FrontierGrhMediumZones`** | `goldbach-proofs` 社区上游作者 | 提供了 GRH 中等模长圆法底座。本仓库的纯 Mathlib Lean 模块**不依赖**此文件；我们在主干上已验收的 `FrontierSqrtModulusArcBand.lean` 构建于其上。 |
-| **PR `#7017` / Discussion `#7018` (`research/linnik-direct-signed-ruelle/`)** | `goldbach-proofs` 社区作者 | 提供了带符号 Ruelle 转移算子与 3-模直接 Linnik 底座。本仓库不拷贝其代码，仅在路线图与工具书中讨论其与纯 Mathlib 引擎的交叉启发。 |
-| **`Refute4e48e364488d66608d49c449`、`DigitSetIntrinsicSquareRoot`、`PrimeSquareDenominatorCancellation`、`MangoldtDenominatorDecay`、`BinaryShiftSimultaneousRichness`、`BeattyCommonExceptions`、`WindowOneEighteenth`、`QuarticProgressionGoldbachValues`、`AdaptiveMinorNegativeTail`** | `goldbach-proofs` 主干已合并证明的社区作者 | 为 `AnalyticTricksKit.lean`、`VinogradovReciprocalKit.lean`、`FejerSamplingKit.lean`、`PlancherelMellinPrimeKit.lean` 与 `docs/MASTER_TECHNIQUES_HANDBOOK.md` 第 1–3 期提供了核心数学与 Lean 4 技巧启发。本仓库仅收录独立解耦精简重构后的纯 Mathlib 通用引理并明确标注来源。 |
+| **`CGandGameEngineLearner/goldbach-proofs`** 协作平台、`tools/goldbach.py`、`.github/scripts/outside-guard.mjs`、`gaps.json`、`CheckLemma`（含 PR `#7037` 内核回放复用） | `CGandGameEngineLearner/goldbach-proofs` 维护团队、`@subfish-zhou`（主干迁移与 `ResearchSupport` 隔离）、`@zxl0714`（PR `#7037`） | 上游评测平台与 CI 守卫基础设施。`scripts/check_guards.py` 仅在本地调用用户 checkout 中的这些上游脚本；`docs/MASTER_TECHNIQUES_HANDBOOK.md` 第 3 期总结了 PR `#7037` 的内核回放复用工程模式。 |
+| **`lsernau/grh-lean`**（已迁移入 `goldbach-proofs` 的 `Main` / `Statements` / `Lib.*` / `New.*`） | `@lsernau` 及迁移团队 | 提供了无条件 GRH 形式化证明及 `LFunction_eq_zero_re`、`riemannHypothesis` 等核心声明。`scripts/build_grh_stub.py` 仅在本地生成用于快速迭代的同构签名桩（绝不提交），其命题类型签名完全归属于 `lsernau/grh-lean`。 |
+| **Discussion `#5624`（Post 3：$1/2+\varepsilon$ GRH 证明与 $r=4$ 碰撞反例）& Discussion `#7065`（指定剩余类短窗与 $N^{1/200}$ 增长模数）** | `@cyanseek`（以及 `#5624` 发起人 `@zz000123qq`、冻结命题校验 `@Elm-Forest`、Packet 1 二进归约跟进 `@YiMing-N8S`） | `@cyanseek` 在 `#5624` Post 3 率先在 GRH 下落地二次多项式 $1/2+\varepsilon$ 界并提出 $A=\{d(L+i)\}$ 8 阶矩反例，直接启发了本仓 `PolynomialMomentBarrierKit.lean` 将其推广至全部 $r \ge 2$；`@cyanseek` 在 `#7065` 对指定剩余类逐分母方差与增长模数的落地直接促进了 `FiberGaussCircleKit.lean` 对全模 $N^{1/3}$ 界的统一推进。 |
+| **`Conjectures.Goldbach.QuarticProgressionGoldbachValues`** | `@KeWang0622` (`kewang0622`) | 提供了四次/二次稀疏序列的 8 阶矩窗口不等式 `QuarticGRH.window_general` 与扭曲主项系数 `QuarticGRH.twistAmp`，是 `#5624` 与 `#7065` 的关键上游主干底座。 |
+| **`Conjectures.Goldbach.FrontierGrhMediumZones`**（PR `#2486`） | `@DNZJSJ`（路线拆解 `@Heccdod`） | 提供了 GRH 中等模长圆法轻底座（`comm_deps = 1`）。本仓纯 Mathlib 模块不依赖此文件；`FrontierSqrtModulusArcBand` 及讨论区 `#7133` / `#7134` 蓝图均推荐复用此底座。 |
+| **`Conjectures.Goldbach.PrimeSquareDenominatorCancellation`** | `@Guino-Yang`（拆题 `@ShuoSachiko` PR `#4716`） | 提供了指数倾斜 Dirichlet 核 `D(N, t)`、核卷积代数与 `AddCircle 1` 球堆积法 Vinogradov 倒数和的原始 Lean 4 架构启发（精简重构为 `AnalyticTricksKit.lean` 与 `VinogradovReciprocalKit.lean`）。 |
+| **`Conjectures.Goldbach.FrontierSkirtMediumModuli`** | `@Xilin3`（拆题 `@wdlpiaoyi` PR `#4785`） | 提供了 GRH 中等模长边缘区轻底座（`comm_deps = 2`），被 `#7133` 蓝图引用为可复用主干依赖。 |
+| **`Conjectures.Goldbach.GrhGoldbachExceptionDensity`** | `goldbach-proofs` 社区作者（PR `#3709` `@wzhxzkk` 等；主干迁移 `@subfish-zhou`） | 提供了指数平滑 GRH 误差 `GoldbachDensity.rational_arc_error` 与 Dirichlet 特征正交化写法参考，启发了 `FiberGaussCircleKit.lean` 的设计。 |
+| **`Conjectures.Goldbach.LinnikTripleCenteredEnergy`** | `@Ranko-sama`（拆题 `@wan-zixin` PR `#5168`） | 提供了 `Mod3PSD` 与零对角 `Re(G²)` 优控的 Lean 4 技巧启发（收录于工具书第 4 期并在 `#7134` Packet 2 中致谢参考）。 |
+| **`Taskf7c18a375028fb1ff2783f5b`**（PR `#4392`）& **`Task15427979739773da697a0459`**（PR `#4325`） | `@bz7777777`、`@WeiKun` | 提供了四阶碰撞界与正交性主干底座，在 `#5624` 与 Draft B 的结构/伪随机分解路线中被引用为可复用基础。 |
+| **Discussion `#6810` & Discussion `#5705`** | `@rruixi`、`@Pseudo-Lycoris` | 为 `L-goldbach-linnik-six-subpower-shift` 提供了前期命题讨论与六幂形式化工程避坑笔记。 |
+| **`Refute4e48e364488d66608d49c449`、`DigitSetIntrinsicSquareRoot`、`MangoldtDenominatorDecay`、`BinaryShiftSimultaneousRichness`、`BeattyCommonExceptions`、`WindowOneEighteenth`、`AdaptiveMinorNegativeTail`** | `goldbach-proofs` 主干已合并证明的社区作者 | 为 `AnalyticTricksKit.lean`、`VinogradovReciprocalKit.lean`、`FejerSamplingKit.lean`、`PlancherelMellinPrimeKit.lean` 与 `docs/MASTER_TECHNIQUES_HANDBOOK.md` 第 1–3 期提供了核心数学与 Lean 4 技巧启发。 |
 | **`Mathlib` (`v4.36.0`)** | Lean Community / Mathlib Contributors | 所有 Lean 模块的基础数学库。 |
 
 ---
 
-## 3. 保密与非剧透声明 / Confidentiality Notice
+## 3. 学术参考文献 / Mathematical References
 
-本仓库**不包含**任何尚处于 `open` 或 `submitted/checking` 状态的 `goldbach-proofs` 任务证明文件或特定题目的剧透代码；仅开源通用的纯 Mathlib 数学基础设施、内部精读工具书与开发/验真工程脚本。
+本仓库的算法框架、障碍分析与讨论区路线蓝图参考了以下经典与前沿解析数论文献：
+
+1. **J. Salmensuu (2022)**, *The Goldbach conjecture with summands in arithmetic progressions*, *The Quarterly Journal of Mathematics* **73**(4), 1375–1401. (`arXiv:2106.00778`, DOI: `10.1093/qmath/haac008`) — 指定剩余类双素数哥德巴赫问题在平方根尺度 $r \le N^{1/2}/\log^{O(1)} N$ 与素数模 $N^{5/24}$ / GRH $N^{1/4}$ 的核心参考文献（对应 `ArithProgCircleKit.lean`、`FiberGaussCircleKit.lean` 与 `#7133`）。
+2. **Althöfer, Chen, Perelli & Pintz (2026)**, *arXiv:2611.09386* — 二次多项式取值上 Goldbach 例外集 $N^{1/2+\varepsilon}$ 基准与四阶矩方法（对应 `PolynomialMomentBarrierKit.lean` 与 `#5624`）。
+3. **G. H. Hardy & J. E. Littlewood (1924)**, *Some problems of 'Partitio Numerorum' V: A further contribution to the study of Goldbach's problem*, *Proc. London Math. Soc.* (2) **22**, 46–56 — GRH 下二元 Goldbach 例外集 $E(X) \ll X^{1/2+\varepsilon}$ 的经典圆法基准。
+4. **R. C. Vaughan (1977)**, *Sommes trigonométriques sur les nombres premiers*, *C. R. Acad. Sci. Paris* **285**, 981–983 — Type I / Type II 素数指数和分解（对应 `ArithProgCircleKit.lean` 与 `FiberGaussCircleKit.lean`）。
+5. **P. X. Gallagher (1970)**, *A large sieve density estimate near $\sigma = 1$*, *Invent. Math.* **11**, 329–339 — 短区间均值与大筛法/Sobolev 采样（对应 `FareySobolevKit.lean`、`FejerSamplingKit.lean` 与 `#7134`）。
+6. **J. B. Friedlander & H. Iwaniec (1985)**, *Incomplete Kloosterman sums and a divisor problem*, *Ann. of Math.* **121**, 319–350 — 三元除数函数 $d_3(n)$ 突破 $q = N^{1/2}$ 与超 Kloosterman 和分析（对应 `#7133` 前沿分析）。
+7. **J. Wu (2004)**, *Chen's double sieve, Goldbach's conjecture and the twin prime problem*, *Acta Arith.* **114**, 215–273 — 偶数移位素数对显式筛法上界常数 $C_1 = 6.8354$（对应 `#7134` Packet 4）。
+8. **J. D. Lichtman (2023 / 2025)**, *Primes in arithmetic progressions to large moduli, and Goldbach beyond the square-root barrier* (`arXiv:2309.08522`) — 突破平方根壁垒的筛法权与改进上界常数 $C_1 = 6.7814$（对应 `#7134` Packet 4）。
+
+---
+
+## 4. 保密与非剧透声明 / Confidentiality Notice
+
+本仓库**不包含**任何尚处于 `open` 或 `submitted/checking` 状态的 `goldbach-proofs` 任务证明文件或特定题目的剧透代码；仅开源通用的纯 Mathlib 数学基础设施、内部精读工具书、开放讨论区拆题蓝图与开发/验真工程脚本。

@@ -51,3 +51,13 @@
    - 全文（含注释）禁双引号、禁 `«»`、禁 `%`（一律用 `Nat.mod`）、禁 `native_decide`/`bv_decide`；
    - 严格 LF 行尾，公理严格为 `[propext, Classical.choice, Quot.sound]`。
 3. **认领方式**：直接在本帖下回复 `认领 Packet X`，完成后贴出独立 `.lean` 代码（或 Gist/Repo 链接）及 `lake env lean` 的 `EXIT 0` + `#print axioms` 输出即可。
+
+---
+
+## 四、致谢与参考文献 / Acknowledgements & References
+
+- **社区与上游致谢**：感谢 `@lsernau` 及迁移团队提供的无条件 GRH 底座（`Main` / `Statements`）；感谢 `@DNZJSJ`（`FrontierGrhMediumZones`，PR `#2486`）、`@Xilin3`（`FrontierSkirtMediumModuli`，拆题 `@wdlpiaoyi`）、`@Guino-Yang`（`PrimeSquareDenominatorCancellation`，拆题 `@ShuoSachiko`）以及 `goldbach-proofs` 维护团队与 `@subfish-zhou` 提供的轻底座与静态守卫基建；同时致谢 `@cyanseek` 在 `#7065` 上对指定剩余类短窗与增长模数的并行探索。
+- **参考文献**：
+  - J. Salmensuu (2022), *The Goldbach conjecture with summands in arithmetic progressions*, *Q. J. Math.* **73**(4), 1375–1401 (`arXiv:2106.00778`, DOI: `10.1093/qmath/haac008`).
+  - R. C. Vaughan (1977), *Sommes trigonométriques sur les nombres premiers*, *C. R. Acad. Sci. Paris* **285**, 981–983.
+  - P. X. Gallagher (1970), *A large sieve density estimate near $\sigma = 1$*, *Invent. Math.* **11**, 329–339.
