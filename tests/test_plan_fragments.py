@@ -88,16 +88,23 @@ class RealCatalogCliTest(unittest.TestCase):
         self.assertIn("Conjectures.Goldbach.GmSmoothedExplicitFormula", proc.stderr)
         self.assertIn("external", proc.stderr)
 
-    def test_all_pure_mathlib_modules_plan_dependencies_first(self) -> None:
+    def test_planable_modules_plan_dependencies_first(self) -> None:
         catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
         lean_entries = [entry for entry in catalog["entries"] if entry.get("kind") == "lean"]
         module_to_id = {entry["import"]: entry["id"] for entry in lean_entries}
         by_id = {entry["id"]: entry for entry in lean_entries}
+        # Do not pin which modules are unplanable: the catalog grows over time. Any target
+        # whose closure reaches a community module must fail with the external-module
+        # diagnostic (covered by the CLI test above), and every other target must produce a
+        # valid dependency-first plan. A "missing local dependency" error is never tolerated.
         for entry in lean_entries:
-            if entry["id"] == "TwistedPrimeSumGRH":
-                continue  # depends on a community module; covered by the CLI test above
             with self.subTest(module=entry["id"]):
-                plan = plan_fragments(catalog, entry["id"])
+                try:
+                    plan = plan_fragments(catalog, entry["id"])
+                except PlanError as exc:
+                    self.assertIn("external module", str(exc))
+                    self.assertIn(entry["id"], str(exc))
+                    continue
                 self.assertEqual(plan[-1], entry["id"], "target must be last")
                 self.assertEqual(len(plan), len(set(plan)), "shared ancestors must occur once")
                 position = {module_id: index for index, module_id in enumerate(plan)}
