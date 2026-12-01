@@ -138,6 +138,70 @@ def enclosure(candidate, scale, minimum, basis, sixth):
     return minimum - lost, finite_cost + (C1 - 2) * cb * t4
 
 
+def sqrt_up(n):
+    root = isqrt(n)
+    return root + (root * root != n)
+
+
+def taylor_upper(row, u, v, d):
+    # Centre (u+iv)/d, box radius <= sqrt(2)/d. Common denominator 2*d^k.
+    k = len(row) - 1
+    powers = [(1, 0)]
+    for _ in range(k):
+        a, b = powers[-1]
+        powers.append((a * u - b * v, a * v + b * u))
+    twice_sum = 0
+    for j in range(k + 1):
+        coefficients = [comb(a, j) * row[a] * d ** (k - a) for a in range(j, k + 1)]
+        re = sum(c * w[0] for c, w in zip(coefficients, powers))
+        im = sum(c * w[1] for c, w in zip(coefficients, powers))
+        # 2*(sqrt(2))^j <= (2 or 3)*2^(j//2).
+        twice_sum += (3 if j % 2 else 2) * 2 ** (j // 2) * sqrt_up(re * re + im * im)
+    return F(twice_sum, 2 * d**k)
+
+
+def distance_sq(i, j, n):
+    # Minimum |w|^2 in the square [i,i+1]/n x [j,j+1]/n (j>=0).
+    return F(max(i, -1 - i, 0) ** 2 + j * j, n * n)
+
+
+def verify_inner_polydisc(candidate, h, max_depth=16):
+    if not 0 < h <= 1:
+        raise ValueError("inner radius must be in (0, 1]")
+    worst = F(0)
+    boxes = 0
+    for reverse in (False, True):
+        bg, bx, bxy, by = candidate["B"]
+        rows = candidate["P"]
+        if reverse:
+            bx, by = by, bx
+            rows = [row[::-1] for row in rows]
+        # Real coefficients allow restriction to the upper half of |w|<=1.
+        stack = [(-1, 0, 1, 0), (0, 0, 1, 0)]
+        while stack:
+            i, j, n, depth = stack.pop()
+            boxes += 1
+            r2 = distance_sq(i, j, n)
+            if r2 > 1:
+                continue
+            cost = bg * distance_sq(i + n, j, n) ** 2 + bx * r2**2 + bxy * r2 + by
+            major = sum(
+                h**k * taylor_upper(row, 2 * i + 1, 2 * j + 1, 2 * n)
+                for k, row in enumerate(rows)
+            )
+            if cost > 0 and major <= cost:
+                worst = max(worst, major / cost)
+                continue
+            if depth >= max_depth:
+                raise ValueError(
+                    f"pointwise check inconclusive on box {(i, j, n, reverse)}"
+                )
+            stack.extend(
+                (2 * i + p, 2 * j + q, 2 * n, depth + 1) for p in (0, 1) for q in (0, 1)
+            )
+    return boxes, worst
+
+
 def read_candidates(path):
     data = json.loads(path.read_text(encoding="utf8"))
     scale, candidates = data["scale"], data["candidates"]
@@ -167,6 +231,12 @@ def main():
     parser.add_argument(
         "coefficients", type=Path, help="JSON with common scale and P/B coefficients"
     )
+    parser.add_argument(
+        "--inner-radius",
+        type=F,
+        metavar="H",
+        help="also prove |P| <= B on max(|x|, |y|) <= H (e.g. 7/40)",
+    )
     args = parser.parse_args()
     try:
         scale, candidates = read_candidates(args.coefficients)
@@ -185,6 +255,14 @@ def main():
         if lower > 0:
             line += f", major/cost >= {floor(10**6 * lower / upper)}/10^6"
         print(line)
+        if args.inner_radius is not None:
+            try:
+                boxes, ratio = verify_inner_polydisc(c, args.inner_radius)
+            except ValueError as exc:
+                parser.exit(1, f"{exc}\n")
+            print(
+                f"  pointwise on radius {args.inner_radius}: {boxes} boxes, |P| <= ({ratio}) B"
+            )
 
 
 if __name__ == "__main__":

@@ -70,3 +70,14 @@ class WheelCertificateTest(unittest.TestCase):
                 self.assertLess(max(Fraction(0), up - Fraction(1, 10**8)) ** 2, value)
             else:
                 self.assertEqual(up, 0)
+
+    def test_polydisc_covers_both_axes(self):
+        # y^4/8 <= |x|^4 + |y|^4. Reverse the imbalance and it fails at y=0.
+        p = [[1, 0, 0, 0, 0], [0] * 6, [0] * 7]
+        candidate = {"P": p, "B": [0, 8, 0, 8]}
+        boxes, bound = cert.verify_inner_polydisc(candidate, Fraction(1, 6))
+        self.assertGreater(boxes, 0)
+        self.assertLessEqual(bound, 1)
+        p[0][-1] = 9
+        with self.assertRaisesRegex(ValueError, "inconclusive"):
+            cert.verify_inner_polydisc(candidate, Fraction(1, 6), max_depth=3)
