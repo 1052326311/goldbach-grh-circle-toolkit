@@ -38,6 +38,19 @@ example (n : ℕ) (β : ℝ) :
 /-- Main term for the trivial character: `‖Wm‖ ≤ min (2N) (1/|η|)`. -/
 example {N H η : ℝ} (hH : 0 < H) (hN : 3 / 2 ≤ N) : ‖Wm N H η‖ ≤ 2 * N := norm_Wm_le hH hN
 
+/-- Major arcs: the sum near `a/q` against the main term `μ(q)/φ(q) · Wm N √N η`. -/
+example (hGRH : GRHH) := major_arc hGRH
+
+/-- Every real `β`: Dirichlet approximation picks `q² ≤ N` and the pointwise GRH bound follows. -/
+example (hGRH : GRHH) := all_beta_bound hGRH
+
+/-- Exponential weight `e^{-n/X}`, uniform in the truncation `M`. -/
+example (hGRH : GRHH) := exp_twisted_bound hGRH
+
+#print axioms TwistedGRH.major_arc
+#print axioms TwistedGRH.major_arc_smooth
+#print axioms TwistedGRH.all_beta_bound
+#print axioms TwistedGRH.exp_twisted_bound
 #print axioms TwistedGRH.sharp_twisted_bound
 #print axioms TwistedGRH.residue_twisted_bound
 #print axioms TwistedGRH.eps_bound

@@ -37,6 +37,9 @@ The imports are `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`; 
 3. Smooth weight `wt N H`, χ primitive, with main term `Wm`: `TwistedGRH.twisted_prim hGRH`. Bound the main term with `norm_Wm_le` (≤ 2N) and `norm_Wm_le_inv` (≤ 1/|η|).
 4. Smooth weight, any χ ≠ 1: `obtain ⟨K, hK, hb⟩ := TwistedGRH.exists_TP hGRH`, then `TwistedGRH.char_bound_all hb …`.
 5. Near a rational: `TwistedGRH.main_bound hK hb a β …`. For the N^ε form, `TwistedGRH.eps_bound hGRH ε hε` gives `.1` (all n) and `.2` (primes, factor 2).
+6. Major arcs with the main term, μ(q)/φ(q)·Wm(N, √N, η) at a/q + η: `TwistedGRH.major_arc hGRH`. With the smooth weight, use `TwistedGRH.major_arc_smooth`.
+7. An arbitrary real β (minor-arc style): `TwistedGRH.all_beta_bound hGRH` returns q, a with q² ≤ N, gcd(a, q) = 1 and |β − a/q| ≤ 1/(q√N), together with the bound.
+8. Exponential weight e^{−n/X}, χ ≠ 1, any truncation: `TwistedGRH.exp_twisted_bound hGRH`. The bound is C(log²X(√X + √|η|X) + q log X).
 
 Every result is `∃ K, 0 < K ∧ ∀ …`, so destructure it once and instantiate.
 
@@ -71,7 +74,8 @@ exact (hN0 N q hN a β hq hqN hcop hβ).1                -- .2 for prime-only su
 - **Filters over `Finset.range N`:** write `fun n : ℕ => ((n : ℕ) : ZMod q) = a`. Otherwise `n` elaborates as `ZMod q`.
 - **Two copies of the module:** if your file already contains the GenQ or BigQ templates, rename one namespace pair.
 - **Constants:** K is not explicit, so numerical thresholds (for example "for x ≥ 10¹²") cannot come from this module.
-- **Weights:** only the sharp cutoff and `wt` are covered. For an exponential weight, use partial summation against `sharp_twisted_bound` (guide, recipe C); that step is not formalized.
+- **Weights:** the sharp cutoff, `wt` and e^{−n/X} are covered. For another nonincreasing weight, copy the block-and-summation-by-parts template in `exp_twisted_bound` (guide, recipe C).
+- **Guard words in comments:** besides the list above, `prefix` and `partial` are refused even inside docstrings.
 
 ## Verification checklist
 
