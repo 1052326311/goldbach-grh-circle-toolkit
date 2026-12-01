@@ -559,6 +559,32 @@
       "output": "三道平台静态守卫结果与退出码"
     },
     {
+      "id": "check_links",
+      "kind": "cli",
+      "stage": "verify",
+      "summary": "离线检查 Markdown 相对链接（跳过代码块、外链与锚点）",
+      "path": "scripts/check_links.py",
+      "argv": [
+        "python",
+        "scripts/check_links.py"
+      ],
+      "requires": "无（离线运行）",
+      "output": "断链列表与汇总；有断链时退出码 1"
+    },
+    {
+      "id": "check_readme_counts",
+      "kind": "cli",
+      "stage": "verify",
+      "summary": "从仓库真实状态派生并校验 README/ATTRIBUTION/文档中的手写计数",
+      "path": "scripts/check_readme_counts.py",
+      "argv": [
+        "python",
+        "scripts/check_readme_counts.py"
+      ],
+      "requires": "无需网络；在仓库根运行",
+      "output": "派生真值与不一致列表；有漂移时退出码 1"
+    },
+    {
       "id": "verify",
       "kind": "cli",
       "stage": "verify",
@@ -650,6 +676,24 @@
       ],
       "requires": "Python 3.10+（标准库）",
       "output": "有理数算术裕度，逐点条件见报告",
+      "references": [
+        "research_handoff/reports/k6_full_modulus_margin.md"
+      ]
+    },
+    {
+      "id": "certify_k6_markov_witness",
+      "kind": "experiment",
+      "stage": "sieve-linnik",
+      "summary": "用平稳四进制整数边流给出固定 K=6 候选在压力凸体内的逐点比值下界",
+      "path": "research_handoff/tools/certify_k6_markov_witness.py",
+      "argv": [
+        "python",
+        "research_handoff/tools/certify_k6_markov_witness.py",
+        "research_handoff/tools/k6_wheel_candidates.json",
+        "research_handoff/tools/k6_markov_flow.json"
+      ],
+      "requires": "Python 3.10+（标准库）",
+      "output": "熵检验和向外舍入的比值区间；证实严格超出指定因子时退出 0",
       "references": [
         "research_handoff/reports/k6_full_modulus_margin.md"
       ]
