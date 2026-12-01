@@ -208,7 +208,14 @@ class AssembleModuleCliTest(unittest.TestCase):
         self.assertNotIn("\r", merged)
         self.assertEqual(merged.count("import Mathlib"), 1)
         self.assertEqual(merged.count("import Toolkit.Base"), 1)
-        self.assertNotIn("import GoldbachCircleToolkit.Sibling", merged)
+        # #47: a layer import the base does not declare is hoisted to the end of
+        # the base header (dropping it would break compilation), so it must
+        # appear exactly once and before the first body token.
+        self.assertEqual(merged.count("import GoldbachCircleToolkit.Sibling"), 1)
+        self.assertLess(
+            merged.index("import GoldbachCircleToolkit.Sibling"),
+            merged.index("theorem base_ok"),
+        )
         self.assertLess(merged.index("theorem base_ok"), merged.index("theorem layer_ok"))
         self.assertLess(merged.index("theorem layer_ok"), merged.index("theorem footer_ok"))
         self.assertTrue(merged.endswith("\n"))
