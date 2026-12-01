@@ -10,7 +10,7 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 
 ## 一、工具清单与归属总览 / Inventory & Provenance
 
-### A. 纯 Mathlib Lean 4.36.0 数学模块（6 大模块，0 `sorry`，严格标准公理集）
+### A. 纯 Mathlib Lean 4.36.0 数学模块（8 大模块，0 `sorry`，严格标准公理集）
 
 全部已通过 Lean `v4.36.0` + 全量 `import Mathlib` 编译与 `#print axioms` 审计，公理严格仅为 `[propext, Classical.choice, Quot.sound]`（**不依赖 GRH，不依赖任何 `goldbach-proofs` 社区模块**）：
 
@@ -35,14 +35,24 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
    - **Fejér 核全套工具**：`distInt`、`fejerWeight`、`fejerKernel`、**`fejer_identity`**（精确三角权展开）、`norm_phase_sub_one_ge`、**`fejerKernel_le_inv_sq`**（$O(L^{-2}\| \alpha \|^{-2})$ 二次衰减）。
    - **任意有限测度的 Sobolev–Gallagher 网格采样（通用大筛法）**：`cell_sobolev_upper`、**`measure_grid_sampling`**、`circlePoly_parseval`、**`circlePoly_measure_sampling`**（对任意网格质量 $\le B$ 的有限测度 $\mu$ 给出 $\int_0^1 |P(x)|^2 d\mu \le (2+4\pi^2) M B \sum |c_j|^2$）。
 
-6. **[`lean/GoldbachCircleToolkit/PlancherelMellinPrimeKit.lean`](./lean/GoldbachCircleToolkit/PlancherelMellinPrimeKit.lean)**（420 行，纯 Mathlib 精简工具集，归属致谢见 `ATTRIBUTION.md`）
+6. **[`lean/GoldbachCircleToolkit/PlancherelMellinPrimeKit.lean`](./lean/GoldbachCircleToolkit/PlancherelMellinPrimeKit.lean)**（439 行，纯 Mathlib 精简工具集，归属致谢见 `ATTRIBUTION.md`）
    - **实直线 $L^1 \cap L^2$ Plancherel 等距**：**`plancherel_L1_L2`**（桥接 Mathlib 的具体积分 `𝓕 f` 与抽象 `Lp.norm_fourier_eq`）。
    - **复 Mellin–Laplace 变换与竖直 Gamma 能量**：**`complex_mellin_exp`**（全纯延拓证 $\int_0^\infty t^{s-1} e^{-zt} dt = \Gamma(s) z^{-s}$）、**`gamma_vertical_energy`**（精确等式）、**`gamma_vertical_energy_sq`**（带 $t^2$ 权重的竖直二阶矩上界）。
    - **von Mangoldt 素数幂修剪与 1 行 Goldbach 桥**：`nonPrimeMangoldt_sum_le`、**`mangoldtConv_le_primePairCount`**、**`exists_prime_pair_of_mangoldtConv_gt`**。
 
-7. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
-   - 提供 6 个端到端可编译调用示例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`、`vinogradovHalfDemo`、`fejerQuarterDecayDemo`、`primePairBridgeDemo`。
-   - `verify.py` 自动编译全部 7 个 Lean 模块至临时目录、校验严格 LF 行尾，并对 **26 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
+7. **[`lean/GoldbachCircleToolkit/ArithProgCircleKit.lean`](./lean/GoldbachCircleToolkit/ArithProgCircleKit.lean)**（354 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
+   - **剩余类几何和与对全部 $a$ 一致的 Vaughan Type-I 界**：`apGeomSum_norm_eq`（偏移 $a$ 完全吸收进单位模相位）、`apGeomSum_norm_le_kernel`、**`apTypeISum_norm_le_vinogradov`**（对重标频率 $q\alpha$ 联动 `VinogradovReciprocalKit`，在 $q \le \sqrt{N}/(\log N)^A$ 上对全部剩余类一致成立）。
+   - **指定剩余类素数幂修剪与 1 行桥**：`apMangoldtConv_le_primePairCount`、**`ap_exists_prime_pair_of_mangoldtConv_gt`**（直接对接 `p + r = n ∧ p ≡ a ∧ r ≡ b (mod q)`）。
+   - **一致坏模提取与 $L^2$ 例外计数**：**`markov_exceptional_moduli_set`**、`l2_exception_count_le`。
+
+8. **[`lean/GoldbachCircleToolkit/PolynomialMomentBarrierKit.lean`](./lean/GoldbachCircleToolkit/PolynomialMomentBarrierKit.lean)**（405 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
+   - **纤维 Cauchy–Schwarz 与任意阶二次加性能量下界**：`collisionCount_ge_sq_div_image`、**`scaledAP_quadEnergy_lower`**（对缩放等差集 `scaledAP d L` 给出 $E_r \ge L^{2r-2}/(4r)$）。
+   - **全 $r \ge 2$ 通用二次黑盒矩障碍定理**：**`quadratic_moment_barrier_sharp`**（锐条件 $\eta + \alpha\beta < (2r-2)\alpha$）与 **`universal_quadratic_moment_barrier`**（严格证明对任意 $r \ge 2$、任意目标指数 $\alpha \in (0, 1/2)$ 如 $3/7$，黑盒 $L^{2r}$ 能量界均无法突破 $1/2$ 壁垒）。
+   - **结构/伪随机分解与二进异常集总装**：`divisor_split_card`、**`dyadic_power_union_bound`**。
+
+9. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
+   - 提供 9 个端到端可编译调用示例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`、`vinogradovHalfDemo`、`fejerQuarterDecayDemo`、`primePairBridgeDemo`、`apPrescribedResidueBridgeDemo`、`quadraticThreeSeventhsBarrierDemo`、`universalSixthMomentBarrierDemo`。
+   - `verify.py` 自动编译全部 9 个 Lean 模块至临时目录、校验严格 LF 行尾，并对 **41 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
 
 > **关联已合并主干模块（上游平台已公开）**：我们独立完成的平方根模长 $L^2$ 能量底座 `per_denominator_energy_sqrt` 已随 `L-goldbach-frontier-sqrt-modulus-arc-band` 验收合并至上游主干 [`lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`](https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean)（构建于社区作者的 `Conjectures.Goldbach.FrontierGrhMediumZones` 与 `lsernau/grh-lean` 的 `Main` 之上）。
 

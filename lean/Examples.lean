@@ -9,6 +9,8 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `VinogradovReciprocalKit`
 - `FejerSamplingKit`
 - `PlancherelMellinPrimeKit`
+- `ArithProgCircleKit`
+- `PolynomialMomentBarrierKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -17,6 +19,8 @@ import GoldbachCircleToolkit.AnalyticTricksKit
 import GoldbachCircleToolkit.VinogradovReciprocalKit
 import GoldbachCircleToolkit.FejerSamplingKit
 import GoldbachCircleToolkit.PlancherelMellinPrimeKit
+import GoldbachCircleToolkit.ArithProgCircleKit
+import GoldbachCircleToolkit.PolynomialMomentBarrierKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -131,5 +135,29 @@ theorem primePairBridgeDemo {n : ℕ} (hn : 1 ≤ n)
       ∑ k ∈ range (n + 1), vonMangoldt k * vonMangoldt (n - k)) :
     ∃ p q : ℕ, Nat.Prime p ∧ Nat.Prime q ∧ p + q = n :=
   exists_prime_pair_of_mangoldtConv_gt hn hgt
+
+/-- Example 7: Prescribed-residue Goldbach bridge (`ArithProgCircleKit`):
+whenever the residue-filtered von Mangoldt convolution exceeds `4 √n (log n)²`,
+`n` admits primes `p + r = n` with `p ≡ a (mod q)` and `r ≡ b (mod q)`. -/
+theorem apPrescribedResidueBridgeDemo {q a b n : ℕ} (hn : 1 ≤ n)
+    (hgt : 4 * Real.sqrt n * (Real.log n) ^ 2 < apMangoldtConv q a b n) :
+    ∃ p r : ℕ, Nat.Prime p ∧ Nat.Prime r ∧ p + r = n ∧ Nat.mod p q = a ∧ Nat.mod r q = b :=
+  ap_exists_prime_pair_of_mangoldtConv_gt hn hgt
+
+/-- Example 8a: Sharp 8th-moment barrier reproducing `#5624` Post 3 (`r = 4`, `α = 3 / 7`,
+`η = 1 / 14`, `β = 17 / 3`, where `η + α β = 35 / 14 < 36 / 14 = 6 α`). -/
+theorem quadraticThreeSeventhsBarrierDemo (C : ℝ) (hC : 0 < C) (N₀ : ℕ) :
+    ∃ N : ℕ, N₀ ≤ N ∧ ∃ A : Finset ℕ, A ⊆ Finset.Icc 1 N ∧
+      C * (N : ℝ) ^ (1 / 14 : ℝ) * (A.card : ℝ) ^ (17 / 3 : ℝ) < (quadEnergy 4 A : ℝ) :=
+  quadratic_moment_barrier_sharp (r := 4) (by decide) (α := 3 / 7)
+    (by norm_num) (by norm_num) hC (by norm_num) N₀
+
+/-- Example 8b: Universal 6th-moment (`r = 3`) barrier at `α = 3 / 7` (`η = 0`, `β = 11 / 3`),
+showing even L⁶ black-box moment methods fail to break the quadratic `1 / 2` barrier. -/
+theorem universalSixthMomentBarrierDemo (C : ℝ) (hC : 0 < C) (N₀ : ℕ) :
+    ∃ N : ℕ, N₀ ≤ N ∧ ∃ A : Finset ℕ, A ⊆ Finset.Icc 1 N ∧
+      C * (N : ℝ) ^ (0 : ℝ) * (A.card : ℝ) ^ (11 / 3 : ℝ) < (quadEnergy 3 A : ℝ) :=
+  universal_quadratic_moment_barrier (r := 3) (by decide) (α := 3 / 7)
+    (by norm_num) (by norm_num) hC (by norm_num) N₀
 
 end GoldbachCircleToolkitExamples

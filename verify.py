@@ -46,11 +46,26 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkit.gamma_vertical_energy_sq",
     "GoldbachCircleToolkit.mangoldtConv_le_primePairCount",
     "GoldbachCircleToolkit.exists_prime_pair_of_mangoldtConv_gt",
+    "GoldbachCircleToolkit.apGeomSum_norm_le_kernel",
+    "GoldbachCircleToolkit.apTypeISum_norm_le_vinogradov",
+    "GoldbachCircleToolkit.apMangoldtConv_le_primePairCount",
+    "GoldbachCircleToolkit.ap_exists_prime_pair_of_mangoldtConv_gt",
+    "GoldbachCircleToolkit.markov_exceptional_moduli_set",
+    "GoldbachCircleToolkit.l2_exception_count_le",
+    "GoldbachCircleToolkit.collisionCount_ge_sq_div_image",
+    "GoldbachCircleToolkit.scaledAP_quadEnergy_lower",
+    "GoldbachCircleToolkit.quadratic_moment_barrier_sharp",
+    "GoldbachCircleToolkit.universal_quadratic_moment_barrier",
+    "GoldbachCircleToolkit.divisor_split_card",
+    "GoldbachCircleToolkit.dyadic_power_union_bound",
     "GoldbachCircleToolkitExamples.shortWindowSobolevDemo",
     "GoldbachCircleToolkitExamples.greedyHittingSetDemo",
     "GoldbachCircleToolkitExamples.vinogradovHalfDemo",
     "GoldbachCircleToolkitExamples.fejerQuarterDecayDemo",
     "GoldbachCircleToolkitExamples.primePairBridgeDemo",
+    "GoldbachCircleToolkitExamples.apPrescribedResidueBridgeDemo",
+    "GoldbachCircleToolkitExamples.quadraticThreeSeventhsBarrierDemo",
+    "GoldbachCircleToolkitExamples.universalSixthMomentBarrierDemo",
 ]
 
 
@@ -88,6 +103,8 @@ def main() -> int:
         ("GoldbachCircleToolkit.VinogradovReciprocalKit", lean_root / "GoldbachCircleToolkit" / "VinogradovReciprocalKit.lean"),
         ("GoldbachCircleToolkit.FejerSamplingKit", lean_root / "GoldbachCircleToolkit" / "FejerSamplingKit.lean"),
         ("GoldbachCircleToolkit.PlancherelMellinPrimeKit", lean_root / "GoldbachCircleToolkit" / "PlancherelMellinPrimeKit.lean"),
+        ("GoldbachCircleToolkit.ArithProgCircleKit", lean_root / "GoldbachCircleToolkit" / "ArithProgCircleKit.lean"),
+        ("GoldbachCircleToolkit.PolynomialMomentBarrierKit", lean_root / "GoldbachCircleToolkit" / "PolynomialMomentBarrierKit.lean"),
         ("Examples", lean_root / "Examples.lean"),
     ]
     for _, src in mods:
@@ -144,6 +161,8 @@ def main() -> int:
             "import GoldbachCircleToolkit.VinogradovReciprocalKit",
             "import GoldbachCircleToolkit.FejerSamplingKit",
             "import GoldbachCircleToolkit.PlancherelMellinPrimeKit",
+            "import GoldbachCircleToolkit.ArithProgCircleKit",
+            "import GoldbachCircleToolkit.PolynomialMomentBarrierKit",
             "import Examples",
             "",
         ] + [f"#print axioms {d}" for d in AUDIT_DECLS]
@@ -166,13 +185,10 @@ def main() -> int:
             return res.returncode
 
         found_map: dict[str, set[str]] = {}
-        for line in res.stdout.splitlines():
-            m = re.match(r"^'([^']+)' depends on axioms:\s*\[([^\]]*)\]", line.strip())
-            if m:
-                found_map[m.group(1)] = {a.strip() for a in m.group(2).split(",") if a.strip()}
-            m0 = re.match(r"^'([^']+)' does not depend on any axioms", line.strip())
-            if m0:
-                found_map[m0.group(1)] = set()
+        for m in re.finditer(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", res.stdout, re.S):
+            found_map[m.group(1)] = {a.strip() for a in m.group(2).split(",") if a.strip()}
+        for m0 in re.finditer(r"'([^']+)'\s+does not depend on any axioms", res.stdout):
+            found_map[m0.group(1)] = set()
 
         for decl in AUDIT_DECLS:
             if decl not in found_map:
