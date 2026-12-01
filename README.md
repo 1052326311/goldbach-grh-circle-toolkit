@@ -16,12 +16,12 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 - 📚 **[弱哥猜与哥猜社区实用工具分类总目录 (`docs/COMMUNITY_TOOLS_CATALOG.md`)](./docs/COMMUNITY_TOOLS_CATALOG.md)**：系统收录截至 `2026-12-01` 社区近期提交的弱哥猜适配桥（`Migrated/Adapter/`、`calr3`、`nisbenz`）、主干 26 个官方圆法工具模块、独立 Lean 工具 PR（轮模/二维筛/RH-Mertens/中心化 BV/三次 8 阶矩/Linnik 重数/Type-II 七模块簇）与多 Agent/核验工程工具（`goldbach-proof-teams`、`lean-prune-tools`、`WESSELL0` 等），并与本仓模块一一对照。
 - 📖 **[社区大佬解析数论工具书 (`docs/MASTER_TECHNIQUES_HANDBOOK.md`)](./docs/MASTER_TECHNIQUES_HANDBOOK.md)**：滚动精读主干高分证明提炼的高复用 Lean 4 证明技法（第 1–4 期）及高频主干底座 `comm_deps ≤ 16` 速查表。
 
-### 本仓 15 个纯 Mathlib 模块功能分组（全量 `verify.py` 143/143 通过）
+### 本仓 16 个纯 Mathlib 模块功能分组（全量 `verify.py` 166/166 通过）
 
 | 功能分组 | 本仓模块 | 核心解决什么问题 |
 | :--- | :--- | :--- |
 | **圆法核、采样与解析引擎** | `FareySobolevKit`、`AnalyticTricksKit`、`VinogradovReciprocalKit`、`FejerSamplingKit`、`PlancherelMellinPrimeKit` | Farey 剖分、Gallagher–Sobolev 短窗、Kronecker 证伪、指数倾斜 Dirichlet 核、Vinogradov 倒数和、任意测度大筛法、Plancherel/Mellin 与 1 行素数幂修剪 |
-| **指定剩余类、纤维与模 $q$ 方差圆法** | `ArithProgCircleKit`、`FiberGaussCircleKit`、`PrescribedResiduePacketsAC`、`CongruenceVarianceCircleKit` | 同余类一致 Vaughan Type-I、无互素假设纤维 Plancherel 与 $q$-缩放 GRH $N^{1/3}$ 配平、全模互素奇异级数一致下界、主特征纤维 DFT = Ramanujan 和精确恒等式、Hölder–Ramanujan 公式与模 $q$ 次弧 $\sup\times L^1$ 能量/三区间 $(Q, W)$ 配平 |
+| **指定剩余类、纤维、Kloosterman 与超越 $\sqrt{X}$ 色散圆法** | `ArithProgCircleKit`、`FiberGaussCircleKit`、`PrescribedResiduePacketsAC`、`CongruenceVarianceCircleKit`、`KloostermanDispersionKit` | 同余类一致 Vaughan Type-I、无互素假设纤维 Plancherel 与 $q$-缩放 GRH $N^{1/3}$ 配平、全模互素奇异级数一致下界、主特征纤维 DFT = Ramanujan 和精确恒等式、Hölder–Ramanujan 公式与模 $q$ 次弧 $\sup\times L^1$ 能量/三区间 $(Q, W)$ 配平；以及**显式 Pólya–Vinogradov 特征和界、Kloosterman 1926 精确四阶矩与零代数几何 $2^{1/4}p^{3/4}$ / 无平方因子 $\tau(q)^{1/4}q^{3/4}$ 界、不完全模逆指数和补全界，以及突破 $X^{1/2}$ 平方根壁垒至 $p \le X^{4/7}/L^{8/7}$ 的 Linnik–Friedlander–Iwaniec 离散双线性色散引擎** |
 | **Linnik 零对角与加性组合** | `LinnikZeroDiagMajorantKit`、`GreedyHittingSet` | 偶/奇二幂单一项零对角 Parseval、带符号 `L² + Re(H)` 次弧优控桥、零概率确定性贪心命中集 |
 | **高阶矩障碍、通用多项式能量与全次数 Weyl–Hua 引擎** | `PolynomialMomentBarrierKit`、`QuadraticStructuralDecompKit`、`PolynomialEnergyKit`、`WeylDifferencingHuaKit` | 全 $r\ge 2$ 二次黑盒矩 $1/2$ 障碍、贪心重整除纤维剥离、全次数 $\deg P\ge 2$ 差分核与 $E_2/E_3$ 界、纯 Mathlib Eisenstein 整数 $\mathbb{Z}[\omega]$ 范数除数界 $\le 6\tau(M)$、定量移位等差 $E_3$ 与 $q_{\mathrm{res}}$ 精确对冲，以及**全次数 $k\ge 2$ Weyl 差分法、显式 Weyl 次弧指数和界与全次数 Hua 引理** |
 
@@ -29,7 +29,7 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 
 ## 一、工具清单与归属总览 / Inventory & Provenance
 
-### A. 纯 Mathlib Lean 4.36.0 数学模块（15 大模块，0 `sorry`，严格标准公理集）
+### A. 纯 Mathlib Lean 4.36.0 数学模块（16 大模块，0 `sorry`，严格标准公理集）
 
 全部已通过 Lean `v4.36.0` + 全量 `import Mathlib` 编译与 `#print axioms` 审计，公理严格仅为 `[propext, Classical.choice, Quot.sound]`（**不依赖 GRH，不依赖任何 `goldbach-proofs` 社区模块**）：
 
@@ -103,9 +103,15 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
     - **全次数 $k \ge 2$ 显式 Weyl 次弧指数和界**：`linear_expSum_Icc_norm_le`、`shiftBox_prod_zero_card_le`、`shiftBox_prod_natAbs_eq_card_le`（锐除数重数 $2^j \tau(m)^{j-1}$）、直连 `VinogradovReciprocalKit` 导出的 **`weyl_minor_arc_pow_bound`** / **`weyl_minor_arc_clean_bound`**（全显式 $(1/q + 1/L + q/L^k)$ 形式），以及零除数损失的二次特化 **`weyl_quadratic_minor_arc_bound`**。
     - **全次数 $k \ge 2$ Hua 引理与能量桥**：`integral_norm_polySum_pow_mul_phase`、`integral_norm_polySum_pow_eq_polyEnergy`、**`hua_lemma_all_degrees`**（对全部 $1 \le j \le \deg P$ 严格证 $\int_0^1 \|S_P(\alpha)\|^{2^j} d\alpha \le C(k, T, j) L^{2^j - j}$）、**`hua_lemma_of_abs_bound`**、**`hua_polyEnergy_all_degrees`**（直连 `polyEnergy (2^(j-1))`），以及三次 8 阶矩推论 **`hua_cubic_eighth_moment`**（$(432 + 144 T + 24 T^2) L^5$）。
 
-16. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
-    - 提供 24 个端到端可编译调用示例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`、`vinogradovHalfDemo`、`fejerQuarterDecayDemo`、`primePairBridgeDemo`、`apPrescribedResidueBridgeDemo`、`quadraticThreeSeventhsBarrierDemo`、`universalSixthMomentBarrierDemo`、`fiberGaussPrincipalVanishDemo`、`qScaledCubeRootDemo`、`singleModulusTypeIIBarrierDemo`、`prescribedSingularSeriesDemo`、`linnikZeroDiagDemo`、`heavyFiberPeelingDemo`、`shiftedAPNoResonanceDemo`、`principalFiberDftRamanujanDemo`、`core1CongruenceCompressionDemo`、`eisensteinNormSevenDemo`、`cubicEnergyBoundDemo`、`dualRegimeShiftedAPDemo`、`weylQuadraticMinorArcDemo`、`huaCubicEighthMomentDemo`、`huaQuarticSixteenthEnergyDemo`。
-    - `verify.py` 自动编译全部 16 个 Lean 模块至临时目录、校验严格 LF 行尾，并对 **143 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
+16. **[`lean/GoldbachCircleToolkit/KloostermanDispersionKit.lean`](./lean/GoldbachCircleToolkit/KloostermanDispersionKit.lean)**（1,803 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
+    - **标准加性特征正交与显式 Pólya–Vinogradov 特征和界**：`sum_stdAddChar_mul`、`stdAddChar_Ico_norm_le`、`sum_q_div_two_min_le`、`primitiveChar_mul_star_gaussSum`、**`polya_vinogradov_primitive`**（对全部模 $q \ge 2$、原始 Dirichlet 特征 $\chi$ 与任意区间 $[M, M+L)$ 给出显式界 $\|\sum \chi(n)\| \le \sqrt{q}(1 + \log q)$）。
+    - **完备 Kloosterman 和代数、CRT 扭转乘性与精确二阶矩**：`kloostermanSum`、`kloostermanSum_comm`、`kloostermanSum_star_eq_self`、`kloostermanSum_unit_scale`、**`kloostermanSum_mul_of_coprime`**（互素模 Bézout 扭转乘性 $S(m,n;q_1 q_2) = S(um, un; q_1) S(vm, vn; q_2)$）与 **`kloostermanSum_sq_sum_eq`**（全模精确二阶矩 $\sum_{m \bmod q} \|S(m,n;q)\|^2 = q\varphi(q)$）。
+    - **Kloosterman 1926 精确四阶矩与零代数几何非平凡抵消界**：`field_inv_sum_quad_card`（奇素数域四元倒数和计数精确等于 $(p-1)(3p-6)$）、`kloostermanSum_fourth_sum_all_prime`、**`kloostermanSum_fourth_sum_nonzero_prime`**（精确四阶矩 $(p-1)(2p^3 - 3p^2 - 3p - 1)$）、**`kloostermanSum_norm_le_prime`**（零代数几何无条件逐点界 $\|S(m,n;p)\| \le 2^{1/4} p^{3/4}$）及无平方因子合数模推广 **`kloostermanSum_norm_le_squarefree`**（$\|S(m,n;q)\| \le \tau(q)^{1/4} q^{3/4}$）。
+    - **不完全模逆指数和补全界与超越 $\sqrt{X}$ 的 Linnik–Friedlander–Iwaniec 双线性色散引擎**：`incomplete_inv_sum_eq_kloosterman_dft`、**`incomplete_kloosterman_inv_bound_prime`**（$\|\sum_{m \in I_M} e(b m^{-1}/p)\| \le M/p + 2^{1/4} p^{3/4}(1 + \log p)$，对 $M \gg p^{3/4}\log p$ 非平凡）、`bilinear_dispersion_cauchy_schwarz`、`interval_mod_fourier_variance_le`、`bilinear_dispersion_variance_prime`、**`bilinear_congruence_dispersion_prime`**，以及 **`bilinear_dispersion_beyond_sqrt_margin`**（在 $M = X^{3/7}/L^{8/7}, N = X^{4/7}L^{8/7}$ 处无条件突破 $X^{1/2}$ 平方根壁垒至素数模 $p \le X^{4/7}/L^{8/7}$）。
+
+17. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
+    - 提供 27 个端到端可编译调用示例：`fareyUnitIntegralOrderThree`、`shortWindowSobolevDemo`、`greedyHittingSetDemo`、`vinogradovHalfDemo`、`fejerQuarterDecayDemo`、`primePairBridgeDemo`、`apPrescribedResidueBridgeDemo`、`quadraticThreeSeventhsBarrierDemo`、`universalSixthMomentBarrierDemo`、`fiberGaussPrincipalVanishDemo`、`qScaledCubeRootDemo`、`singleModulusTypeIIBarrierDemo`、`prescribedSingularSeriesDemo`、`linnikZeroDiagDemo`、`heavyFiberPeelingDemo`、`shiftedAPNoResonanceDemo`、`principalFiberDftRamanujanDemo`、`core1CongruenceCompressionDemo`、`eisensteinNormSevenDemo`、`cubicEnergyBoundDemo`、`dualRegimeShiftedAPDemo`、`weylQuadraticMinorArcDemo`、`huaCubicEighthMomentDemo`、`huaQuarticSixteenthEnergyDemo`、`polyaVinogradovPrimitiveDemo`、`kloostermanSquarefreeSixDemo`、`bilinearBeyondSqrtDemo`。
+    - `verify.py` 自动编译全部 17 个 Lean 模块至临时目录、校验严格 LF 行尾，并对 **166 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
 
 > **关联已合并主干模块（上游平台已公开）**：我们独立完成的平方根模长 $L^2$ 能量底座 `per_denominator_energy_sqrt` 已随 `L-goldbach-frontier-sqrt-modulus-arc-band` 验收合并至上游主干 [`lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`](https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean)（构建于社区作者的 `Conjectures.Goldbach.FrontierGrhMediumZones` 与 `lsernau/grh-lean` 的 `Main` 之上）。
 

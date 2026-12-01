@@ -18,6 +18,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `CongruenceVarianceCircleKit`
 - `PolynomialEnergyKit`
 - `WeylDifferencingHuaKit`
+- `KloostermanDispersionKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -35,6 +36,7 @@ import GoldbachCircleToolkit.QuadraticStructuralDecompKit
 import GoldbachCircleToolkit.CongruenceVarianceCircleKit
 import GoldbachCircleToolkit.PolynomialEnergyKit
 import GoldbachCircleToolkit.WeylDifferencingHuaKit
+import GoldbachCircleToolkit.KloostermanDispersionKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -376,5 +378,42 @@ theorem huaQuarticSixteenthEnergyDemo {L T : ℕ} (hL : 1 ≤ L)
     (j := 4) (by decide) (by omega) hM (by simpa using hT)
   rw [hdeg] at h
   simpa using h
+
+/-- Example 16a: Explicit Pólya-Vinogradov character-sum bound for any primitive
+Dirichlet character modulo `q ≥ 2` on `[M, M + L)` (`KloostermanDispersionKit`). -/
+theorem polyaVinogradovPrimitiveDemo {q : ℕ} [NeZero q] (hq2 : 2 ≤ q)
+    {χ : DirichletCharacter ℂ q} (hχ : χ.IsPrimitive) (M L : ℕ) :
+    ‖∑ n ∈ Ico M (M + L), χ (n : ZMod q)‖ ≤ Real.sqrt (q : ℝ) * (1 + Real.log (q : ℝ)) :=
+  polya_vinogradov_primitive hq2 hχ M L
+
+/-- Example 16b: Concrete squarefree composite-modulus Kloosterman bound at `q = 6`
+(`KloostermanDispersionKit`): `‖S(1, 5; 6)‖ ≤ 4^(1/4) * 6^(3/4)` via CRT + Kloosterman 1926. -/
+theorem kloostermanSquarefreeSixDemo :
+    ‖kloostermanSum ((1 : ℤ) : ZMod 6) ((5 : ℤ) : ZMod 6)‖ ≤
+      (4 : ℝ) ^ (1 / 4 : ℝ) * (6 : ℝ) ^ (3 / 4 : ℝ) := by
+  have hsq6 : Squarefree (6 : ℕ) := by
+    intro d hd
+    have hle : d * d ≤ 6 := Nat.le_of_dvd (by decide) hd
+    have hd_le : d ≤ 2 := by nlinarith
+    have hd_cases : d = 0 ∨ d = 1 ∨ d = 2 := by omega
+    rcases hd_cases with rfl | rfl | rfl
+    · norm_num at hd
+    · exact isUnit_one
+    · norm_num at hd
+  have h := kloostermanSum_norm_le_squarefree (q := 6) hsq6 (m := 1) (n := 5) (by decide) (by decide)
+  have hdiv : (6 : ℕ).divisors.card = 4 := by decide
+  rw [hdiv] at h
+  simpa using h
+
+/-- Example 16c: Beyond-square-root prime-modulus bilinear dispersion margin
+(`KloostermanDispersionKit`): at `p ≤ X^(4/7) / L^(8/7)`, both the diagonal error `M`
+and the Kloosterman off-diagonal error `M^(1/2) * p^(3/8)` beat the main-term scale
+`X / p` by the factor `L` simultaneously. -/
+theorem bilinearBeyondSqrtDemo {X p L : ℝ} (hX : 0 < X) (hp : 0 < p) (hL : 1 ≤ L)
+    (hp_le : p ≤ X ^ (4 / 7 : ℝ) / L ^ (8 / 7 : ℝ)) :
+    let M := X ^ (3 / 7 : ℝ) / L ^ (8 / 7 : ℝ)
+    let N := X ^ (4 / 7 : ℝ) * L ^ (8 / 7 : ℝ)
+    M * N = X ∧ M ≤ X / (p * L) ∧ M ^ (1 / 2 : ℝ) * p ^ (3 / 8 : ℝ) ≤ X / (p * L) :=
+  bilinear_dispersion_beyond_sqrt_margin hX hp hL hp_le
 
 end GoldbachCircleToolkitExamples

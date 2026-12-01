@@ -145,6 +145,26 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkit.hua_lemma_of_abs_bound",
     "GoldbachCircleToolkit.hua_polyEnergy_all_degrees",
     "GoldbachCircleToolkit.hua_cubic_eighth_moment",
+    "GoldbachCircleToolkit.sum_stdAddChar_mul",
+    "GoldbachCircleToolkit.stdAddChar_Ico_norm_le",
+    "GoldbachCircleToolkit.sum_q_div_two_min_le",
+    "GoldbachCircleToolkit.primitiveChar_mul_star_gaussSum",
+    "GoldbachCircleToolkit.polya_vinogradov_primitive",
+    "GoldbachCircleToolkit.kloostermanSum_comm",
+    "GoldbachCircleToolkit.kloostermanSum_star_eq_self",
+    "GoldbachCircleToolkit.kloostermanSum_unit_scale",
+    "GoldbachCircleToolkit.kloostermanSum_mul_of_coprime",
+    "GoldbachCircleToolkit.kloostermanSum_sq_sum_eq",
+    "GoldbachCircleToolkit.field_inv_sum_quad_card",
+    "GoldbachCircleToolkit.kloostermanSum_fourth_sum_all_prime",
+    "GoldbachCircleToolkit.kloostermanSum_fourth_sum_nonzero_prime",
+    "GoldbachCircleToolkit.kloostermanSum_norm_le_prime",
+    "GoldbachCircleToolkit.kloostermanSum_norm_le_squarefree",
+    "GoldbachCircleToolkit.incomplete_inv_sum_eq_kloosterman_dft",
+    "GoldbachCircleToolkit.incomplete_kloosterman_inv_bound_prime",
+    "GoldbachCircleToolkit.bilinear_dispersion_cauchy_schwarz",
+    "GoldbachCircleToolkit.bilinear_congruence_dispersion_prime",
+    "GoldbachCircleToolkit.bilinear_dispersion_beyond_sqrt_margin",
     "GoldbachCircleToolkitExamples.shortWindowSobolevDemo",
     "GoldbachCircleToolkitExamples.greedyHittingSetDemo",
     "GoldbachCircleToolkitExamples.vinogradovHalfDemo",
@@ -168,6 +188,9 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkitExamples.weylQuadraticMinorArcDemo",
     "GoldbachCircleToolkitExamples.huaCubicEighthMomentDemo",
     "GoldbachCircleToolkitExamples.huaQuarticSixteenthEnergyDemo",
+    "GoldbachCircleToolkitExamples.polyaVinogradovPrimitiveDemo",
+    "GoldbachCircleToolkitExamples.kloostermanSquarefreeSixDemo",
+    "GoldbachCircleToolkitExamples.bilinearBeyondSqrtDemo",
 ]
 
 
@@ -214,6 +237,7 @@ def main() -> int:
         ("GoldbachCircleToolkit.CongruenceVarianceCircleKit", lean_root / "GoldbachCircleToolkit" / "CongruenceVarianceCircleKit.lean"),
         ("GoldbachCircleToolkit.PolynomialEnergyKit", lean_root / "GoldbachCircleToolkit" / "PolynomialEnergyKit.lean"),
         ("GoldbachCircleToolkit.WeylDifferencingHuaKit", lean_root / "GoldbachCircleToolkit" / "WeylDifferencingHuaKit.lean"),
+        ("GoldbachCircleToolkit.KloostermanDispersionKit", lean_root / "GoldbachCircleToolkit" / "KloostermanDispersionKit.lean"),
         ("Examples", lean_root / "Examples.lean"),
     ]
     for _, src in mods:
@@ -279,6 +303,7 @@ def main() -> int:
             "import GoldbachCircleToolkit.CongruenceVarianceCircleKit",
             "import GoldbachCircleToolkit.PolynomialEnergyKit",
             "import GoldbachCircleToolkit.WeylDifferencingHuaKit",
+            "import GoldbachCircleToolkit.KloostermanDispersionKit",
             "import Examples",
             "",
         ] + [f"#print axioms {d}" for d in AUDIT_DECLS]
