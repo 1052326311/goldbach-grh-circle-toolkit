@@ -1,4 +1,4 @@
-import TwistedPrimeSumGRH.TwistedPrimeSumGRH
+import TwistedPrimeSumGRH.MajorArcGRH
 
 /-!
 Usage examples. GRH is a hypothesis here so that this file needs no GRH package.
@@ -56,3 +56,27 @@ example : Kexp ≤ 825000 := Kexp_le
 #print axioms TwistedGRH.all_beta_bound_explicit
 #print axioms TwistedGRH.exp_twisted_bound_explicit
 #print axioms TwistedGRH.eps_bound
+
+open MajorArcGRH in
+/-- Major arcs: binary integral of two prime-only segment sums against `e(-mα)`. -/
+example (hGRH : GRHH) {N Q : ℕ} (hN : 16 ≤ N) (hQ : 1 ≤ Q) (h2QN : 2 * Q ≤ N) (m : ℤ) :
+    ‖(∑ q ∈ Finset.Icc 1 Q, ∑ a ∈ (Finset.range q).filter (fun a => a.Coprime q),
+        ∫ α in ((a : ℝ) / q - rad N Q q)..((a : ℝ) / q + rad N Q q),
+          SPp 0 N α * SPp 0 N α * TwistedGRHResidue.ex (-((m : ℝ) * α))) -
+      (rho 0 N 0 N m : ℂ) * ∑ q ∈ Finset.Icc 1 Q, mq q ^ 2 * cq q m‖ ≤
+      24 * (Km + 1) * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N *
+          (Real.log N ^ 2 * (Real.log N + 1)) +
+        ∑ q ∈ Finset.Icc 1 Q, ‖mq q ^ 2 * cq q m‖ * ((q : ℝ) * N / (2 * Q)) :=
+  major_arc_binary_prime hGRH hN hQ h2QN (Nat.zero_le N) le_rfl (Nat.zero_le N) le_rfl m
+
+/-- The prime-only sum is the desk form `∑ θ(n) exp(2πi n α)`. -/
+example (L U : ℕ) (α : ℝ) : MajorArcGRH.SPp L U α = ∑ n ∈ Finset.Ico L U,
+    ((if n.Prime then Real.log n else 0 : ℝ) : ℂ) *
+      Complex.exp (↑((2 : ℝ) * Real.pi * (n * α)) * Complex.I) := rfl
+
+#print axioms MajorArcGRH.model_Ico
+#print axioms MajorArcGRH.major_arc_integral
+#print axioms MajorArcGRH.major_arc_integral_prime
+#print axioms MajorArcGRH.singular_integral
+#print axioms MajorArcGRH.major_arc_binary
+#print axioms MajorArcGRH.major_arc_binary_prime
