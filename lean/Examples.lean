@@ -19,6 +19,9 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `PolynomialEnergyKit`
 - `WeylDifferencingHuaKit`
 - `KloostermanDispersionKit`
+- `SelbergSieveWheelKit`
+- `ExplicitChebyshevMertensKit`
+- `OscillatoryIntegralSmoothingKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -37,6 +40,9 @@ import GoldbachCircleToolkit.CongruenceVarianceCircleKit
 import GoldbachCircleToolkit.PolynomialEnergyKit
 import GoldbachCircleToolkit.WeylDifferencingHuaKit
 import GoldbachCircleToolkit.KloostermanDispersionKit
+import GoldbachCircleToolkit.SelbergSieveWheelKit
+import GoldbachCircleToolkit.ExplicitChebyshevMertensKit
+import GoldbachCircleToolkit.OscillatoryIntegralSmoothingKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -415,5 +421,129 @@ theorem bilinearBeyondSqrtDemo {X p L : ℝ} (hX : 0 < X) (hp : 0 < p) (hL : 1 �
     let N := X ^ (4 / 7 : ℝ) * L ^ (8 / 7 : ℝ)
     M * N = X ∧ M ≤ X / (p * L) ∧ M ^ (1 / 2 : ℝ) * p ^ (3 / 8 : ℝ) ≤ X / (p * L) :=
   bilinear_dispersion_beyond_sqrt_margin hX hp hL hp_le
+
+/-- Example 17a: Selberg odd-squarefree sieve weight identity (`SelbergSieveWheelKit`):
+the double sum over odd squarefree coprime pairs `d * m < z` equals the single sum
+`∑_{k < z} ∏_{p | k} p / (p - 2)`. -/
+theorem selbergLambdaAbsSumDemo (z : ℕ) :
+    (∑ d ∈ (Finset.range z).filter (fun d => Nat.mod d 2 = 1 ∧ ∏ p ∈ d.primeFactors, p = d),
+        (∏ p ∈ d.primeFactors, ((p : ℝ) - 1) / ((p : ℝ) - 2)) *
+          ∑ m ∈ (Finset.range z).filter
+              (fun m => Nat.mod m 2 = 1 ∧ ∏ p ∈ m.primeFactors, p = m ∧ Nat.Coprime m d ∧ d * m < z),
+            (1 : ℝ) / ∏ p ∈ m.primeFactors, ((p : ℝ) - 2)) =
+      ∑ k ∈ (Finset.range z).filter (fun k => Nat.mod k 2 = 1 ∧ ∏ p ∈ k.primeFactors, p = k),
+        ∏ p ∈ k.primeFactors, (p : ℝ) / ((p : ℝ) - 2) :=
+  selberg_lambda_abs_sum_identity z
+
+/-- Example 17b: Squarefree wheel admissible residue bound (`SelbergSieveWheelKit`) at
+wheel `W = 30 = 2 * 3 * 5` and target `n = 14` (`gcd(30, 14) = 2`):
+`30 * |wheelAdmissible 30 14| ≤ φ(30)^2 * (2 / 1) = 128`. -/
+theorem wheelThirtyAdmissibleDemo :
+    (30 : ℝ) * ((wheelAdmissible 30 14).card : ℝ) ≤ 128 := by
+  have hsq30 : Squarefree (30 : ℕ) := by
+    intro d hd
+    have hle : d * d ≤ 30 := Nat.le_of_dvd (by decide) hd
+    have hd_le : d ≤ 5 := by nlinarith
+    interval_cases d
+    · norm_num at hd
+    · exact isUnit_one
+    · norm_num at hd
+    · norm_num at hd
+    · norm_num at hd
+    · norm_num at hd
+  have h := squarefree_wheel_residue_bound (W := 30) (by decide) hsq30 14
+  have htot : (30 : ℕ).totient = 8 := by decide
+  have hgcd : Nat.gcd 30 14 = 2 := by decide
+  have hwf : wheelFactor 2 = 2 := by
+    unfold wheelFactor
+    have hp2 : (2 : ℕ).primeFactors = {2} := Nat.Prime.primeFactors Nat.prime_two
+    rw [hp2]
+    norm_num
+  rw [htot, hgcd, hwf] at h
+  norm_num at h
+  exact h
+
+/-- Example 17c: Binary 6-power ordered multiplicity cap (`77,760`) paired with exact
+6-power-of-two decomposition of `M = 25` (`SelbergSieveWheelKit`). -/
+theorem binarySixPowerMultiplicityDemo (s : ℕ) :
+    (orderedPowerReps 2 6 s).card ≤ 77760 ∧
+      ∃ f : Fin 6 → ℕ, ∑ i : Fin 6, 2 ^ (f i) = 25 :=
+  ⟨card_orderedPowerReps_binary_six s, exists_exact_k_pow_two_sum (by decide) (by decide)⟩
+
+/-- Example 18a: Unconditional `ψ(x) - θ(x)` prime-power bridge & Schoenfeld-type RH
+`θ(x)` transfer (`ExplicitChebyshevMertensKit`) for every `x ≥ 73.2`. -/
+theorem chebyshevPsiSubThetaDemo {x : ℝ} (hx : (73.2 : ℝ) ≤ x)
+    (hpsi : |chebPsiSum x - x| ≤ Real.sqrt x * (Real.log x) ^ 2 / (8 * Real.pi)) :
+    |chebThetaSum x - x| ≤
+      Real.sqrt x * (Real.log x) ^ 2 / (8 * Real.pi) +
+        Real.log 4 * Real.sqrt x + 2 * x ^ (1 / 3 : ℝ) * Real.log x :=
+  schoenfeld_theta_transfer (by linarith) hpsi
+
+/-- Example 18b: Closed-form Mertens constant limit closure from a `c * t / log t`
+Chebyshev envelope (`ExplicitChebyshevMertensKit`, zero improper integrals). -/
+theorem mertensDivLogLimitClosureDemo {x₀ M₀ c : ℝ} (hx₀ : 2 ≤ x₀)
+    (hBound : ∀ t, x₀ ≤ t → |chebThetaSum t - t| ≤ c * t / Real.log t)
+    (hM : Filter.Tendsto (fun b : ℝ => primeRecipSum b - Real.log (Real.log b))
+      Filter.atTop (nhds M₀)) :
+    |primeRecipSum x₀ - Real.log (Real.log x₀) - M₀| ≤
+      c * (1 / Real.log x₀ + 3 / (2 * (Real.log x₀) ^ 2)) :=
+  mertens_absolute_from_div_log_envelope hx₀ hBound hM
+
+/-- Example 18c: Missing zero residue class forces a rational Fourier peak
+(`ExplicitChebyshevMertensKit`): any finite set `P` of primes exceeding `7` achieves
+`‖∑_{p ∈ P} e(h p / 7)‖ ≥ |P| / 6` for some nonzero frequency `1 ≤ h < 7`. -/
+theorem missingZeroResidueFourierPeakDemo (P : Finset ℕ)
+    (hP : ∀ p ∈ P, Nat.Prime p ∧ 7 < p) :
+    ∃ h ∈ Finset.Ico (1 : ℕ) 7,
+      (P.card : ℝ) / 6 ≤ ‖∑ p ∈ P, rationalPhase 7 (h : ℤ) (p : ℤ)‖ := by
+  have hmiss : ∀ p ∈ P, ¬ (7 ∣ p) := by
+    intro p hp hdvd
+    obtain ⟨hp_prime, hp7⟩ := hP p hp
+    rcases (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 7) hp_prime).mp hdvd with rfl
+    omega
+  have h := missing_zero_class_fourier_peak_nat (d := 7) (by decide) P hmiss
+  have h6 : (((7 - 1 : ℕ) : ℝ)) = 6 := by norm_num
+  simpa only [h6] using h
+
+/-- Example 19a: Pure-Mathlib van der Corput second-derivative test applied to unit
+amplitude and quadratic phase `φ(s) = α s²` (`α > 0`, `OscillatoryIntegralSmoothingKit`):
+`‖∫_a^b exp(i α s²) ds‖ ≤ 10 / √(2 α)`. -/
+theorem vdcQuadraticPhaseDemo {α a b : ℝ} (hα : 0 < α) (hab : a ≤ b) :
+    ‖∫ s in a..b, (1 : ℂ) * Complex.exp (((α * s ^ 2 : ℝ) : ℂ) * Complex.I)‖ ≤
+      10 / Real.sqrt (2 * α) := by
+  have hA : ∀ s : ℝ, HasDerivAt (fun _ : ℝ => (1 : ℝ)) 0 s := fun s => hasDerivAt_const s (1 : ℝ)
+  have hφ : ∀ s : ℝ, HasDerivAt (fun t : ℝ => α * t ^ 2) (2 * α * s) s := by
+    intro s
+    have hsq : HasDerivAt (fun t : ℝ => t ^ 2) (2 * s ^ (2 - 1)) s := hasDerivAt_pow 2 s
+    convert hsq.const_mul α using 1
+    ring
+  have hg : ∀ s : ℝ, HasDerivAt (fun t : ℝ => 2 * α * t) (2 * α) s := by
+    intro s
+    simpa only [mul_one] using (hasDerivAt_id' s).const_mul (2 * α)
+  have h := vdc_second_deriv_bound (A := fun _ => (1 : ℝ)) (φ := fun t => α * t ^ 2)
+    (g := fun t => 2 * α * t) (A' := fun _ => 0) (g' := fun _ => 2 * α)
+    (mu := 2 * α) (MA := 1) (VA := 0) hab hA hφ hg continuous_const continuous_const
+    (by linarith) (fun _ _ => le_rfl) (fun _ _ => by norm_num) (by simp)
+  simpa using h
+
+/-- Example 19b: Triangular smoothing kernel Mellin quadratic decay on the imaginary axis
+(`OscillatoryIntegralSmoothingKit`): at `δ = 1, t = 4`, `‖triSmoothMellin 1 (4 i)‖ ≤ 1 / 4`. -/
+theorem triSmoothMellinImagDecayDemo :
+    ‖triSmoothMellin 1 ((4 : ℂ) * Complex.I)‖ ≤ 1 / 4 := by
+  have h := triSmoothMellin_imag_axis_bound (δ := 1) (t := 4) zero_lt_one (by norm_num)
+  have hmin : min (1 : ℝ) (4 / ((1 : ℝ) ^ 2 * (4 : ℝ) ^ 2)) = 1 / 4 := by norm_num
+  rw [hmin] at h
+  exact h
+
+/-- Example 19c: Type-II bilinear near-diagonal divisor mass bound
+(`OscillatoryIntegralSmoothingKit`): for positive finite sets `M, N` with products `≤ K_max`
+and uniform divisor cap `T` on `[1, K_max + D]`, near-diagonal (`|m₁ n₁ - m₂ n₂| ≤ D`) mass
+is bounded by `((2 D + 1) * T) * ‖a‖₂² * ‖b‖₂²`. -/
+theorem bilinearClosePairTypeIIDemo (M N : Finset ℕ) (hM : ∀ m ∈ M, 1 ≤ m) (hN : ∀ n ∈ N, 1 ≤ n)
+    (D K_max T : ℕ) (hK : ∀ m ∈ M, ∀ n ∈ N, m * n ≤ K_max)
+    (hT : ∀ k ∈ Finset.Icc 1 (K_max + D), k.divisors.card ≤ T) (a b : ℕ → ℂ) :
+    (∑ uv ∈ nearDiagPairSet M N D, ‖a uv.1.1 * b uv.1.2‖ * ‖a uv.2.1 * b uv.2.2‖) ≤
+      ((2 * (D : ℝ) + 1) * (T : ℝ)) * (∑ m ∈ M, ‖a m‖ ^ 2) * (∑ n ∈ N, ‖b n‖ ^ 2) :=
+  bilinear_nearDiag_mass_le M N hM hN D K_max T hK hT a b
 
 end GoldbachCircleToolkitExamples
