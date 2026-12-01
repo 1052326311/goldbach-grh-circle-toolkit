@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **成果总览（三个严格分离的验证层级）**
 > 1. **解析证明架构 + 全精确有理数/整数机器证书（零浮点信任）**：针对 `goldbach-proofs` 项目中的两项前沿攻坚难题——`L-goldbach-linnik-five-unconditional`（**定理 A**：无条件 $K=5$，将 Li–Liu 2026 年 10 月最新世界纪录 `arXiv:2610.15784v1` 的无条件 $K=6$ 推进至 **$K=5$**）与 `L-goldbach-linnik-six-subpower-shift`（**定理 B**：无条件 $K=6$ 次幂上界 $\sum_{i=1}^6 2^{\nu_i} \le N^{43/50}$，将 Discussion `#5705` 的 `0.909` 大幅推进至 **`0.86`**）——提出了全新的 **直接带符号多项式圆法 + 模 3 奇偶扭转权重 + 四分支 Ruelle 转移算子** 框架，并通过纯 Python 标准库（`fractions.Fraction` + `int`）脚本 [certify_uncond_k5_k6_exact.py](../tools/certify_uncond_k5_k6_exact.py) 完成了全部有限步骤的严格证明（61.5 秒内全部断言通过，零浮点依赖）。
-> 2. **Lean 4.36.0 机器形式化（1,387 行，0 `sorry`，全公理集严格为 `[propext, Classical.choice, Quot.sound]`）**：已在仓库固定工具链 Lean `v4.36.0` + Mathlib 下完整形式化三大核心数学桥梁模块，且全部通过仓库静态守卫检查（`check_static_guard.py`）。
+> 2. **Lean 4.36.0 机器形式化（1,387 行，0 `sorry`，全公理集严格为 `[propext, Classical.choice, Quot.sound]`）**：已在仓库固定工具链 Lean `v4.36.0` + Mathlib 下完整形式化三大核心数学桥梁模块，且全部通过本仓 `scripts/check_guards.py` 静态守卫检查。
 > 3. **外部解析文献输入（明确列出、绝不夸大）**：两项定理的大弧主项、小弧筛法 $L^2$ 上界以及无条件弱四次矩小弧例外集消失依赖于已发表/预印本解析数论定理（Pintz–Ruzsa 2020、Lichtman 2023、Platt–Trudgian 2015 / Khalfalah–Pintz 2006、Kumchev 2006 以及 `#5705` 第 8–10 楼验证的无条件弱四次矩），这些外部解析输入尚未在 Lean 中从头形式化，而是在 `linnik_five_direct_reduction` 中以显式数学假设接口严格承接。
 
 ---
@@ -46,7 +46,7 @@ flowchart TD
 
 ### 突破点 1：直接带符号多项式圆法（消除反射法损耗）
 
-令 $N_1 = N / \log^2 N$，$L = \lfloor \log_2(N / 10) \rfloor$（定理 B 中取 $L = \lfloor \frac{43}{50} \log_2 N \rfloor$），定义标准生成函数：
+令 $N_1 = N / \log^2 N$，$L = \lfloor \log_2(N / 10) \rfloor$（定理 B 中取 $L = \lfloor \log_2(N^{43/50}/6) \rfloor$，使 $6\cdot 2^L\le N^{43/50}$，且 $L/\log_2 N\to43/50$），定义标准生成函数：
 $$S(\alpha) = \sum_{\substack{N_1 < p \le N}} (\log p)\, e(p\alpha), \qquad G(\alpha) = \sum_{\nu=1}^{L} e(2^\nu \alpha), \qquad \widetilde{G}(\alpha) = \sum_{\nu=1}^{L} (-1)^\nu e(2^\nu \alpha).$$
 记 $r_k(N) = \sum_{\substack{p_1+p_2+\sum_{i=1}^k 2^{\nu_i}=N}} \log p_1 \log p_2 \ge 0$ 为带权表示数。经典 Li–Liu 反射法将 $K=5$ 拆成 $3+2$ 并用 Cauchy–Schwarz 配出 $|S(\alpha)G(\alpha)|^2$，这会同时引入两项致命损耗：
 1. 非对称拆分导致的 Cauchy–Schwarz 乘积损耗与 Gram 矩阵开销；
@@ -85,7 +85,7 @@ $$V(\theta) = (c_x - d_x)\cos(2\pi\theta) + (c_y - d_y)\sin(2\pi\theta) + (c_x +
 $$(\mathcal{L}_V^{(4)} h)(\theta) = \frac{1}{4}\sum_{k=0}^{3} \exp\!\left(V\!\left(\frac{\theta+k}{4}\right)\right) h\!\left(\frac{\theta+k}{4}\right).$$
 只需找到任意正连续测试函数 $h > 0$ 与常数 $U$ 满足 $\mathcal{L}_V^{(4)} h \le e^U h$，即可由迭代归纳严格推出联合指数矩上界（已在 Lean `transfer4_exp_moment` 中完整形式化），进而给出 $\mathcal{K}_\rho^{(4D)}$ 的精确半平面约束：
 $$c_x x + c_y y + d_x \tilde{x} + d_y \tilde{y} \le \frac{U}{2} + \rho.$$
-进一步，利用精确有理数 4D 网格测试向量（$N=128$、权重刻度 $10^{40}$、精确连续化损耗项 $\frac{\pi^2}{32 N^2}(|A_1|+|B_1|+4(|A_2|+|B_2|))$）认证全部 $144$ 个 4D 半平面（覆盖 46 组基础有理方向的全部 4 个对称像），最后在全精确整数坐标（尺度 $S = 2^{30}$）下运行二阶 Taylor 分支定界，仅 **1.4 秒**（19,581 次分裂、9,388 次剪枝、10,194 次接受）便严格证明：
+进一步，利用精确有理数 4D 网格测试向量（$N=128$、权重刻度 $10^{40}$、精确连续化损耗项 $\frac{\pi^2}{32 N^2}(|A_1|+|B_1|+4(|A_2|+|B_2|))$）认证全部 $144$ 个 4D 半平面（覆盖 46 组基础有理方向的全部 4 个对称像），最后在 $[-1,1]^4$ 上用整数坐标（尺度 $S=2^{30}$）做二阶 Taylor 分支定界。反射方向的上界由转移算子分别求得，舍入后可能不相等，因此直接覆盖所有符号组合。从整盒出发，78,327 次分裂后，37,554 个叶盒由半空间剪枝，其余 40,774 个叶盒通过 Taylor 上界检验，得到
 $$\forall (z, \tilde{z}) \in \mathcal{K}_{\rho_{K5}}^{(4D)}, \qquad \left|z^3 + z\tilde{z}^2 - \frac{11}{25}z^2 - \frac{1}{25}z\right| < \frac{4}{25} = 0.16.$$
 
 ---
@@ -97,19 +97,19 @@ $$\forall (z, \tilde{z}) \in \mathcal{K}_{\rho_{K5}}^{(4D)}, \qquad \left|z^3 + 
 | 证明情形 | 多项式参数 | 模 3255 精确主项 $\min_M$ | 严格奇异级数尾部上界 | 严格大弧下界 $\mathrm{LHS}_{\mathrm{rig}}$ | 小弧系数 $M_{\mathrm{fac}}$ | 认证上界 $H_{\mathrm{cert}}$ | 精确有理净裕度 $\mathrm{LHS}_{\mathrm{rig}} - H_{\mathrm{cert}} M_{\mathrm{fac}}$ | 认证方式 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **定理 A 情形 1** ($K=5,\ 3 \nmid N$) | $c_4=\frac{9}{20},\ c_3=\frac{1}{25},\ d=0$ | `0.516647` | `0.005804` | **`0.510843`** | `3.251787` | **`31/200 = 0.155`** | **`+0.006816 > 0`** | 34 边 2D Ruelle 多边形 + 精确 Bernstein 边认证（最小系数 `1.24e-3`） |
-| **定理 A 情形 2** ($K=5,\ 3 \mid N$) | $c_4=\frac{11}{25},\ c_3=\frac{1}{25},\ d=1$ | `0.534425` | `0.011318` | **`0.523107`** | `3.251787` | **`4/25 = 0.160`** | **`+0.002821 > 0`** | 144 个精确有理 4D Ruelle 半平面 + 全整数 Taylor-2 4D 分支定界（19,581 splits） |
+| **定理 A 情形 2** ($K=5,\ 3 \mid N$) | $c_4=\frac{11}{25},\ c_3=\frac{1}{25},\ d=1$ | `0.534425` | `0.011318` | **`0.523107`** | `3.251787` | **`4/25 = 0.160`** | **`+0.002821 > 0`** | 144 个精确有理 4D Ruelle 半平面 + 全整数 Taylor-2 4D 分支定界（整盒 78,327 次分裂） |
 | **定理 B** ($K=6,\ \eta = \frac{43}{50}$) | $c_5=\frac{16}{25}$ | `0.349077` | `0.003278` | **`0.345798`** | `3.283381` | **`21/200 = 0.105`** | **`+0.001043 > 0`** | 34 边 2D Ruelle 多边形 + 精确 Bernstein 边认证（最小系数 `1.82e-4`） |
 
 > [!NOTE]
 > **小弧例外集指数与奇异级数尾部细节**
-> - **无条件例外集密度 $\gamma = 0.5602$**：取 $P \in [N^{11/25}, N^{199/450}]$，近/远小弧分裂点 $c_{\mathrm{split}} = 0.4401$，弱四次矩水平 $s_{\mathrm{far}} = 0.449$，精确有理检验得 $\mathrm{NEAR\_EXP} = 4999/5000 < 1$、$\mathrm{FAR\_EXP} = 4977/5000 < 1$，故 $\int_{\mathfrak{m}(P)\cap\mathcal{E}} |S|^2 = o(N)$。由此取 $\rho_{K5} = 0.38831 > 0.5602\log 2$，对定理 B（$\eta = 43/50$）取 $\rho_{K6} = 0.45155 > \frac{0.5602}{43/50}\log 2$。
+> - **无条件例外集密度 $\gamma = 0.5602$**：取 $P \in [N^{11/25}, N^{199/450}]$，近/远小弧分裂点 $c_{\mathrm{split}} = 23/50 = 0.46$，弱四次矩水平 $s_{\mathrm{far}} = 0.449$，精确有理检验得 $\mathrm{NEAR\_EXP} = 4999/5000 < 1$、$\mathrm{FAR\_EXP} = 4977/5000 < 1$，故 $\int_{\mathfrak{m}(P)\cap\mathcal{E}} |S|^2 = o(N)$。由此取 $\rho_{K5} = 0.38831 > 0.5602\log 2$，对定理 B（$\eta = 43/50$）取 $\rho_{K6} = 0.45155 > \frac{0.5602}{43/50}\log 2$。
 > - **模 $M = 3255 = 3 \times 5 \times 7 \times 31$ 精确整数卷积**：利用 $\operatorname{ord}_{3255}(2) = 60$、$\varphi(3255) = 1440$，用精确整数圆卷积 $M\cdot(u*u*w^{*k})[N]$ 与 $M\cdot(u*u*w^{*3}*\tilde{w}^{*2})[N]$ 计算所有 $3255$ 个剩余类，零 FFT/三角浮点误差；并在 $q \le 349$ 的全部额外奇无平方因子模数上用精确有理 Ramanujan 和收紧尾部，结合 Parseval 奇偶相消恒等式（剔除 $d \in \{1, 7, 31, 73, 127, 217\}$ 的奇阶项）与 Platt–Trudgian (2015) / Khalfalah–Pintz (2006) 全局上界严格封口。
 
 ---
 
 ## 四、Lean 4.36.0 机器验证清单（全 0 `sorry`，严格标准公理集）
 
-全部三个 Lean 模块均在 `Lean v4.36.0 (`lean`)`（绑定仓库 Mathlib `fc4f59e5`）下独立通过编译，全部通过仓库静态守卫 [check_static_guard.py](../tools/check_static_guard.py)，并经 `#print axioms` 审计确认**所有定理仅依赖 `[propext, Classical.choice, Quot.sound]`**（无 `sorryAx`，无自定义公理，无 `native_decide`）：
+全部三个 Lean 模块均在 `Lean v4.36.0 (`lean`)`（绑定仓库 Mathlib `fc4f59e5`）下独立通过编译，全部通过本仓静态守卫 [check_guards.py](../../scripts/check_guards.py)，并经 `#print axioms` 审计确认**所有定理仅依赖 `[propext, Classical.choice, Quot.sound]`**（无 `sorryAx`，无自定义公理，无 `native_decide`）：
 
 | Lean 模块（点击查看） | 行数 | 已验证核心定理 | 数学作用 | 验证状态 |
 | :--- | :---: | :--- | :--- | :---: |
@@ -148,7 +148,7 @@ $$\forall (z, \tilde{z}) \in \mathcal{K}_{\rho_{K5}}^{(4D)}, \qquad \left|z^3 + 
 
 - 完整精确有理数/整数证书脚本：[certify_uncond_k5_k6_exact.py](../tools/certify_uncond_k5_k6_exact.py)（配套 46 组基础 4D 有理方向：[dirs_4d_k5.json](../tools/dirs_4d_k5.json)）
 - 三个 Lean 4.36.0 机器验证模块：`LinnikFiveTransfer4D.lean` (see upstream PR #7017)、`LinnikFiveSingularBridge.lean` (see upstream PR #7017)、`LinnikFiveDirectBridge.lean` (see upstream PR #7017)
-- 静态守卫检查脚本：[check_static_guard.py](../tools/check_static_guard.py)
+- 静态守卫检查脚本：[check_guards.py](../../scripts/check_guards.py)
 
 > [!TIP]
 > **可选后续推进方向（均等待你的确认后再执行，未对仓库或 GitHub 做任何改动）**
