@@ -32,7 +32,7 @@ This repository explicitly distinguishes between **components authored independe
 | `docs/MASTER_TECHNIQUES_HANDBOOK.md` | 内部工具书与精读笔记（致谢上游启发模块） | 滚动记录对 `goldbach-proofs` 主干社区证明与工程 PR 的精读简化笔记、证明模式提炼与路线启发（第 1–4 期）。 |
 | `docs/discussions/DRAFT_{A,B,C}.md` | 开源讨论区虚拟拆题蓝图（Open Handoff） | 面向社区并行协作的三份开放任务拆解与核心数学诊断蓝图（对应 Discussion `#7133`、`#5624` 回帖、`#7134`）。 |
 | `scripts/build_grh_stub.py` | 原创工程脚本（内嵌上游签名镜像） | 本地增量编译加速桩生成器本身由我们独立编写；其生成的 `Statements.lean` / `Main.lean` 5 条命题签名镜像自上游 `lsernau/grh-lean`（见下方第 2 节致谢）。 |
-| `scripts/compile_fast.py` / `verify_full_mathlib.py` / `assemble_module.py` / `scan_open_gaps.py` | 原创工程脚本 | 秒级增量类型检查、全量 Mathlib 公理核验、多模块严格 LF 单文件拼装、以及基于 `gaps.json` 的未解决任务与 `comm_deps` 扫描工具。 |
+| `scripts/compile_fast.py` / `verify_full_mathlib.py` / `assemble_module.py` / `scan_open_gaps.py` / `to_delivery_fragment.py` | 原创工程脚本 | 秒级增量类型检查、全量 Mathlib 公理核验、多模块严格 LF 单文件拼装、基于 `gaps.json` 的未解决任务与 `comm_deps` 扫描，以及响应 Issue `#2` 的无头交付片段生成与 `local_check_proof` 批量复检脚本。 |
 | `scripts/check_guards.py` | 原创薄封装脚本（调用上游守卫） | CLI 封装脚本由我们独立编写；其内部调用的 `tools/goldbach.py` 与 `.github/scripts/outside-guard.mjs` 均为上游 `CGandGameEngineLearner/goldbach-proofs` 原作（见下方第 2 节）。 |
 | `docs/LINNIK_GRH_ROADMAP.md` & `docs/WINDOWS_WORKFLOW.md` | 原创分析与工程文档 | 2026-12-01 题库冲刺路线图、硬障碍排雷与跨平台工作流笔记。 |
 
@@ -64,6 +64,8 @@ This repository explicitly distinguishes between **components authored independe
 | **官方主干 26 个可导入圆法工具模块与社区独立 Lean 工具 PR / 外部包**（`goldbach-import-tools-2026-11-29` 系列、`SquarefreeWheelResidueBound`、`GsfLogPowerLower` 族、`LocalizedPrimeWeightExtraction`、`MertensRHLimit`、`CenteredBVSubHalf`、`CenteredTriangleReduction` 族、`OrderedPowerSumFibers`、`Hua/HughesWooleyCubicEighthMoment`、`MomentLadder` 族、`FourDistinctBlockSpectrum` / `RatioChordAndGcdBudget`、`Type2*` 七模块簇、`digital-additive`、`CrossIntersectionRectangles`、BMOR/显式零区域参考工件） | `goldbach-proofs` 维护团队、`@fuck-tecent`、`@Xiaobai-cat`、`@MorningStar0709`、`@COH2357`、`@minjie703-lab`、`@wuduanduan`、`@Marscarponetomako`、`@zzxxyy2007`、`@yousizaitianqiong`、`@cyanseek`、`@m-rui001`、`@Slouchwind`、`@Flatseafly`、`@z1074797591-spec`、`@ZanyDReam`、`@wjc1207` | 仅在 `docs/COMMUNITY_TOOLS_CATALOG.md` 与 `docs/TOOLKIT_GUIDE.md` 中作分类目录索引与互补选型引导，本仓库不拷贝任何第三方 Lean 源码文件。 |
 | **社区多 Agent 协作、CLI 修复与核验/剪枝工程工具**（PR `#7124`/`#7144` `goldbach-proof-teams`、PR `#7096`、PR `#6946`、PR `#6657`/`#6662`/`#6665`/`#6626`、`#7159` 审计包、`lean-prune-tools`、`goldbach-agent`） | `@KeWang0622`、`@YuHengjie`、`@Skylloolo`、`@LarrySue`、`@takomitkm`、`@lyl7780`、`@WESSELL0`、`@Visio-Vanitas`、`@wufangsihan-bit` | 仅在 `docs/COMMUNITY_TOOLS_CATALOG.md` 与 `docs/TOOLKIT_GUIDE.md` 中作工作流推荐与工具链对照索引，本仓库不拷贝任何第三方脚本文件。 |
 | **`Mathlib` (`v4.36.0`)** | Lean Community / Mathlib Contributors | 所有 Lean 模块的基础数学库。 |
+| **本仓社区 PR `#1` (`docs/GRH_EXPLICIT_BOUNDS.md`) & Issue `#2`（独立复验 + `local_check_proof` 诊断）** | `@yanshiqwq` | 贡献 GRH 显式界入口对照、常数窗口与 75 分钟内核预算实测文档（引用上游 `RhSchoenfeldPsi` / `ExplicitPsiSubTheta` / `RhThetaBound` / `MertensAbelBridge` / `Task5ec7200ff0d3a3308cbcb1f7`）；独立在 aarch64 复验 `verify.py` 143/143 全过，并推动消除 `PolynomialEnergyKit` 的 `@[ext]` 与新增 `scripts/to_delivery_fragment.py`。 |
+| **本仓社区 PR `#3` (`lean/TwistedPrimeSumGRH/`、`docs/TWISTED_PRIME_SUMS.md`、`docs/twisted_prime_sums_api.json`、`skills/twisted-prime-sums/SKILL.md`)** | `@JasperHuwww`（上游显式公式底座：`Conjectures.Goldbach.GmSmoothedExplicitFormula` / `GmSmoothingKernelMellin` 社区作者） | 贡献 4,835 行 GRH 扭曲素数和模块（`sharp_twisted_bound`、`residue_twisted_bound`、`main_bound`、`eps_bound` 及 van der Corput 一二阶导数检验），25/25 公开声明实测通过 `#print axioms` 与 `local_check_proof`，Apache-2.0 协议合入本仓。 |
 
 ---
 

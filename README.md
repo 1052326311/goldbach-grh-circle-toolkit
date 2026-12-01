@@ -15,6 +15,8 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 - 🧭 **[场景化工具实战引导指南 (`docs/TOOLKIT_GUIDE.md`)](./docs/TOOLKIT_GUIDE.md)**：按 **6 大实战场景**（弱哥猜与 GRH 适配 / 圆法主次弧 / 轮模与指定剩余类 / Linnik 与高阶矩 / 显式素数分布与 Type-II / 多 Agent 攻坚与提交前质检）给出决策树、选型建议与踩坑避雷清单。
 - 📚 **[弱哥猜与哥猜社区实用工具分类总目录 (`docs/COMMUNITY_TOOLS_CATALOG.md`)](./docs/COMMUNITY_TOOLS_CATALOG.md)**：系统收录截至 `2026-12-01` 社区近期提交的弱哥猜适配桥（`Migrated/Adapter/`、`calr3`、`nisbenz`）、主干 26 个官方圆法工具模块、独立 Lean 工具 PR（轮模/二维筛/RH-Mertens/中心化 BV/三次 8 阶矩/Linnik 重数/Type-II 七模块簇）与多 Agent/核验工程工具（`goldbach-proof-teams`、`lean-prune-tools`、`WESSELL0` 等），并与本仓模块一一对照。
 - 📖 **[社区大佬解析数论工具书 (`docs/MASTER_TECHNIQUES_HANDBOOK.md`)](./docs/MASTER_TECHNIQUES_HANDBOOK.md)**：滚动精读主干高分证明提炼的高复用 Lean 4 证明技法（第 1–4 期）及高频主干底座 `comm_deps ≤ 16` 速查表。
+- ⚡ **[GRH 显式界入口、常数窗口与内核预算指南 (`docs/GRH_EXPLICIT_BOUNDS.md`)](./docs/GRH_EXPLICIT_BOUNDS.md)**（社区 PR `#1` `@yanshiqwq`）：总结 `New.Main` 首选入口、`RhSchoenfeldPsi` → `ExplicitPsiSubTheta` / `RhThetaBound` → `MertensAbelBridge` 组装链路、$c \in (1074, 2866)\times 10^{-9}$ 常数窗口与 Stage-2 的 75 分钟 GRH 内核预算事实。
+- 🌀 **[GRH 扭曲素数和模块 (`lean/TwistedPrimeSumGRH/`)](./docs/TWISTED_PRIME_SUMS.md)**（社区 PR `#3` `@JasperHuwww`，配套 Agent Skill [`skills/twisted-prime-sums/SKILL.md`](./skills/twisted-prime-sums/SKILL.md)）：在 GRH 假设 `TwistedGRH.GRHH`（同构于 `DirichletLNonvanishingRightOfHalf`）下给出扭曲特征和、剩余类和与有理点 $a/q$ 附近 `N^ε` 界（依赖上游 2-模块闭包 `GmSmoothedExplicitFormula`，25/25 公开声明实测通过 `#print axioms` 与 `local_check_proof`）。
 
 ### 本仓 16 个纯 Mathlib 模块功能分组（全量 `verify.py` 166/166 通过）
 
@@ -126,7 +128,10 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 | [`docs/MASTER_TECHNIQUES_HANDBOOK.md`](./docs/MASTER_TECHNIQUES_HANDBOOK.md) | 内部工具书（明确标注上游启发模块） | 低强度精读 `goldbach-proofs` 主干大佬证明的滚动技巧工具书：已更新至**第 1–4 期**（覆盖 Kronecker 回归证伪、零三角单位圆亏损、指数倾斜 Dirichlet 核、Vinogradov 球堆积倒数和、Fejér + 任意测度大筛法、Plancherel + 复 Mellin 变换、素数幂修剪、8 阶矩窗口归约、PR `#7037` 内核回放复用、零对角 `Re(G²)` 优控与 `comm_deps ≤ 16` 速查表）。 |
 | [`docs/LINNIK_GRH_ROADMAP.md`](./docs/LINNIK_GRH_ROADMAP.md) | 独立原创分析（致谢 #7018/#7017/#7071 与上游底座） | `2026-12-01 09:00` 实时题库硬骨头冲刺榜（Top 3 可解高分目标）与 8 条高分真陷阱排雷清单。 |
 | [`docs/SESSION_HANDOFF_2026-12-01.md`](./docs/SESSION_HANDOFF_2026-12-01.md) & [`research_handoff/`](./research_handoff/) | 跨机器迁移交接包（脱敏可复现） | 精炼版会话交接指南、2 份核心突破报告（无条件 $K=5/6$ 与 GRH 亚幂次短区间桥）、8 个核心 Python 精确证书/LP/Farey X-ray 脚本与公司机一键拉起步骤。 |
+| [`docs/GRH_EXPLICIT_BOUNDS.md`](./docs/GRH_EXPLICIT_BOUNDS.md) | 社区贡献（PR `#1` `@yanshiqwq`，经主干签名复核勘误） | RH/GRH 入口对照（`New.Main`）、$\psi/\theta/\text{Mertens}$ 显式界组装链、$c \in (1074, 2866)\times 10^{-9}$ 常数窗口与 75 分钟 GRH 内核预算实测汇总。 |
+| [`lean/TwistedPrimeSumGRH/`](./docs/TWISTED_PRIME_SUMS.md) & [`skills/twisted-prime-sums/SKILL.md`](./skills/twisted-prime-sums/SKILL.md) | 社区贡献（PR `#3` `@JasperHuwww`，依赖上游 2-模块闭包 `GmSmoothedExplicitFormula`） | GRH 扭曲素数和工具模块（`sharp_twisted_bound`、`residue_twisted_bound`、`main_bound`、`eps_bound` + 纯 Mathlib van der Corput 一二阶导数检验），25/25 声明公理洁净并原样通过 `local_check_proof`。 |
 | [`docs/WINDOWS_WORKFLOW.md`](./docs/WINDOWS_WORKFLOW.md) | 独立原创 | Windows 下 `gh` 代理清理、`GODEBUG=http2client=0`、多工作区克隆缓存复用及守卫避坑指南。 |
+| [`scripts/to_delivery_fragment.py`](./scripts/to_delivery_fragment.py) | 独立原创（回应 Issue `#2` `@yanshiqwq`） | 自动剥离纯 Mathlib 模块文件头版权注释与局部 `import GoldbachCircleToolkit.*`，生成可直接抄入 `goldbach-proofs` 交付文件的无头片段并可选调用上游 `local_check_proof` 复检（16/16 全过）。 |
 | [`scripts/build_grh_stub.py`](./scripts/build_grh_stub.py) | 脚本独立原创；内嵌 5 条类型签名镜像自上游 `lsernau/grh-lean` | 生成仅用于本地快速迭代的轻量 `Statements.olean` + `Main.olean`（将每次编译从分钟级降到 10~25 秒；**严禁提交桩文件**）。 |
 | [`scripts/compile_fast.py`](./scripts/compile_fast.py) | 独立原创 | 复用缓存 `LEAN_PATH` 与本地分层 `.olean` 的秒级增量类型检查器。 |
 | [`scripts/verify_full_mathlib.py`](./scripts/verify_full_mathlib.py) | 独立原创 | 提交前模拟 CI 全量 `import Mathlib`、校验严苛 LF 行尾、解析 `#print axioms` 并按白名单拦截非法公理。 |
@@ -145,6 +150,23 @@ python research/grh-circle-toolkit/verify.py
 
 # 或在独立克隆仓库中指定任意已完成 lake build 的 lean 目录：
 python verify.py --project "$REPO/lean"
+```
+> **内存提示**（感谢 `@yanshiqwq` 在 Issue `#2` 的独立 aarch64 实测）：`verify.py` 顺序编译全部 17 个 `import Mathlib` 模块，单个模块峰值 RSS 约 **6–7 GB**；总内存 `< 12 GiB` 的机器请保持顺序编译（勿并发起多个 `lean` 进程）。
+
+### 0b. 如何将纯 Mathlib 模块抄录进 `goldbach-proofs` 单文件交付（通过 `local_check_proof`）
+
+上游 `tools/goldbach.py::local_check_proof` 有三条硬性扫描规则：
+1. **首行即 `import`**：在首个非 `import` 行即停止扫描导入，因此不能保留原模块顶部的 `/- Copyright ... -/` 文件头注释块；
+2. **代码与注释共用整词黑名单**：正文及注释中均禁止出现 `import`、`Lean`、`extern`、`System`、`IO`、`Meta`、`Elab`、`attribute` 等整词，且除 `@[simp]` 外禁止 `@[...]`；
+3. **归属信息写进提交说明**：不要在交付 `.lean` 文件的注释里写版权或作者归属，改在 `submit` 提交说明中注明来源模块与作者。
+
+使用内置转换脚本即可一键剥离文件头及局部 `import GoldbachCircleToolkit.*`，并用上游守卫验证（目前 **16 / 16 全部纯 Mathlib 模块实测通过**）：
+```bash
+# 导出全部 16 个无头交付片段并用上游 local_check_proof 逐一复检：
+python scripts/to_delivery_fragment.py --all --repo "$REPO" --drop-header --out /tmp/frag
+
+# 仅导出指定模块：
+python scripts/to_delivery_fragment.py --module KloostermanDispersionKit --out /tmp/frag
 ```
 
 假设你已有一份完成 `lake build` 的本地 `goldbach-proofs` 仓库路径 `$REPO`，其余工程脚本用法如下：

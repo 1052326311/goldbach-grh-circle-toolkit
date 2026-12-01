@@ -9,8 +9,8 @@
 
 | 入口 | CLI 守卫 | CI 基座构建 | 触发 GRH 配额 | 建议 |
 | :--- | :--- | :--- | :--- | :--- |
-| `import New.Main` | ✅ `New.*` 属 `base_ok`，无需 `gap.imports` | ✅ 在 `lakefile.toml` 的 `globs=["Lib.+","New.+"]` 内 | ✅ 匹配 `GRH_MODULE` | **首选** |
-| `import Main` | ✅ `base_ok` | ⚠️ 仅靠 `roots` 兜底（本地 `lake build +Main` 曾报 `unknown module`） | ✅ | 备选 |
+| `import New.Main` | ✅ `New.*` 属 `base_ok`，无需 `gap.imports` | ✅ 在 `lakefile.toml` 的 `globs=["Lib.+","New.+","Main","Statements"]` 内 | ✅ 匹配 `GRH_MODULE` | **首选** |
+| `import Main` | ✅ `base_ok` | ✅ 已列入 `roots` 与 `globs`（早期版本本地 `lake build +Main` 曾报 `unknown module`） | ✅ | 备选 |
 | `import ResearchSupport.GRHSource.*` | ❌ 需 `gap.imports` 含字面量 `ResearchSupport.GRH` | — | 间接 | 仅当任务登记了该导入 |
 
 **要点**：`New.Main` 同时满足「客户端放行 + CI 可构建 + 触发 Stage-2 的 **4500 s 内核预算**（普通证明只有 1200 s）」，是三者交集里最稳的入口。
@@ -34,16 +34,22 @@ Conjectures.Goldbach.RhSchoenfeldPsi :
       |(∑ n ∈ Finset.Icc 1 ⌊x⌋₊, ArithmeticFunction.vonMangoldt n) - x|
         ≤ Real.sqrt x * (Real.log x)^2 / (8 * Real.pi))
 
--- 2) 无条件 ψ−θ 桥
+-- 2) 无条件 ψ−θ 桥（模块 Conjectures.Goldbach.ExplicitPsiSubTheta；主定理用显式 Finset.Icc 求和，
+--    Chebyshev.psi / Chebyshev.theta 形式位于内部辅助定理 ExplicitPsiSubTheta_aux.bound）
 Conjectures.Goldbach.ExplicitPsiSubTheta :
+  let ψ := fun x : ℝ => ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, ArithmeticFunction.vonMangoldt n
+  let θ := fun x : ℝ => ∑ p ∈ (Finset.Icc 1 ⌊x⌋₊).filter Nat.Prime, Real.log (p : ℝ)
   ∀ x : ℝ, 2 ≤ x →
-    0 ≤ Chebyshev.psi x - Chebyshev.theta x ∧
-    Chebyshev.psi x - Chebyshev.theta x ≤ Real.log 4 * Real.sqrt x + 2 * x^(1/3) * Real.log x
+    0 ≤ ψ x - θ x ∧
+    ψ x - θ x ≤ Real.log 4 * Real.sqrt x + 2 * x ^ (1 / 3 : ℝ) * Real.log x
 
--- 3) 已封装的 θ 版本（省一步三角不等式）
+-- 3) 已封装的 θ 版本（注意：可 import 的模块名为 Conjectures.Goldbach.RhThetaBound，
+--    内部定理全名为 Conjectures.Goldbach.RhTheta.rh_theta_bound，左侧为显式 Finset.Icc 求和）
 Conjectures.Goldbach.RhTheta.rh_theta_bound :
-  (∀ s, 1/2 < s.re → s ≠ 1 → riemannZeta s ≠ 0) → ∀ x ≥ 73.2,
-    |Chebyshev.theta x - x| ≤ √x (log x)^2/(8π) + log 4 · √x + 2 x^(1/3) log x
+  (∀ s : ℂ, 1/2 < s.re → s ≠ 1 → riemannZeta s ≠ 0) → ∀ x : ℝ, 73.2 ≤ x →
+    |(∑ p ∈ (Finset.Icc 1 ⌊x⌋₊).filter Nat.Prime, Real.log (p : ℝ)) - x|
+      ≤ Real.sqrt x * (Real.log x)^2 / (8 * Real.pi)
+        + Real.log 4 * Real.sqrt x + 2 * x ^ (1 / 3 : ℝ) * Real.log x
 ```
 
 RH 前提由 `New.zeta_zeros_on_line`（或 `Main.riemannHypothesis`）供给，无需 `axiom`。
@@ -67,7 +73,7 @@ RH 前提由 `New.zeta_zeros_on_line`（或 `Main.riemannHypothesis`）供给，
 
 ## 四、Mertens 组装的正确架构（相对桥 + 极限）
 
-`Conjectures.Goldbach.MertensAbelBridge.abel_reciprocal_sum` 给的是**相对**桥：
+主定理 `Conjectures.Goldbach.MertensAbelBridge` 给的是带误差包络 `E` 的**相对**桥（同文件中的 `GoldbachMertensSum.abel_reciprocal_sum` 是不含 `E` 的精确 Abel 恒等式）：
 ```lean
 ∀ (x₀ x : ℝ) (E : ℝ → ℝ), 2 ≤ x₀ → x₀ ≤ x →
   ContinuousOn E (Icc x₀ x) → (∀ t ∈ Icc x₀ x, |θ t - t| ≤ E t) →
@@ -110,14 +116,21 @@ GRH_PROOF_CPUS / GRH_MEMORY              # 也有更高配额
 
 ## 七、复现
 
-```bash
-# 在 goldbach-proofs/lean 下逐条 #check
-#New.zeta_zeros_on_line
-#Conjectures.Goldbach.RhSchoenfeldPsi
-#Conjectures.Goldbach.ExplicitPsiSubTheta
-#Conjectures.Goldbach.RhTheta.rh_theta_bound
-#Conjectures.Goldbach.MertensAbelBridge
-#Conjectures.Cuts.Task5ec7200ff0d3a3308cbcb1f7
+```lean
+-- 在 goldbach-proofs/lean 下导入并逐条 #check
+import New.Main
+import Conjectures.Goldbach.RhSchoenfeldPsi
+import Conjectures.Goldbach.ExplicitPsiSubTheta
+import Conjectures.Goldbach.RhThetaBound
+import Conjectures.Goldbach.MertensAbelBridge
+import Conjectures.Cuts.Task5ec7200ff0d3a3308cbcb1f7
+
+#check New.zeta_zeros_on_line
+#check Conjectures.Goldbach.RhSchoenfeldPsi
+#check Conjectures.Goldbach.ExplicitPsiSubTheta
+#check Conjectures.Goldbach.RhTheta.rh_theta_bound
+#check Conjectures.Goldbach.MertensAbelBridge
+#check Conjectures.Cuts.Task5ec7200ff0d3a3308cbcb1f7
 ```
 
-> 归属：上述 `Conjectures.*` 模块由 `goldbach-proofs` 社区作者提交并已合入 main；本文只汇总入口选择、常数窗口与组装架构的实测经验，不含上游证明源码。
+> 归属：上述 `Conjectures.*` 模块由 `goldbach-proofs` 社区作者提交并已合入 main；本文由 `@yanshiqwq` 汇总（PR `#1`，并经主干 `9eaa39e38` 复核勘误模块名与签名），不含上游证明源码。

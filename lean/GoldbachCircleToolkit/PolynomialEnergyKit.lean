@@ -518,13 +518,17 @@ theorem polyEnergy_three_le (P : Polynomial ℤ) (hdeg : 2 ≤ P.natDegree) (A :
 
 /-- Eisenstein integers `a + b * ω` with `ω² = ω - 1`, whose multiplicative norm is
 `N(a + b ω) = a² + a b + b²`. -/
-@[ext]
 structure EisensteinInt where
   re : ℤ
   im : ℤ
 deriving DecidableEq
 
 namespace EisensteinInt
+
+theorem ext {z w : EisensteinInt} (hre : z.re = w.re) (him : z.im = w.im) : z = w := by
+  cases z
+  cases w
+  simp_all
 
 def normZ (z : EisensteinInt) : ℤ :=
   z.re ^ 2 + z.re * z.im + z.im ^ 2
@@ -557,23 +561,20 @@ instance : Mul EisensteinInt :=
 @[simp] theorem mul_im (z w : EisensteinInt) :
     (z * w).im = z.re * w.im + z.im * w.re + z.im * w.im := rfl
 
-instance : CommRing EisensteinInt where
-  add_assoc a b c := by ext <;> simp <;> ring
-  zero_add a := by ext <;> simp
-  add_zero a := by ext <;> simp
-  add_comm a b := by ext <;> simp <;> ring
-  neg_add_cancel a := by ext <;> simp
-  sub_eq_add_neg a b := by ext <;> simp <;> ring
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-  mul_assoc a b c := by ext <;> simp <;> ring
-  one_mul a := by ext <;> simp
-  mul_one a := by ext <;> simp
-  left_distrib a b c := by ext <;> simp <;> ring
-  right_distrib a b c := by ext <;> simp <;> ring
-  zero_mul a := by ext <;> simp
-  mul_zero a := by ext <;> simp
-  mul_comm a b := by ext <;> simp <;> ring
+instance : CommRing EisensteinInt :=
+  { zero_add := fun a => by apply ext <;> simp, add_assoc := fun a b c => by apply ext <;> simp <;> ring
+    neg_add_cancel := fun a => by apply ext <;> simp, add_zero := fun a => by apply ext <;> simp
+    sub_eq_add_neg := fun a b => by apply ext <;> simp <;> ring, add_comm := fun a b => by apply ext <;> simp <;> ring
+    nsmul := nsmulRec
+    zsmul := zsmulRec
+    mul_assoc := fun a b c => by apply ext <;> simp <;> ring
+    one_mul := fun a => by apply ext <;> simp
+    mul_one := fun a => by apply ext <;> simp
+    left_distrib := fun a b c => by apply ext <;> simp <;> ring
+    right_distrib := fun a b c => by apply ext <;> simp <;> ring
+    zero_mul := fun a => by apply ext <;> simp
+    mul_zero := fun a => by apply ext <;> simp
+    mul_comm := fun a b => by apply ext <;> simp <;> ring }
 
 instance : Nontrivial EisensteinInt :=
   ⟨⟨0, 1, fun h => by have := congrArg re h; simp at this⟩⟩
@@ -583,7 +584,7 @@ theorem natCast_eq (n : ℕ) : (n : EisensteinInt) = ⟨(n : ℤ), 0⟩ := by
   | zero => rfl
   | succ k ih =>
     rw [Nat.cast_succ, ih]
-    ext <;> simp
+    apply ext <;> simp
 
 theorem normZ_nonneg (z : EisensteinInt) : 0 ≤ z.normZ := by
   unfold normZ
@@ -626,7 +627,7 @@ theorem normN_eq_zero_iff (z : EisensteinInt) : z.normN = 0 ↔ z = 0 := by
     have h4 : (2 * z.re + z.im) ^ 2 + 3 * z.im ^ 2 = 0 := by linarith
     have him : z.im = 0 := by nlinarith [sq_nonneg (2 * z.re + z.im), sq_nonneg z.im]
     have hre : z.re = 0 := by nlinarith [sq_nonneg z.re]
-    ext <;> simp [hre, him]
+    apply ext <;> simp [hre, him]
   · rintro rfl
     exact normN_zero
 
@@ -639,14 +640,14 @@ theorem normZ_pos_of_ne_zero {z : EisensteinInt} (hz : z ≠ 0) : 0 < z.normZ :=
   exact_mod_cast normN_pos_of_ne_zero hz
 
 theorem conj_conj (z : EisensteinInt) : z.conj.conj = z := by
-  ext <;> simp [conj]
+  apply ext <;> simp [conj]
 
 theorem conj_mul (z w : EisensteinInt) : (z * w).conj = z.conj * w.conj := by
-  ext <;> simp [conj] <;> ring
+  apply ext <;> simp [conj] <;> ring
 
 theorem conj_natCast (n : ℕ) : (n : EisensteinInt).conj = (n : EisensteinInt) := by
   rw [natCast_eq]
-  ext <;> simp [conj]
+  apply ext <;> simp [conj]
 
 theorem normN_conj (z : EisensteinInt) : z.conj.normN = z.normN := by
   have hZ : z.conj.normZ = z.normZ := by
@@ -658,7 +659,7 @@ theorem normN_conj (z : EisensteinInt) : z.conj.normN = z.normN := by
 
 theorem mul_conj (z : EisensteinInt) : z * z.conj = (z.normN : EisensteinInt) := by
   rw [natCast_eq, normN_cast]
-  ext <;> simp [conj, normZ] <;> ring
+  apply ext <;> simp [conj, normZ] <;> ring
 
 theorem conj_dvd_conj {z w : EisensteinInt} (h : z ∣ w) : z.conj ∣ w.conj := by
   obtain ⟨k, rfl⟩ := h
@@ -718,7 +719,7 @@ private theorem eisenMod_norm_lt (z : EisensteinInt) {w : EisensteinInt} (hw : w
   have hr_conj : r * w.conj = ⟨p.re - n * q1, p.im - n * q2⟩ := by
     dsimp only [r, eisenMod]
     rw [hdivEq, sub_mul, mul_assoc, mul_left_comm w q w.conj, mul_conj, natCast_eq, normN_cast]
-    ext <;> simp [p, q, n] <;> ring
+    apply ext <;> simp [p, q, n] <;> ring
   have hnorm_lt : (r * w.conj).normZ < n * n := by
     rw [hr_conj]
     unfold normZ

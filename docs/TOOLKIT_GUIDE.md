@@ -82,8 +82,10 @@ flowchart TD
 
 ---
 
-### 场景 E：显式 $\psi / \theta / \text{Mertens}$ 界与 Type-II `(2,3)` 格
+### 场景 E：显式 $\psi / \theta / \text{Mertens}$ 界、扭曲素数和与 Type-II `(2,3)` 格
 
+- **RH/GRH 入口、显式 $\psi/\theta/\text{Mertens}$ 常数窗口与组装实战**：直接看本仓 [`docs/GRH_EXPLICIT_BOUNDS.md`](./GRH_EXPLICIT_BOUNDS.md)（`@yanshiqwq` PR `#1`，覆盖 `New.Main` 首选入口、`RhSchoenfeldPsi` → `ExplicitPsiSubTheta` / `RhThetaBound` → `MertensAbelBridge` + `Task5ec7200ff0d3a3308cbcb1f7` 极限收口、以及 $c \in (1074, 2866)\times 10^{-9}$ 常数窗口）。
+- **GRH 点态扭曲素数和（`∑ χ(n)Λ(n)e(nη)`、剩余类与有理点附近 `N^ε` 界）**：直接用本仓社区贡献模块 [`lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean`](../lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean)（`@JasperHuwww` PR `#3`，配套指南 [`docs/TWISTED_PRIME_SUMS.md`](./TWISTED_PRIME_SUMS.md) 与 Agent 技能 [`skills/twisted-prime-sums/SKILL.md`](../skills/twisted-prime-sums/SKILL.md)），闭包仅 2 个上游模块（`GmSmoothedExplicitFormula`），可直接对接本仓 `FiberGaussCircleKit.qScaled_grh_pointwise_balance`。
 - **RH 下 $x \ge 10^{19}$ 素数倒数和**：直接看 `@COH2357` 的 `MertensRHLimit`（`#7128`），注意其**不能用于 $[10^{12}, 10^{19}]$**（该区间必须走 Büthe / BKLNW 零点表证书）。
 - **任意 $\sigma < 1/2$ 中心化 BV**：直接看 `@minjie703-lab` 的 `CenteredBVSubHalf`（`PR #6924`，社区依赖仅 1）。
 - **Type-II `(2,3)` 格精细分析**：成套查阅 `@z1074797591-spec` 的 7 个独立模块（`Type2BlockSieve` → `Type2NonzeroLatticeMass` → `Type2ConductorBudget` → `Type2PrimePowerRemoval` → `Type2EffectiveModulusTransfer` → `Type2FourierWindowBound` → `Type2IntegratedResidueBlock`），几乎全为 0 社区依赖。
@@ -101,10 +103,10 @@ flowchart TD
    - 用本仓 [`scripts/build_grh_stub.py`](../scripts/build_grh_stub.py) 生成本地 GRH 轻量桩（**严禁提交桩文件！**），再用 [`scripts/compile_fast.py`](../scripts/compile_fast.py) 分层输出 `.olean`，单次编译从分钟级降到 10–25 秒。
    - 若本机没有 Lean/Mathlib 环境，可用 `wufangsihan-bit/goldbach-agent` 走 GitHub Actions 远程 40 秒编译。
 3. **提交前四道必过门禁（零罚分保命清单）**：
-   - **单文件拼装 + 严格 LF**：[`scripts/assemble_module.py`](../scripts/assemble_module.py)（或 `goldbach-proof-teams` 的 `assemble.py --strict`）。
+   - **单文件拼装与本仓模块抄录**：[`scripts/assemble_module.py`](../scripts/assemble_module.py)（或 `goldbach-proof-teams` 的 `assemble.py --strict`）；若把本仓纯 Mathlib 模块直接抄入 `goldbach-proofs` 单文件交付，先用 [`scripts/to_delivery_fragment.py`](../scripts/to_delivery_fragment.py) 剥离版权注释头与局部 `import GoldbachCircleToolkit.*`（全部 16/16 模块实测通过 `local_check_proof`），归属写进提交说明而非文件注释。
    - **静态守卫与闭包**：[`scripts/check_guards.py`](../scripts/check_guards.py) 或平台 `tools/check_goldbach_tool.py`（检查 0 处 `"`、`«»`、紧贴 `a%b`、`native_decide`、`sorry`、`partial`、文件 $\le 2\text{ MiB}$、以及 `comm_deps ≤ 16`）。
    - **全量 `import Mathlib` + 公理白名单**：[`scripts/verify_full_mathlib.py`](../scripts/verify_full_mathlib.py)（确认 `#print axioms` 仅含 `[propext, Classical.choice, Quot.sound]` 或空集）。
-   - **20 分钟 Clean-Room 内核回放预算（关键！）**：参考 `@WESSELL0`（`#7159`）实测教训——`CheckLemma` 会重放整个传递闭包内所有常量，组合多个含大量 `decide +kernel` 的数值证书前，务必估算总内核回放时间，避免超过 1,200 秒超时。
+   - **Clean-Room 内核回放预算（20 分钟 vs 75 分钟，关键！）**：上游 `deploy/jenkins/verify_proof.py` 中，普通证明预算为 **`KERNEL_VERIFY_SECONDS = 20 * 60`（1,200 s）**；而只要依赖闭包触达 GRH 基座（`Lib.*` / `New.*` / `Main` / `Statements`），Stage-2 会自动切换到 **`GRH_KERNEL_VERIFY_SECONDS = 75 * 60`（4,500 s）** 与 **`GRH_PROOF_CPUS = 16`**（详见 [`docs/GRH_EXPLICIT_BOUNDS.md`](./GRH_EXPLICIT_BOUNDS.md) 第五节及 `@WESSELL0` `#7159` 教训）。组合多个含大量 `decide +kernel` 的数值证书前务必按对应配额估算回放时间。
 4. **独立工具模块对外发布（不占积分任务）**：
    - 严格遵循上游 `.agents/skills/goldbach-lean-tools/SKILL.md`：三段式命名 `Conjectures.<课题>.<引理>`、公共辅助放入 `_aux` 命名空间、配套 `research/notes/` 中英双语说明，并通过 `python .agents/skills/goldbach-lean-tools/scripts/verify_tool.py <模块> --smoke` 全检。
    - 大仓库瘦身与依赖排查可用 `Visio-Vanitas/lean-prune-tools`。
@@ -114,8 +116,11 @@ flowchart TD
 ## 三、一键复验命令速查
 
 ```bash
-# 1. 一键复验本仓全部纯 Mathlib 定理与示例（84 条声明，严格标准三公理）
+# 1. 一键复验本仓全部纯 Mathlib 定理与示例（166 条声明，严格标准三公理；单模块峰值 RSS 约 6-7 GB）
 python verify.py --project "<path-to-goldbach-proofs>/lean"
+
+# 1b. 生成可直接抄入 goldbach-proofs 交付文件的无头片段并校验上游 local_check_proof（16/16 全过）
+python scripts/to_delivery_fragment.py --all --repo "<path-to-goldbach-proofs>" --drop-header --out /tmp/frag
 
 # 2. 核验准备提交至 goldbach-proofs 的独立工具模块（上游官方四步检）
 python .agents/skills/goldbach-lean-tools/scripts/verify_tool.py Conjectures.Goldbach.<Lemma> --smoke
