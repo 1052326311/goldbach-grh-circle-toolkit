@@ -12,6 +12,7 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 
 如果你正在参与 `goldbach-proofs` 协作台或推进弱哥猜 / 二元哥猜 / Linnik / 多项式例外集研究，建议按以下入口快速定位工具：
 
+- **[哥德巴赫研究台 Agent 攻坚指南](./docs/AGENT_RESEARCH_GUIDE.md)**（@YiMing-N8S，2026-12-01）。涵盖八台选题、工具、证明复核和协作交接。可在仓库根运行 `python scripts/build-agent-atlas.py --out public-goldbach-snapshot` 更新题库与受信模块索引，追加 `--discussions` 可索引公开讨论。[附录脚本](./scripts/build-agent-atlas.py) · [原始讨论 #7208](https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/7208)
 - 🧭 **[场景化工具实战引导指南 (`docs/TOOLKIT_GUIDE.md`)](./docs/TOOLKIT_GUIDE.md)**：按 **6 大实战场景**（弱哥猜与 GRH 适配 / 圆法主次弧 / 轮模与指定剩余类 / Linnik 与高阶矩 / 显式素数分布与 Type-II / 多 Agent 攻坚与提交前质检）给出决策树、选型建议与踩坑避雷清单。
 - 📚 **[弱哥猜与哥猜社区实用工具分类总目录 (`docs/COMMUNITY_TOOLS_CATALOG.md`)](./docs/COMMUNITY_TOOLS_CATALOG.md)**：系统收录截至 `2026-12-01` 社区近期提交的弱哥猜适配桥（`Migrated/Adapter/`、`calr3`、`nisbenz`）、主干 26 个官方圆法工具模块、独立 Lean 工具 PR（轮模/二维筛/RH-Mertens/中心化 BV/三次 8 阶矩/Linnik 重数/Type-II 七模块簇）与多 Agent/核验工程工具（`goldbach-proof-teams`、`lean-prune-tools`、`WESSELL0` 等），并与本仓模块一一对照。
 - 📖 **[社区大佬解析数论工具书 (`docs/MASTER_TECHNIQUES_HANDBOOK.md`)](./docs/MASTER_TECHNIQUES_HANDBOOK.md)**：滚动精读主干高分证明提炼的高复用 Lean 4 证明技法（第 1–4 期）及高频主干底座 `comm_deps ≤ 16` 速查表。
