@@ -90,6 +90,21 @@
       ]
     },
     {
+      "id": "WindowCorrectionKit",
+      "kind": "lean",
+      "stage": "harmonic",
+      "summary": "任意子窗口 von Mangoldt 与素数权之差 ≤ 4√n log²n（窗口素数幂修正）",
+      "path": "lean/GoldbachCircleToolkit/WindowCorrectionKit.lean",
+      "symbols": [
+        "window_correction_le",
+        "window_correction_ico_le"
+      ],
+      "import": "GoldbachCircleToolkit.WindowCorrectionKit",
+      "imports": [
+        "Mathlib"
+      ]
+    },
+    {
       "id": "ArithProgCircleKit",
       "kind": "lean",
       "stage": "residue",

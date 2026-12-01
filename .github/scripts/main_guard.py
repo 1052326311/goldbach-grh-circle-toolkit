@@ -44,6 +44,30 @@ WORKFLOW_USES_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)", re.MULTILINE)
 FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
+def _char_literal_end(src: str, i: int) -> int | None:
+    """Return the index just past a Lean char literal starting at i, if any.
+
+    Handles simple chars, backslash escapes and unicode escapes. Returns None when
+    the apostrophe is an identifier suffix (e.g. h') rather than a literal.
+    """
+    n = len(src)
+    j = i + 1
+    if j >= n:
+        return None
+    if src[j] == "\\":
+        j += 2
+        if j - 1 < n and src[j - 1] == "u" and j < n and src[j] == "{":
+            close = src.find("}", j + 1)
+            if close == -1:
+                return None
+            j = close + 1
+    else:
+        if src[j] in ("'", "\n"):
+            return None
+        j += 1
+    return j + 1 if j < n and src[j] == "'" else None
+
+
 def strip_lean_comments_and_strings(src: str) -> str:
     """Remove Lean 4 line comments (--), nested block comments (/- ... -/), and string literals."""
     out: list[str] = []
@@ -80,6 +104,14 @@ def strip_lean_comments_and_strings(src: str) -> str:
             elif src[i : i + 2] == "--":
                 while i < n and src[i] != "\n":
                     i += 1
+            elif src[i] == "'" and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'!?")):
+                char_end = _char_literal_end(src, i)
+                if char_end is None:
+                    out.append(src[i])
+                    i += 1
+                else:
+                    out.append("''")
+                    i = char_end
             elif src[i] == '"':
                 in_str = True
                 out.append('""')
