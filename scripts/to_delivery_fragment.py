@@ -24,11 +24,22 @@ import sys
 from pathlib import Path
 
 
-def discover_toolkit_modules(repo_root: Path | None = None) -> list[str]:
+class CatalogError(RuntimeError):
+    """``docs/tool_catalog.json`` exists but could not be read or parsed."""
+
+
+def discover_toolkit_modules(repo_root: Path | None = None, *, strict: bool = False) -> list[str]:
     """Discover all pure-Mathlib toolkit module names under ``lean/GoldbachCircleToolkit``.
 
     Uses ``docs/tool_catalog.json`` order when available and appends any newly added
     ``.lean`` files on disk in sorted order, eliminating manual list drift.
+
+    A *missing* catalog falls back to the sorted disk order silently: a module may be
+    copied out of the repository on its own, where no catalog exists. A catalog that
+    exists but cannot be read or parsed is a different situation -- the order below is
+    the documented assembly order, so silently swapping it for alphabetical order would
+    turn a broken input into a plausible-looking result. That case is reported on
+    stderr, and ``strict=True`` raises :class:`CatalogError` instead so CI can fail.
     """
     root = (repo_root or Path(__file__).resolve().parent.parent).resolve()
     kit_dir = root / "lean" / "GoldbachCircleToolkit"
@@ -48,8 +59,18 @@ def discover_toolkit_modules(repo_root: Path | None = None) -> list[str]:
                     stem = Path(path_val).stem
                     if stem in disk_set and stem not in ordered:
                         ordered.append(stem)
-        except (OSError, json.JSONDecodeError, TypeError):
-            pass
+        except (OSError, json.JSONDecodeError, TypeError, AttributeError, KeyError) as exc:
+            try:
+                where = catalog_path.relative_to(root)
+            except ValueError:  # pragma: no cover - includes a custom repo_root
+                where = catalog_path
+            message = (
+                "warning: %s is unreadable or invalid (%s: %s); "
+                "falling back to sorted disk order" % (where, type(exc).__name__, exc)
+            )
+            if strict:
+                raise CatalogError(message) from exc
+            print(message, file=sys.stderr)
 
     for stem in disk_modules:
         if stem not in ordered:
