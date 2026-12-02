@@ -278,5 +278,22 @@ class RepoMappingTests(unittest.TestCase):
         self.assertEqual(rep["statements_by_kind"], {"open-task": 2})
 
 
+class SafetyRegressionTests(unittest.TestCase):
+    def test_huge_constant_bound_formats_safely(self):
+        stmt = "∀ (x : ℝ), (2 ^ 4096) ^ 4 ≤ x → x ≤ 1 → P x"
+        fs = A.scan_statement(stmt)
+        v2 = [f for f in fs if f["rule"] == "V2"]
+        self.assertEqual(len(v2), 1)
+        self.assertIn("~2^", v2[0]["detail"])
+
+    def test_j6_nat_sub_cast_is_linear_on_long_input(self):
+        import time
+        for stmt in ("((a - b) : ℕ) : ℝ", "(a - b : ℕ) : ℝ"):
+            self.assertIn("J6", [f["rule"] for f in A.scan_statement(stmt)])
+        t0 = time.perf_counter()
+        self.assertEqual(A.scan_statement("(" + "a - " * 5000), [])
+        self.assertLess(time.perf_counter() - t0, 1.0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -652,7 +652,7 @@
         "text",
         "∀ g : ℝ → ℂ, (∫ t, ‖g t‖ ^ 2) ≤ 1 → True"
       ],
-      "requires": "Python 3.9+",
+      "requires": "Python 3.10+",
       "output": "findings on stdout; repo mode writes Markdown/JSON reports"
     },
     {

@@ -303,8 +303,26 @@ def scan_statement(stmt):
             add("J6", MEDIUM, m.start())
         elif re.search(r"\s/\s", "".join(c if d == 0 else " " for d, c in _depth_map(inner))):
             add("J7", LOW, m.start())
-    for m in re.finditer(r"\(\s*\(?\s*[^():]*\s-\s[^():]*\)?\s*:\s*ℕ\s*\)\s*:\s*[ℝℂℤ]", flat):
-        add("J6", MEDIUM, m.start())
+    for m in re.finditer(r":\s*ℕ\s*\)\s*:\s*[ℝℂℤ]", flat):
+        k = m.start() - 1
+        while k >= 0 and flat[k].isspace():
+            k -= 1
+        wrapped = k >= 0 and flat[k] == ")"
+        if wrapped:
+            k -= 1
+        end = k + 1
+        while k >= 0 and flat[k] not in "():":
+            k -= 1
+        if k < 0 or flat[k] != "(" or " - " not in flat[k + 1:end]:
+            continue
+        if wrapped:
+            j = k - 1
+            while j >= 0 and flat[j].isspace():
+                j -= 1
+            if j < 0 or flat[j] != "(":
+                continue
+            k = j
+        add("J6", MEDIUM, k)
 
     for m in re.finditer(r"(?:/|⁻¹)", flat):
         if m.group(0) == "/":
@@ -552,6 +570,14 @@ def _bounds(atoms, v):
     return lo, hi
 
 
+def _fmt_bound(v):
+    """Format a Fraction without hitting Python's int_max_str_digits limit."""
+    if max(v.numerator.bit_length(), v.denominator.bit_length()) <= 12000:
+        return str(v)
+    sign = "-" if v < 0 else ""
+    return f"{sign}~2^{v.numerator.bit_length() - v.denominator.bit_length()}"
+
+
 def _empty_range(lo, hi, typ):
     """True if constant lower and upper bounds leave no value of type `typ`."""
     integer, nat = typ in ("ℕ", "ℤ"), typ == "ℕ"
@@ -640,7 +666,8 @@ def scan_ranges(flat):
                 continue
             empty = _empty_range(lo, hi, typ.strip())
             if empty:
-                add("V2", B["start"], f"{v}: lower bound {empty[0]} > upper bound {empty[1]}")
+                add("V2", B["start"],
+                    f"{v}: lower bound {_fmt_bound(empty[0])} > upper bound {_fmt_bound(empty[1])}")
                 continue
             for e_lo, _ in lo:
                 w = _var_name(e_lo)
