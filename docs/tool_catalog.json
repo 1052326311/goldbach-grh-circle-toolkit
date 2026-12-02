@@ -324,6 +324,27 @@
       ]
     },
     {
+      "id": "JunkValueKit",
+      "kind": "lean",
+      "stage": "verify",
+      "summary": "Mathlib 垃圾值约定（发散 ∑'=0、不可积 ∫=0、deriv、x/0、ℕ 截断减法、riemannZeta 1 等）逐条成定理，Li–Liu 前提击穿机制与守卫形式",
+      "path": "lean/GoldbachCircleToolkit/JunkValueKit.lean",
+      "symbols": [
+        "unguarded_l2_holds_at_every_scale",
+        "spike_eLpNorm_two",
+        "tsum_harmonic",
+        "zeta_at_one",
+        "integrable_of_integral_ne_zero"
+      ],
+      "references": [
+        "docs/JUNK_VALUES.md"
+      ],
+      "import": "GoldbachCircleToolkit.JunkValueKit",
+      "imports": [
+        "Mathlib"
+      ]
+    },
+    {
       "id": "TwistedPrimeSumGRH",
       "kind": "lean",
       "stage": "explicit-bounds",
@@ -620,6 +641,21 @@
       "output": "编译、公理审计结果与退出码"
     },
     {
+      "id": "audit_statements",
+      "kind": "cli",
+      "stage": "verify",
+      "summary": "冻结陈述/证明的垃圾值与空范围审计（J1–J13、V1–V2、空真结案提示 P1），可审计整个 goldbach-proofs 检出",
+      "path": "scripts/audit_statements.py",
+      "argv": [
+        "python",
+        "scripts/audit_statements.py",
+        "text",
+        "∀ g : ℝ → ℂ, (∫ t, ‖g t‖ ^ 2) ≤ 1 → True"
+      ],
+      "requires": "Python 3.10+",
+      "output": "findings on stdout; repo mode writes Markdown/JSON reports"
+    },
+    {
       "id": "certify_uncond_k5_k6_exact",
       "kind": "experiment",
       "stage": "sieve-linnik",
@@ -879,6 +915,13 @@
       "stage": "iterate",
       "summary": "Agent 工具链的调用顺序及交接字段",
       "path": "docs/tooling/AGENT_TOOL_WORKFLOWS.md"
+    },
+    {
+      "id": "JUNK_VALUES",
+      "kind": "document",
+      "stage": "verify",
+      "summary": "垃圾值陷阱指南：桌面事件（Li–Liu 反证、Ratios 空真结案）、审计规则、陈述撰写守卫清单",
+      "path": "docs/JUNK_VALUES.md"
     }
   ]
 }
