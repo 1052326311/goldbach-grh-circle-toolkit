@@ -120,6 +120,44 @@ DESK_THRESHOLD = ("∃ (x1 : ℕ), ∀ (x2 : ℕ), x1 ≤ x2 → x2 ≤ (1000 : 
                   "(∃ (x6 : ℕ), Nat.Prime x6 ∧ x6 ≤ x2) → ∃ (x7 : ℕ), Nat.Prime x7 ∧ x7 ≤ x2 ∧ x1 ≤ x2")
 
 
+class TaskInputTests(unittest.TestCase):
+    def test_task_list_accepts_object_or_bare_list(self):
+        self.assertEqual(A.task_list([]), [])
+        self.assertEqual(A.task_list({"tasks": [{"id": "T"}]}), [{"id": "T"}])
+        self.assertEqual(A.task_list([{"id": "T"}, {"x": 1}, "junk", {"id": 3}]), [{"id": "T"}])
+        self.assertEqual(A.task_list({"other": 1}), [])
+
+    def test_repo_accepts_a_bare_task_list(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "lean" / "Conjectures" / "Cuts").mkdir(parents=True)
+            tasks = root / "tasks.json"
+            tasks.write_text(json.dumps([]), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(A.main(["repo", str(root), "--tasks", str(tasks)]), 0)
+
+    def test_fetch_rejects_unsafe_ids_and_sites(self):
+        import json
+        import tempfile
+        self.assertTrue(A.safe_task_id("L-goldbach-cut-0123abcd"))
+        for bad in ("../../escaped", "..", ".", "a/b", "a\\b", ""):
+            self.assertFalse(A.safe_task_id(bad), bad)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            tasks = root / "tasks.json"
+            tasks.write_text(json.dumps([{"id": "../../escaped"}, {"id": ".."}]), encoding="utf-8")
+            out = root / "records"
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                A.main(["fetch", "--tasks", str(tasks), "--out", str(out)])
+            self.assertEqual(err.getvalue().count("skipping task id"), 2)
+            self.assertEqual(sorted(p.name for p in root.rglob("*")), ["records", "tasks.json"])
+            with self.assertRaises(SystemExit):
+                A.main(["fetch", "--tasks", str(tasks), "--out", str(out), "--site", "file:///etc"])
+
+
 class CommandLineTests(unittest.TestCase):
     def test_fail_on_before_or_after_the_subcommand(self):
         vacuous = "∀ (n : ℕ), 5 < n → n < 6 → P n"

@@ -798,6 +798,21 @@ def cmd_proofs(args):
 
 
 DEFAULT_SITE = "https://www.movan.tech/goldbach"
+_SAFE_ID = re.compile(r"[A-Za-z0-9._-]+")
+
+
+def task_list(data):
+    """Task entries of a `goldbach.py tasks` listing, given as `{"tasks": [...]}` or
+    as a bare list. Entries without a string `id` are dropped."""
+    tasks = data.get("tasks", []) if isinstance(data, dict) else data
+    if not isinstance(tasks, list):
+        return []
+    return [t for t in tasks if isinstance(t, dict) and isinstance(t.get("id"), str)]
+
+
+def safe_task_id(tid):
+    """A task id usable as one file name: no path separators, not `.` or `..`."""
+    return bool(_SAFE_ID.fullmatch(tid)) and tid not in (".", "..")
 
 
 def cmd_fetch(args):
@@ -809,16 +824,26 @@ def cmd_fetch(args):
     import urllib.error
     import urllib.parse
     import urllib.request
+    site = args.site.rstrip("/")
+    if urllib.parse.urlsplit(site).scheme not in ("http", "https"):
+        raise SystemExit(f"--site must be an http(s) URL, got {args.site!r}")
     data = json.loads(Path(args.tasks).read_text(encoding="utf-8"))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    ids = [t["id"] for t in data.get("tasks", data)]
+    root = out.resolve()
+    ids = []
+    for t in task_list(data):
+        tid = t["id"]
+        if not safe_task_id(tid) or not (out / f"{tid}.json").resolve().is_relative_to(root):
+            print(f"skipping task id {tid!r}: not a plain file name", file=sys.stderr)
+            continue
+        ids.append(tid)
     done = 0
     for tid in ids:
         dest = out / f"{tid}.json"
         if dest.exists():
             continue
-        url = f"{args.site}/api/task?lemma={urllib.parse.quote(tid)}"
+        url = f"{site}/api/task?lemma={urllib.parse.quote(tid, safe='')}"
         req = urllib.request.Request(url, headers={"User-Agent": "audit_statements"})
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -846,7 +871,7 @@ def cmd_repo(args):
     open_ids, plain_to_ids, plain_of = None, defaultdict(list), {}
     if args.tasks:
         data = json.loads(Path(args.tasks).read_text(encoding="utf-8"))
-        tasks = data.get("tasks", data)
+        tasks = task_list(data)
         open_ids = {t["id"] for t in tasks}
         for t in tasks:
             en = (t.get("plain_statement") or {}).get("en")
@@ -953,7 +978,7 @@ def build_report(records, proof_hits):
         "statements_scanned": len(records),
         "statements_by_kind": dict(Counter(r["kind"] for r in records)),
         "findings_by_rule": {f"{a}/{b}": n for (a, b), n in sorted(by_rule.items())},
-        "statements_with_rule": dict(statements_with),
+        "statements_with_rule": dict(sorted(statements_with.items())),
         "high": high,
         "open_flagged": flagged_open,
         "ambiguous_flagged": ambiguous,
