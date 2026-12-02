@@ -1,6 +1,5 @@
 import math
 import numpy as np
-from scipy.optimize import linprog
 
 # 1. Exact minimum eta for GRH K=5 using the NEW Short-Interval Fejer-Gallagher Bridge
 #    (rho = 0.5001 * log 2 = 0.34664 FIXED for ALL eta > 0!! Only diagonal log(2)/eta grows!)
@@ -146,6 +145,7 @@ def build_engine(m_primes=DEFAULT_M_PRIMES, order=DEFAULT_ORDER):
 # Find max LHS / H_Q3 for K = 5 with P_5 = G^2 * Q_3(G_0, G_1) on K_{0.34664}^{(4D)}!
 # Q_3(z0, z1) = p30 z0^3 + p21 z0^2 z1 + p12 z0 z1^2 + p03 z1^3 - q20 z0^2 - q11 z0 z1 - q02 z1^2 - r10 z0 - r01 z1 (9 vars!)
 def solve_k5_ratio(res_mod3):
+    from scipy.optimize import linprog
     idx_N = np.arange(res_mod3, M, 3)
     # vars: 0..3 (p3), 4..6 (q2), 7..8 (r1), 9 (t_lhs) -> normalize H_Q3 == 1.0, maximize t_lhs!
     n_vars = 10
@@ -226,6 +226,7 @@ def solve_k5_ratio(res_mod3):
 # TEST 3: GRH K = 6 ARBITRARY eps > 0 ON M = 608685 (single-basis G^4 * Q_2(G_0, G_1))
 # ------------------------------------------------------------------
 def solve_k6_M608685(res_mod3):
+    from scipy.optimize import linprog
     idx_N = np.arange(res_mod3, M, 3)
     n_vars = 7  # 6 coeffs of Q_2 + t_lhs, normalize |Q_2| <= 1.0
     c_obj = np.zeros(n_vars); c_obj[6] = -1.0

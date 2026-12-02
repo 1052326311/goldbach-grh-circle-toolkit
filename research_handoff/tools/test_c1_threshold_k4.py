@@ -1,6 +1,5 @@
 import math
 import numpy as np
-from scipy.optimize import linprog
 
 # Compute the EXACT sieve constant threshold C1* (and implied distribution level theta* ~ 4/C1* or Chen-adjusted)
 # needed by our FULL V2/V3 toolkit (mod-3 parity cone + even/odd sub-sum G_0, G_1 L^2 cost collapse!)
@@ -166,6 +165,7 @@ B2_coeffs = [
 ]
 
 def solve_k4_ratio(z0, z1, res_mod3, C1):
+    from scipy.optimize import linprog
     idx_N = np.arange(res_mod3, M, 3)
     M_costs = M_costs_deg2(C1)
     K_b = 5

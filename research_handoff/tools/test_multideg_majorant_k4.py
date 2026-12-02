@@ -1,6 +1,5 @@
 import math
 import numpy as np
-from scipy.optimize import linprog
 
 # MULTI-DEGREE POINTWISE L^2-MAJORANT LP FOR GRH K = 4 (NO algebraic divisibility restriction!!)
 #
@@ -199,6 +198,7 @@ mon_list = [
 ]
 
 def solve_multideg_k4(res_mod3, C1):
+    from scipy.optimize import linprog
     idx_N = np.arange(res_mod3, M, 3)
     M_costs = [diag + (C1 / 2.0) * pos - full for (_, _, diag, pos, full) in basis_info]
 
