@@ -644,7 +644,7 @@
       "id": "audit_statements",
       "kind": "cli",
       "stage": "verify",
-      "summary": "冻结陈述/证明的垃圾值审计（J1–J13、空真结案提示 P1），可审计整个 goldbach-proofs 检出",
+      "summary": "冻结陈述/证明的垃圾值与空范围审计（J1–J13、V1–V2、空真结案提示 P1），可审计整个 goldbach-proofs 检出",
       "path": "scripts/audit_statements.py",
       "argv": [
         "python",

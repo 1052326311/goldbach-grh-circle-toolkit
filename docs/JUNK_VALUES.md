@@ -33,7 +33,7 @@ A frozen statement that reaches one of these values can be proved or refuted for
 
 ## The auditor
 
-`scripts/audit_statements.py` uses only the Python standard library. It needs no Lean, network or desk access.
+`scripts/audit_statements.py` uses only the Python standard library and needs no Lean or desk access. Only `fetch` uses the network.
 
 ```bash
 python3 scripts/audit_statements.py text 'STATEMENT'
@@ -48,13 +48,19 @@ python3 scripts/audit_statements.py proofs Path/To/Proof.lean
 ```
 
 ```bash
-python3 scripts/audit_statements.py repo /path/to/goldbach-proofs --tasks tasks.json --catalogue catalogue.json --md audit.md --json audit.json
+python3 scripts/audit_statements.py fetch --tasks tasks.json --out task-records
+```
+
+```bash
+python3 scripts/audit_statements.py repo /path/to/goldbach-proofs --tasks tasks.json --catalogue catalogue.json --details task-records --md audit.md --json audit.json
 ```
 
 - `text` scans one statement.
 - `file` scans every theorem statement in a file.
 - `proofs` finds junk-value lemmas in proofs. Uses inside a `by_contra` or `by_cases` are marked benign; uses in refutations are marked for review. It also flags lemmas that close a statement by refuting its own premise (rule P1).
-- `repo` audits `research/gaps.json`, every cut premise (`Cut*.lean` binders, matched to task ids through the `-- child k en:` comments), and every accepted Task/Refute statement and proof. `--tasks` takes the output of `goldbach.py tasks`; `--catalogue` takes the output of `goldbach.py catalogue-status`.
+- `repo` audits `research/gaps.json`, every cut premise (`Cut*.lean` binders), and every accepted Task/Refute statement and proof. `--tasks` takes the output of `goldbach.py tasks`; `--catalogue` takes the output of `goldbach.py catalogue-status`.
+- Without `--details`, a cut premise is matched to an open task only when its `-- child k en:` wording is unique. Wordings such as "Large range: for every x1 above 1, ..." are reused by up to 15 cuts, so a shared wording is reported separately and never attributed to a task.
+- `fetch` saves the public `/api/task?lemma=ID` record of every listed task, one request per second; run one fetch at a time, since it stops at the first HTTP 429 (rate limit) and a rerun resumes. With `--details`, `repo` scans those exact frozen statements, so every open task is covered. This is the only command that uses the network.
 - `--fail-on high` makes the exit status 1 when a HIGH finding exists, so the auditor can gate statement publication.
 
 | Rule | Severity | Flags |
@@ -67,9 +73,21 @@ python3 scripts/audit_statements.py repo /path/to/goldbach-proofs --tasks tasks.
 | J6 / J7 | MEDIUM / LOW | cast of a natural-number subtraction or division |
 | J8, J9 | LOW | division by a term that may vanish; `log`, `sqrt`, real power of a possibly nonpositive argument |
 | J10, J11, J12, J13 | MEDIUM / LOW | `sSup`/`⨆`, `limUnder`/`limsup`, `toReal`/`toNat`, `Classical.choose` |
+| V1 | HIGH | `∃ x1, ∀ x2, x1 ≤ x2 → x2 ≤ C → …` with C fixed before x1 is chosen: x1 = C + 1 empties the range |
+| V2 | HIGH | contradictory constant bounds on a quantified variable, such as `10^15 ≤ x → x ≤ 10^10 → …` |
 | P1 | review | a proof closes its statement by refuting one of its premises |
 
 The rules are heuristics. A finding means "check this by hand", not "this is wrong".
+
+## Vacuous ranges (V1, V2)
+
+These are not junk values, but the effect is the same: a quantified variable has no admissible value, so the statement holds whatever the mathematics says.
+- **V1, existential threshold under a cap.** `∃ x1, ∀ x2, x1 ≤ x2 → x2 ≤ 1000 → P x2` is proved by `⟨1001, fun x2 h1 h2 => absurd (h1.trans h2) (by omega)⟩`, or with x1 = 1000 and a single check at x2 = 1000. The cap must be fixed before x1 is chosen. In `∃ X₀, ∀ X ≥ X₀, ∀ y, X ≤ y → y ≤ 2X → …` the cap 2X moves with X, so V1 does not apply.
+- **V2, contradictory bounds.** Lower and upper bounds are evaluated exactly. The evaluator folds casts, evaluates the whole bound and only then compares, so `(10 : ℝ) ^ (15 : ℕ)` is 10^15 rather than 15, and `(75 : ℝ) * (10 : ℝ) ^ (9 : ℕ)` is 75·10^9. Strict bounds on ℕ and ℤ are tightened by 1.
+
+Both shapes come from cuts that split "for all large x" into a small range and a large range. The cut is valid, but the small-range premise says nothing. On desk main 9f6ccbb52, 106 accepted Task proofs close a V1 statement (for example `Task1c9940a9a71e7613ac9c5632` takes x1 = 1000) and 42 close a V2 statement. No open task has either shape.
+
+Credit: yanshiqwq proposed the rule in the review of Crescent12138/goldbach-grh-circle-toolkit#110, including the evaluation order that avoids reading exponents as bounds. MarchBeta2087's `tools/check_nonvacuity.py` (CGandGameEngineLearner/goldbach-proofs#7275) checks V2-type bounds over whole modules. V1 covers the existential form, which that check does not.
 
 ## The Lean cheat sheet
 

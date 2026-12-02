@@ -15,22 +15,32 @@ of `L-goldbach-li-liu-spectral-norm-region` uses a divergent `∑'` (value 0) an
 L² bound over all `g` with no square-integrability hypothesis (`∫ ‖g‖² = 0` for
 g(t) = t^(-1/2) on (0, δ), at every scale).
 
+Rules V1 and V2 catch a related failure: a quantified variable with no admissible
+value, e.g. `∃ x1, ∀ x2, x1 ≤ x2 → x2 ≤ 1000 → …` (take x1 = 1001) or
+`10^15 ≤ x → x ≤ 10^10 → …`. Such a statement holds vacuously.
+
 Usage:
   audit_statements.py text 'STATEMENT'          scan one statement
   audit_statements.py file PATH.lean [...]      scan theorem statements in files
   audit_statements.py proofs PATH.lean [...]    find junk-value lemmas in proofs
-  audit_statements.py repo ROOT [--tasks T.json] [--catalogue C.json] [--json OUT] [--md OUT]
+  audit_statements.py repo ROOT [--tasks T.json] [--catalogue C.json] [--details DIR] [--json OUT] [--md OUT]
       audit research/gaps.json and every Cut/Task/Refute file of a goldbach-proofs checkout
+  audit_statements.py fetch --tasks T.json --out DIR
+      save the public task record (with the frozen statement) of every listed task;
+      the only command that uses the network
 
 Exit status: 0, or 1 when `--fail-on high` is given and a HIGH finding exists.
 The rules are heuristics: a finding means "check this by hand", not "this is wrong".
 """
 
 import argparse
+import ast
 import json
+import math
 import re
 import sys
 from collections import Counter, defaultdict
+from fractions import Fraction
 from pathlib import Path
 
 HIGH, MEDIUM, LOW = "HIGH", "MEDIUM", "LOW"
@@ -56,6 +66,10 @@ RULES = {
     "J11": "`limUnder`/`lim`/`limsup`/`liminf`: junk value when the limit does not exist.",
     "J12": "`toReal`/`toNNReal`/`toNat`: `(⊤ : ℝ≥0∞).toReal = 0`, `(-3 : ℤ).toNat = 0`.",
     "J13": "`Classical.choose`/`Classical.epsilon` in a statement: the chosen value is unspecified.",
+    "V1": "Existential threshold under a fixed cap: in `∃ x1, ∀ x2, x1 ≤ x2 → x2 ≤ C → …` "
+          "the witness x1 = C + 1 empties the range, so the statement holds vacuously.",
+    "V2": "Contradictory constant bounds on a quantified variable (`10^15 ≤ x → x ≤ 10^10 → …`): "
+          "the range is empty, so the statement holds vacuously.",
     "P1": "A proof closes its statement by refuting one of the statement's own premises "
           "(vacuous closure): check whether the contradiction is mathematical or a junk value.",
 }
@@ -71,32 +85,51 @@ PROOF_LEMMAS = {
     "Complex.Gamma_neg_nat_eq_zero": "J5", "Complex.Gamma_zero": "J5",
 }
 
+_LEMMA_RE = re.compile(r"(?<![\w.])(%s)(?![\w'])" % "|".join(
+    re.escape(k) for k in sorted(PROOF_LEMMAS, key=len, reverse=True)))
+
 GUARD_WORDS = ("Continuous", "Integrable", "IntegrableOn", "MemLp", "Memℒp",
                "IntervalIntegrable", "ContinuousOn", "Differentiable", "ContDiff",
                "ContDiffOn", "HasCompactSupport", "LocallyIntegrable")
 
 
+_TOK_OUTSIDE = re.compile(r'/-|--|"')
+_TOK_INSIDE = re.compile(r"/-|-/")
+
+
 def strip_comments(src):
-    """Remove `--` line comments and nested `/- -/` block comments."""
+    """Remove `--` line comments and nested `/- -/` block comments. String literals
+    are kept verbatim, so a `--` inside `"..."` is not a comment; the character
+    literal `'"'` does not open a string."""
     out, i, depth, n = [], 0, 0, len(src)
     while i < n:
-        if src.startswith("/-", i):
-            depth += 1
-            i += 2
-            continue
-        if depth and src.startswith("-/", i):
-            depth -= 1
-            i += 2
-            continue
+        m = (_TOK_INSIDE if depth else _TOK_OUTSIDE).search(src, i)
+        if m is None:
+            if not depth:
+                out.append(src[i:])
+            break
         if depth:
-            i += 1
+            depth += 1 if m.group(0) == "/-" else -1
+            i = m.end()
             continue
-        if src.startswith("--", i):
-            j = src.find("\n", i)
-            i = n if j < 0 else j
+        j = m.start()
+        if m.group(0) == '"':
+            if src[j - 1:j] == "'" and src[j + 1:j + 2] == "'":
+                out.append(src[i:j + 1])
+                i = j + 1
+                continue
+            k = j + 1
+            while k < n and src[k] != '"':
+                k += 2 if src[k] == "\\" else 1
+            out.append(src[i:k + 1])
+            i = k + 1
             continue
-        out.append(src[i])
-        i += 1
+        out.append(src[i:j])
+        if m.group(0) == "/-":
+            depth, i = 1, m.end()
+        else:
+            k = src.find("\n", j)
+            i = n if k < 0 else k
     return "".join(out)
 
 
@@ -264,15 +297,8 @@ def scan_statement(stmt):
     for m in re.finditer(r"↑\s*\(", flat):
         j = balanced_from(flat, m.end() - 1)
         inner = flat[m.end():j]
-        depth, top = 0, []
-        for k, c in enumerate(inner):
-            if c in "([{":
-                depth += 1
-            elif c in ")]}":
-                depth -= 1
-            elif depth == 0:
-                top.append((k, c))
-        ops = "".join(c for _, c in top)
+        if re.search(r":\s*[ℝℂℤℚ]", inner):
+            continue  # an explicit ℝ/ℂ/ℤ/ℚ term inside: the subtraction is not in ℕ
         if re.search(r"\s-\s", "".join(c if d == 0 else " " for d, c in _depth_map(inner))):
             add("J6", MEDIUM, m.start())
         elif re.search(r"\s/\s", "".join(c if d == 0 else " " for d, c in _depth_map(inner))):
@@ -302,6 +328,7 @@ def scan_statement(stmt):
         add("J12", LOW, m.start())
     for m in re.finditer(r"\bClassical\.(?:choose|epsilon)\b", flat):
         add("J13", LOW, m.start())
+    findings += scan_ranges(flat)
     return findings
 
 
@@ -313,6 +340,339 @@ def _depth_map(text):
         yield depth, c
         if c in "([{":
             depth += 1
+
+
+# ---------------------------------------------------------------------------
+# Vacuous ranges (V1, V2). These are not junk values, but they do the same harm:
+# a quantified variable has no admissible value, so the statement holds (or a
+# premise is met) for no mathematical reason.
+
+OPEN, CLOSE = "([{⟨⦃", ")]}⟩⦄"
+_IDENT = re.compile(r"(?<![\w'.₀-₉])([A-Za-z_][\w'₀-₉]*)(?![\w'₀-₉.])")
+_LET = re.compile(r"\blet\s+([A-Za-z_][\w'₀-₉]*)")
+_INTERVAL = {"Icc": ("≤", "≤"), "Ico": ("≤", "<"), "Ioc": ("<", "≤"), "Ioo": ("<", "<"),
+             "Ici": ("≤", None), "Ioi": ("<", None), "Iic": (None, "≤"), "Iio": (None, "<")}
+
+
+def _close_of(s, i):
+    depth = 0
+    for j in range(i, len(s)):
+        if s[j] in OPEN:
+            depth += 1
+        elif s[j] in CLOSE:
+            depth -= 1
+            if depth == 0:
+                return j
+    return len(s) - 1
+
+
+def _unwrap(t):
+    t = t.strip()
+    while t[:1] in ("(", "⟨") and _close_of(t, 0) == len(t) - 1:
+        t = t[1:-1].strip()
+    return t
+
+
+def _top_split(text, sep):
+    """Split at depth-0 occurrences of the one-character separator `sep`."""
+    parts, depth, cur = [], 0, 0
+    for k, c in enumerate(text):
+        if c in OPEN:
+            depth += 1
+        elif c in CLOSE:
+            depth -= 1
+        elif c == sep and depth == 0:
+            parts.append(text[cur:k])
+            cur = k + 1
+    parts.append(text[cur:])
+    return [p.strip() for p in parts]
+
+
+def _has_cmp(t):
+    return any(c in "≤<≥>∈" and d == 0 for d, c in _depth_map(t))
+
+
+def const_value(expr, nat=False):
+    """Exact value (a Fraction) of a closed numeral expression, or None.
+
+    Casts such as `(10 : ℝ)` and `(15 : ℕ)` are folded first and the whole
+    expression is then evaluated, so `(10 : ℝ) ^ (15 : ℕ)` is 10^15 (the `15` is an
+    exponent, not a bound) and `(75 : ℝ) * (10 : ℝ) ^ (9 : ℕ)` is 75·10^9. With
+    `nat=True`, subtraction truncates and division floors, as in ℕ; `x / 0 = 0`."""
+    e = expr.replace("↑", "")
+    e = re.sub(r":\s*[ℕℤℚℝ]\s*\)", ")", e)
+    e = re.sub(r"(?<=\d)_(?=\d)", "", e)
+    e = re.sub(r"(\d+(?:\.\d+)?)e(\d+)", r"(\1*10^\2)", e)
+    if not re.fullmatch(r"[\d\s+\-*/().^]+", e) or not re.search(r"\d", e):
+        return None
+    try:
+        return _eval_node(ast.parse(e.replace("^", "**").strip(), mode="eval").body, nat)
+    except (SyntaxError, ValueError, OverflowError, ZeroDivisionError, RecursionError):
+        return None
+
+
+def _eval_node(n, nat):
+    if isinstance(n, ast.Constant) and type(n.value) in (int, float):
+        return Fraction(str(n.value)) if isinstance(n.value, float) else Fraction(n.value)
+    if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
+        v = _eval_node(n.operand, nat)
+        return None if v is None else (-v if isinstance(n.op, ast.USub) else v)
+    if not isinstance(n, ast.BinOp):
+        return None
+    a, b = _eval_node(n.left, nat), _eval_node(n.right, nat)
+    if a is None or b is None:
+        return None
+    if isinstance(n.op, ast.Add):
+        return a + b
+    if isinstance(n.op, ast.Sub):
+        return max(a - b, Fraction(0)) if nat else a - b
+    if isinstance(n.op, ast.Mult):
+        return a * b
+    if isinstance(n.op, ast.Div):
+        if b == 0:
+            return Fraction(0)
+        return Fraction(a // b) if nat else a / b
+    if isinstance(n.op, ast.Pow):
+        size = max(abs(a.numerator), a.denominator).bit_length()
+        if b.denominator != 1 or abs(b) > 4096 or size * abs(b) > 200000 or (a == 0 and b < 0):
+            return None
+        return a ** int(b)
+    return None
+
+
+def _binder_at(s, i):
+    """The `∀`/`∃` binder whose symbol is at s[i]: its kind, bound variables with
+    types, hypothesis atoms carried by the binder itself (`∀ x ≥ a,`,
+    `∀ x ∈ Set.Icc a b,`, `(_ : a ≤ x)`), and the span of its body."""
+    j = i + 1 + (s[i + 1:i + 2] == "!")
+    depth, k = 0, j
+    while k < len(s):
+        c = s[k]
+        if c in OPEN:
+            depth += 1
+        elif c in CLOSE:
+            depth -= 1
+            if depth < 0:
+                return None
+        elif c == "," and depth == 0:
+            break
+        k += 1
+    if k >= len(s):
+        return None
+    head, vars_, atoms = s[j:k].strip(), {}, []
+    if head[:1] in "({⦃[":
+        g = 0
+        while g < len(head):
+            if head[g] in "({⦃[":
+                e = _close_of(head, g)
+                names, sep, typ = head[g + 1:e].partition(":")
+                if sep and _has_cmp(typ):
+                    atoms.append(_unwrap(typ))
+                elif sep:
+                    for nm in names.split():
+                        vars_[nm] = typ.strip()
+                g = e
+            g += 1
+    else:
+        m = re.match(r"^([\w'₀-₉]+(?:\s+[\w'₀-₉]+)*)\s*(≥|>|≤|<|∈)\s*(.+)$", head)
+        if m:
+            for nm in m.group(1).split():
+                vars_[nm] = ""
+                atoms.append(f"{nm} {m.group(2)} {m.group(3)}")
+        else:
+            names, _, typ = head.partition(":")
+            for nm in names.split():
+                vars_[nm] = typ.strip()
+    depth, e = 0, k + 1
+    while e < len(s):
+        if s[e] in OPEN:
+            depth += 1
+        elif s[e] in CLOSE:
+            depth -= 1
+            if depth < 0:
+                break
+        e += 1
+    return {"kind": s[i], "vars": vars_, "atoms": atoms, "start": i, "body": (k + 1, e)}
+
+
+def _chain_atoms(s, B):
+    """Hypotheses that constrain B's variables: the binder's own atoms, then the
+    depth-0 `→` premises of its body (descending through directly nested `∀`)."""
+    atoms = list(B["atoms"])
+    b0, b1 = B["body"]
+    body = s[b0:b1].lstrip()
+    if body.startswith("∀"):
+        inner = _binder_at(s, b0 + (len(s[b0:b1]) - len(body)))
+        return atoms + (_chain_atoms(s, inner) if inner else [])
+    parts = _top_split(s[b0:b1], "→")
+    for p in parts[:-1]:
+        if p.startswith(("∀", "∃", "fun ", "λ")):
+            break
+        atoms += [_unwrap(a) for a in _top_split(_unwrap(p), "∧")]
+    return atoms
+
+
+def _comparisons(atom):
+    """Normalized `(lhs, op, rhs)` triples with op in {≤, <} for one atom."""
+    m = re.match(r"^(.+?)\s*∈\s*(?:Set|Finset)\.(I[co][co]|I[co]i|Ii[co])\s+(.+)$", atom)
+    if m and m.group(2) in _INTERVAL:
+        lo_op, hi_op = _INTERVAL[m.group(2)]
+        args = [a for a in _top_split(m.group(3).replace(" ", "\x00"), "\x00") if a]
+        args = [a.replace("\x00", " ") for a in args]
+        out, x = [], m.group(1)
+        if lo_op and args:
+            out.append((args[0], lo_op, x))
+        if hi_op and args:
+            out.append((x, hi_op, args[-1]))
+        return out
+    ops = [(k, c) for k, (d, c) in enumerate(_depth_map(atom)) if d == 0 and c in "≤<≥>"]
+    if len(ops) != 1:
+        return []
+    k, c = ops[0]
+    lhs, rhs = atom[:k].strip(), atom[k + 1:].strip()
+    if c in "≥>":
+        lhs, rhs, c = rhs, lhs, ("≤" if c == "≥" else "<")
+    return [(lhs, c, rhs)]
+
+
+def _var_name(side):
+    t = _unwrap(side.replace("↑", ""))
+    t = _unwrap(re.sub(r"\s*:\s*[^():]+$", "", t))
+    return t if re.fullmatch(r"[A-Za-z_][\w'₀-₉]*", t) else None
+
+
+def _bounds(atoms, v):
+    lo, hi = [], []
+    for a in atoms:
+        for lhs, op, rhs in _comparisons(a):
+            if _var_name(rhs) == v and _var_name(lhs) != v:
+                lo.append((lhs, op == "<"))
+            elif _var_name(lhs) == v and _var_name(rhs) != v:
+                hi.append((rhs, op == "<"))
+    return lo, hi
+
+
+def _empty_range(lo, hi, typ):
+    """True if constant lower and upper bounds leave no value of type `typ`."""
+    integer, nat = typ in ("ℕ", "ℤ"), typ == "ℕ"
+    L = H = None
+    for e, strict in lo:
+        v = const_value(e, nat)
+        if v is None:
+            continue
+        key = (Fraction(math.floor(v) + 1 if strict else math.ceil(v)), False) if integer else (v, strict)
+        if L is None or key[0] > L[0] or (key[0] == L[0] and key[1]):
+            L = key
+    for e, strict in hi:
+        v = const_value(e, nat)
+        if v is None:
+            continue
+        key = (Fraction(math.ceil(v) - 1 if strict else math.floor(v)), False) if integer else (v, strict)
+        if H is None or key[0] < H[0] or (key[0] == H[0] and key[1]):
+            H = key
+    if L is None or H is None:
+        return None
+    if L[0] > H[0] or (L[0] == H[0] and (L[1] or H[1])):
+        return L[0], H[0]
+    return None
+
+
+def _leading_binders_as_forall(flat):
+    """`(x : ℝ) (h : 10 ≤ x) : P x` → `∀ (x : ℝ), 10 ≤ x → P x`, so theorem-level
+    hypotheses are read like quantified ones."""
+    t, groups, i = flat.strip(), [], 0
+    while i < len(t) and t[i] in "({[⦃":
+        j = _close_of(t, i)
+        groups.append(t[i + 1:j])
+        i = j + 1
+        while i < len(t) and t[i] == " ":
+            i += 1
+    if not groups or not t.startswith(":", i) or t.startswith(":=", i):
+        return flat
+    vars_, hyps = [], []
+    for g in groups:
+        names, sep, typ = g.partition(":")
+        if sep and _has_cmp(typ):
+            hyps.append(f"({typ.strip()})")
+        elif sep:
+            vars_.append(f"({names.strip()} : {typ.strip()})")
+    body = " → ".join(hyps + [t[i + 1:].strip()])
+    return f"∀ {' '.join(vars_)}, {body}" if vars_ else body
+
+
+def scan_ranges(flat):
+    """V2: a quantified variable whose constant bounds contradict each other.
+    V1: `∃ x1, ∀ x2, x1 ≤ x2 → x2 ≤ C → …` with C fixed before x1 is chosen:
+    taking x1 > C empties the range."""
+    s = _leading_binders_as_forall(flat)
+    binders = [b for b in (_binder_at(s, i) for i, c in enumerate(s) if c in "∀∃") if b]
+    findings = []
+
+    def add(rule, pos, detail):
+        a = max(0, pos - 10)
+        findings.append({"rule": rule, "severity": HIGH, "excerpt": s[a:a + 110], "detail": detail})
+
+    def in_scope(X, B):
+        return X["body"][0] <= B["start"] < X["body"][1]
+
+    def pure_chain(W, B):
+        pos = W["body"][0]
+        while pos < B["start"]:
+            while pos < len(s) and s[pos] in " (":
+                pos += 1
+            if pos == B["start"]:
+                return True
+            if s[pos] not in "∀∃":
+                return False
+            X = _binder_at(s, pos)
+            if X is None:
+                return False
+            pos = X["body"][0]
+        return pos == B["start"]
+
+    for B in binders:
+        if B["kind"] != "∀":
+            continue
+        atoms = _chain_atoms(s, B)
+        for v, typ in B["vars"].items():
+            lo, hi = _bounds(atoms, v)
+            if not lo or not hi:
+                continue
+            empty = _empty_range(lo, hi, typ.strip())
+            if empty:
+                add("V2", B["start"], f"{v}: lower bound {empty[0]} > upper bound {empty[1]}")
+                continue
+            for e_lo, _ in lo:
+                w = _var_name(e_lo)
+                Ws = [W for W in binders if W["kind"] == "∃" and w in W["vars"] and in_scope(W, B)]
+                if not w or not Ws:
+                    continue
+                W = max(Ws, key=lambda X: X["start"])
+                if not pure_chain(W, B):
+                    continue
+                # The cap may use only names fixed before x1 is chosen: globals, or
+                # variables of binders enclosing x1's binder (or x1's own binder).
+                # Names bound later (a nested `∀ y`, a `let`) make the cap move.
+                bound_at = {}
+                for X in binders:
+                    if in_scope(X, B) or X is B:
+                        for nm in X["vars"]:
+                            bound_at[nm] = max(bound_at.get(nm, -1), X["start"])
+                local = {nm for X in binders for nm in X["vars"]} | set(_LET.findall(s))
+                for e_hi, _ in hi:
+                    ids = set(_IDENT.findall(e_hi))
+                    if v in ids or w in ids:
+                        continue
+                    if const_value(e_hi) is not None or all(
+                            x not in local or bound_at.get(x, len(s)) <= W["start"] for x in ids):
+                        add("V1", W["start"],
+                            f"∃ {w}, ∀ {v}, {w} ≤ {v} → {v} ≤ {' '.join(e_hi.split())[:40]}: "
+                            f"taking {w} above the cap empties the range")
+                        break
+                else:
+                    continue
+                break
+    return findings
 
 
 THEOREM_RE = re.compile(r"(?m)^(?:private\s+)?(?:theorem|lemma)\s+([^\s:(]+)")
@@ -386,15 +746,12 @@ def scan_proof(src, refutation=False):
                 hits.append({"rule": "P1", "lemma": m.group(1), "line": i + 1, "kind": "review",
                              "excerpt": " ".join(line.split())[:140]})
     for i, line in enumerate(lines):
-        for lemma, rule in PROOF_LEMMAS.items():
-            if re.search(r"(?<![\w.])%s(?![\w'])" % re.escape(lemma), line):
-                if lemma == "integral_undef" and "intervalIntegral.integral_undef" in line:
-                    continue
-                ctx = "\n".join(lines[max(0, i - 4):i + 1])
-                benign = bool(re.search(r"\bby_contra\b|\bby_cases\b|absurd|\.ne'|ne_of_gt|≠ 0", ctx))
-                kind = "review" if refutation or not benign else "benign"
-                hits.append({"rule": rule, "lemma": lemma, "line": i + 1, "kind": kind,
-                             "excerpt": " ".join(line.split())[:140]})
+        for lemma in dict.fromkeys(m.group(1) for m in _LEMMA_RE.finditer(line)):
+            ctx = "\n".join(lines[max(0, i - 4):i + 1])
+            benign = bool(re.search(r"\bby_contra\b|\bby_cases\b|absurd|\.ne'|ne_of_gt|≠ 0", ctx))
+            kind = "review" if refutation or not benign else "benign"
+            hits.append({"rule": PROOF_LEMMAS[lemma], "lemma": lemma, "line": i + 1, "kind": kind,
+                         "excerpt": " ".join(line.split())[:140]})
     return hits
 
 
@@ -413,7 +770,8 @@ def cmd_text(args):
     stmt = args.statement if args.statement != "-" else sys.stdin.read()
     fs = scan_statement(stmt)
     for f in fs:
-        print(f"[{f['severity']}] {f['rule']}: {RULES[f['rule']]}\n    … {f['excerpt']}")
+        detail = f"\n    {f['detail']}" if f.get("detail") else ""
+        print(f"[{f['severity']}] {f['rule']}: {RULES[f['rule']]}\n    … {f['excerpt']}{detail}")
     return fs
 
 
@@ -439,9 +797,53 @@ def cmd_proofs(args):
     return allh
 
 
+DEFAULT_SITE = "https://www.movan.tech/goldbach"
+
+
+def cmd_fetch(args):
+    """Save the public `/api/task?lemma=ID` record (frozen statement included) of
+    every task in a `goldbach.py tasks` listing. This is the only command that uses
+    the network. Files that already exist are kept, so a rerun resumes. Run one
+    fetch at a time: it stops at the first HTTP 429 (rate limit)."""
+    import time
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+    data = json.loads(Path(args.tasks).read_text(encoding="utf-8"))
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    ids = [t["id"] for t in data.get("tasks", data)]
+    done = 0
+    for tid in ids:
+        dest = out / f"{tid}.json"
+        if dest.exists():
+            continue
+        url = f"{args.site}/api/task?lemma={urllib.parse.quote(tid)}"
+        req = urllib.request.Request(url, headers={"User-Agent": "audit_statements"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                body = r.read()
+            json.loads(body)
+            dest.write_bytes(body)
+            done += 1
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                wait = e.headers.get("Retry-After") or "unknown"
+                print(f"rate limited at {tid} (Retry-After: {wait}); stopping. "
+                      f"Rerun later to resume.", file=sys.stderr)
+                break
+            print(f"{tid}: {e}", file=sys.stderr)
+        except (OSError, ValueError) as e:
+            print(f"{tid}: {e}", file=sys.stderr)
+        time.sleep(args.delay)
+    missing = sum(not (out / f"{t}.json").exists() for t in ids)
+    print(f"fetched {done}; {len(ids) - missing} of {len(ids)} task records are in {out}")
+    return []
+
+
 def cmd_repo(args):
     root = Path(args.root)
-    open_ids, plain_to_id = None, {}
+    open_ids, plain_to_ids, plain_of = None, defaultdict(list), {}
     if args.tasks:
         data = json.loads(Path(args.tasks).read_text(encoding="utf-8"))
         tasks = data.get("tasks", data)
@@ -449,33 +851,66 @@ def cmd_repo(args):
         for t in tasks:
             en = (t.get("plain_statement") or {}).get("en")
             if en:
-                plain_to_id[" ".join(en.split())] = t["id"]
+                plain_to_ids[" ".join(en.split())].append(t["id"])
+                plain_of[t["id"]] = " ".join(en.split())
     proved = {}
     if args.catalogue:
         cat = json.loads(Path(args.catalogue).read_text(encoding="utf-8"))
         proved = {g["id"]: g.get("proved") for g in cat.get("gaps", [])}
+    details = {}
+    if args.details:
+        for p in sorted(Path(args.details).glob("*.json")):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+            except ValueError:
+                continue
+            if isinstance(d, dict) and d.get("id") and isinstance(d.get("statement"), str):
+                details[d["id"]] = d["statement"]
 
     records = []
+    for tid, stmt in sorted(details.items()):
+        records.append({"kind": "open-task", "id": tid, "source": "api/task", "plain": plain_of.get(tid),
+                        "open": True, "proved": proved.get(tid), "findings": scan_statement(stmt)})
     gaps_path = root / "research" / "gaps.json"
     if gaps_path.is_file():
         for g in json.loads(gaps_path.read_text(encoding="utf-8")).get("gaps", []):
             fs = scan_statement(g.get("statement", ""))
+            # With --details, an open named task is reported once, from its exact record.
+            is_open = (g["id"] in open_ids) if open_ids is not None else None
+            if g["id"] in details:
+                is_open = None
             records.append({"kind": "named", "id": g["id"], "source": "research/gaps.json",
-                            "open": (g["id"] in open_ids) if open_ids is not None else None,
+                            "open": is_open,
                             "proved": proved.get(g["id"]), "findings": fs})
     cuts_dir = root / "lean" / "Conjectures" / "Cuts"
     proof_hits = []
+    children = []
     for p in sorted(cuts_dir.glob("*.lean")):
-        src = p.read_text(encoding="utf-8", errors="replace")
-        rel = str(p.relative_to(root))
         if p.name.startswith("Cut"):
+            src = p.read_text(encoding="utf-8", errors="replace")
             for k, plain, stmt in cut_children(src):
-                tid = plain_to_id.get(" ".join(plain.split())) if plain else None
-                fs = scan_statement(stmt)
-                records.append({"kind": "child", "id": tid, "source": f"{rel}#h{k}",
-                                "plain": plain, "open": (tid is not None) if open_ids is not None else None,
-                                "proved": proved.get(tid) if tid else None, "findings": fs})
-        elif p.name.startswith(("Task", "Refute")):
+                children.append((str(p.relative_to(root)), k, plain, stmt))
+    # A cut premise is matched to an open task through its English wording only when
+    # that wording is unique among premises and among open tasks: generic wordings
+    # ("Large range: for every x1 above 1, ...") are reused by many cuts.
+    premise_text = Counter(" ".join(pl.split()) for _, _, pl, _ in children if pl)
+    for rel, k, plain, stmt in children:
+        key = " ".join(plain.split()) if plain else None
+        cands = plain_to_ids.get(key, []) if key else []
+        tid = cands[0] if len(cands) == 1 and premise_text[key] == 1 else None
+        if details:
+            is_open = None
+        elif open_ids is None:
+            is_open = None
+        else:
+            is_open = True if tid else (None if cands else False)
+        records.append({"kind": "child", "id": tid, "source": f"{rel}#h{k}", "plain": plain,
+                        "candidates": cands if not tid else [], "open": is_open,
+                        "proved": proved.get(tid) if tid else None, "findings": scan_statement(stmt)})
+    for p in sorted(cuts_dir.glob("*.lean")):
+        if p.name.startswith(("Task", "Refute")):
+            src = p.read_text(encoding="utf-8", errors="replace")
+            rel = str(p.relative_to(root))
             for name, stmt in statements_in_file(src):
                 if name.startswith("Conjectures.Cuts."):
                     records.append({"kind": "refute" if p.name.startswith("Refute") else "task",
@@ -510,6 +945,8 @@ def build_report(records, proof_hits):
             statements_with[rule] += 1
     flagged_open = [r for r in records if r.get("open") and r["findings"]
                     and worst(r["findings"]) in (HIGH, MEDIUM)]
+    ambiguous = [r for r in records if r.get("candidates") and r["findings"]
+                 and worst(r["findings"]) in (HIGH, MEDIUM)]
     high = [r for r in records if worst(r["findings"]) == HIGH]
     review = [h for h in proof_hits if h["kind"] == "review"]
     return {
@@ -519,6 +956,7 @@ def build_report(records, proof_hits):
         "statements_with_rule": dict(statements_with),
         "high": high,
         "open_flagged": flagged_open,
+        "ambiguous_flagged": ambiguous,
         "proof_hits": proof_hits,
         "proof_review": review,
         "rules": RULES,
@@ -539,7 +977,18 @@ def render_md(rep):
     L += ["", f"## Open tasks with MEDIUM or HIGH findings ({len(rep['open_flagged'])})", ""]
     for r in rep["open_flagged"][:200]:
         rules = sorted({f["rule"] for f in r["findings"] if f["severity"] in (HIGH, MEDIUM)})
-        L.append(f"- `{r['id']}` — {', '.join(rules)} — {(r.get('plain') or '')[:100]}")
+        plain = (r.get("plain") or "")[:100].rstrip()
+        L.append(f"- `{r['id']}` — {', '.join(rules)}" + (f" — {plain}" if plain else ""))
+    amb = rep.get("ambiguous_flagged", [])
+    if amb:
+        L += ["", f"## Flagged cut premises with shared wording ({len(amb)})", "",
+              "Other cut premises or other open tasks use the same English wording, so the "
+              "task cannot be identified from it. Run `fetch` and pass `--details` to scan "
+              "the exact frozen statements.", ""]
+        for r in amb[:200]:
+            rules = sorted({f["rule"] for f in r["findings"] if f["severity"] in (HIGH, MEDIUM)})
+            L.append(f"- `{r['source']}` — {', '.join(rules)} — wording of {len(r['candidates'])} "
+                     f"open task(s): {(r.get('plain') or '')[:80].rstrip()}")
     L += ["", f"## Proofs using junk-value lemmas ({len(rep['proof_hits'])}; "
           f"{len(rep['proof_review'])} need review)", ""]
     for h in rep["proof_review"]:
@@ -550,14 +999,22 @@ def render_md(rep):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fail-on", choices=["high", "medium"], default=None)
+    # Also accept `--fail-on` after the subcommand; SUPPRESS keeps an absent
+    # subcommand option from overwriting the top-level value.
+    gate = argparse.ArgumentParser(add_help=False)
+    gate.add_argument("--fail-on", choices=["high", "medium"], default=argparse.SUPPRESS)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    t = sub.add_parser("text"); t.add_argument("statement")
-    f = sub.add_parser("file"); f.add_argument("paths", nargs="+")
+    t = sub.add_parser("text", parents=[gate]); t.add_argument("statement")
+    f = sub.add_parser("file", parents=[gate]); f.add_argument("paths", nargs="+")
     p = sub.add_parser("proofs"); p.add_argument("paths", nargs="+")
-    r = sub.add_parser("repo"); r.add_argument("root")
+    r = sub.add_parser("repo", parents=[gate]); r.add_argument("root")
     r.add_argument("--tasks"); r.add_argument("--catalogue"); r.add_argument("--json"); r.add_argument("--md")
+    r.add_argument("--details", help="directory of task records saved by `fetch`")
+    g = sub.add_parser("fetch"); g.add_argument("--tasks", required=True); g.add_argument("--out", required=True)
+    g.add_argument("--site", default=DEFAULT_SITE); g.add_argument("--delay", type=float, default=1.0)
     args = ap.parse_args(argv)
-    res = {"text": cmd_text, "file": cmd_file, "proofs": cmd_proofs, "repo": cmd_repo}[args.cmd](args)
+    res = {"text": cmd_text, "file": cmd_file, "proofs": cmd_proofs, "repo": cmd_repo,
+           "fetch": cmd_fetch}[args.cmd](args)
     if args.fail_on and args.cmd != "proofs":
         bad = {HIGH} if args.fail_on == "high" else {HIGH, MEDIUM}
         if any(x.get("severity") in bad for x in res):

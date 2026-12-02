@@ -23,7 +23,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 - 🌀 **[GRH 扭曲素数和模块 (`lean/TwistedPrimeSumGRH/`)](./docs/TWISTED_PRIME_SUMS.md)**（社区 PR `#3` `@JasperHuwww`，配套 Agent Skill [`skills/twisted-prime-sums/SKILL.md`](./skills/twisted-prime-sums/SKILL.md)）：在 GRH 假设 `TwistedGRH.GRHH`（同构于 `DirichletLNonvanishingRightOfHalf`）下给出扭曲特征和、剩余类和与有理点 $a/q$ 附近 `N^ε` 界（依赖上游 2-模块闭包 `GmSmoothedExplicitFormula`，25/25 公开声明实测通过 `#print axioms` 与 `local_check_proof`）。
 - 🧪 **[平台任务尝试记录 (`docs/attempts/`)](./docs/attempts/README.md)**：领取过的 `goldbach-proofs` 任务的命题原文、已有弹药、尝试路径、定量负结果与可编译的归约接口（首篇：Type-II 矩阵格点 `(1,1)`，`Jdeep = Rmain − Warc` 已形式化）。
 
-### 本仓 22 个纯 Mathlib 模块功能分组（全量 `verify.py` 238/238 通过，22/22 `local_check_proof` 洁净）
+### 本仓 22 个纯 Mathlib 模块功能分组（全量 `verify.py` 275/275 通过，22/22 `local_check_proof` 洁净）
 
 | 功能分组 | 本仓模块 | 核心解决什么问题 |
 | :--- | :--- | :--- |
@@ -146,7 +146,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 
 22. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
     - 提供 **41 个端到端可编译调用示例**（覆盖全部 22 个纯 Mathlib 模块，新增 M21 的 `windowCorrectionDemo` 与 M20 的 3 个实操示例：`minorArcShiftLiftDemo`、`twistedKloostermanPrimeDemo`、`weilDispersionOneThirdMarginDemo`；M17–M19 共 9 个：`selbergLambdaAbsSumDemo`、`wheelThirtyAdmissibleDemo`、`binarySixPowerMultiplicityDemo`、`chebyshevPsiSubThetaDemo`、`mertensDivLogLimitClosureDemo`、`missingZeroResidueFourierPeakDemo`、`vdcQuadraticPhaseDemo`、`triSmoothMellinImagDecayDemo`、`bilinearClosePairTypeIIDemo`）。
-    - `verify.py` 自动编译全部 **23 个 Lean 模块**至临时目录、校验严格 LF 行尾，并对 **238 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
+    - `verify.py` 自动编译全部 **23 个 Lean 模块**至临时目录、校验严格 LF 行尾，并对 **275 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
 
 > **关联已合并主干模块（上游平台已公开）**：我们独立完成的平方根模长 $L^2$ 能量底座 `per_denominator_energy_sqrt` 已随 `L-goldbach-frontier-sqrt-modulus-arc-band` 验收合并至上游主干 [`lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`](https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean)（构建于社区作者的 `Conjectures.Goldbach.FrontierGrhMediumZones` 与 `lsernau/grh-lean` 的 `Main` 之上）。
 
@@ -170,7 +170,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 | [`scripts/compile_fast.py`](./scripts/compile_fast.py) | 独立原创 | 复用缓存 `LEAN_PATH` 与本地分层 `.olean` 的秒级增量类型检查器。 |
 | [`scripts/verify_full_mathlib.py`](./scripts/verify_full_mathlib.py) | 独立原创 | 提交前模拟 CI 全量 `import Mathlib`、校验严苛 LF 行尾、解析 `#print axioms` 并按白名单拦截非法公理。 |
 | [`scripts/check_guards.py`](./scripts/check_guards.py) | 薄封装脚本独立原创；内部调用上游 `goldbach.py` 与 `outside-guard.mjs` | 一键串行运行 `local_check_proof`、`outside-guard.mjs imports` 与 `outside-guard.mjs closure`（检查 `comm_deps ≤ 16`）。 |
-| [`scripts/audit_statements.py`](./scripts/audit_statements.py) & [`docs/JUNK_VALUES.md`](./docs/JUNK_VALUES.md) & [`lean/GoldbachCircleToolkit/JunkValueKit.lean`](./lean/GoldbachCircleToolkit/JunkValueKit.lean) | 独立原创（`@JasperHuwww`；事件来源见 ATTRIBUTION） | 冻结陈述垃圾值审计：Mathlib 把发散 `∑'`、不可积 `∫`、`riemannZeta 1` 等赋为有限占位值，陈述可因此被“证明”或“证伪”而与数学无关（Li–Liu 谱范数前提反证 96a5ffa5c、Ratios 三题空真结案 #7125）。脚本按 J1–J13/P1 规则审计陈述与证明（`repo` 模式覆盖 6152 条陈述，[2026-12-02 报告](./docs/audits/2026-12-02-junk-value-audit.md)），Lean 速查模块逐条给出约定、击穿机制与守卫形式。 |
+| [`scripts/audit_statements.py`](./scripts/audit_statements.py) & [`docs/JUNK_VALUES.md`](./docs/JUNK_VALUES.md) & [`lean/GoldbachCircleToolkit/JunkValueKit.lean`](./lean/GoldbachCircleToolkit/JunkValueKit.lean) | 独立原创（`@JasperHuwww`；事件来源见 ATTRIBUTION） | 冻结陈述垃圾值审计：Mathlib 把发散 `∑'`、不可积 `∫`、`riemannZeta 1` 等赋为有限占位值，陈述可因此被“证明”或“证伪”而与数学无关（Li–Liu 谱范数前提反证 96a5ffa5c、Ratios 三题空真结案 #7125）。脚本按 J1–J13/V1–V2/P1 规则审计陈述与证明（V1/V2：量化变量取值范围为空导致的空真）（`repo` 模式覆盖 6152 条陈述，[2026-12-02 报告](./docs/audits/2026-12-02-junk-value-audit.md)），Lean 速查模块逐条给出约定、击穿机制与守卫形式。 |
 | [`scripts/assemble_module.py`](./scripts/assemble_module.py) | 独立原创 | 将本地分层开发的多个 `.lean` 模块剥离中间 `import` 合并为严格 LF 单文件，并可选核对目标命题 SHA-256。 |
 | [`scripts/scan_open_gaps.py`](./scripts/scan_open_gaps.py) | 独立原创（读取上游 `gaps.json` 格式） | 扫描本地尚未落地的非 cut 命题，并计算任意社区模块的传递 `Conjectures.*` 依赖闭包大小。 |
 

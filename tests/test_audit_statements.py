@@ -1,4 +1,6 @@
 """Tests for audit_statements.py (standard library only)."""
+import contextlib
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -112,6 +114,130 @@ class TestProofs(unittest.TestCase):
         ch = A.cut_children(src)
         self.assertEqual([(k, p) for k, p, _ in ch], [(1, "First child."), (2, "Second child.")])
         self.assertIn("∑'", ch[0][2])
+
+
+DESK_THRESHOLD = ("∃ (x1 : ℕ), ∀ (x2 : ℕ), x1 ≤ x2 → x2 ≤ (1000 : ℕ) → Even x2 → "
+                  "(∃ (x6 : ℕ), Nat.Prime x6 ∧ x6 ≤ x2) → ∃ (x7 : ℕ), Nat.Prime x7 ∧ x7 ≤ x2 ∧ x1 ≤ x2")
+
+
+class CommandLineTests(unittest.TestCase):
+    def test_fail_on_before_or_after_the_subcommand(self):
+        vacuous = "∀ (n : ℕ), 5 < n → n < 6 → P n"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(A.main(["--fail-on", "high", "text", vacuous]), 1)
+            self.assertEqual(A.main(["text", vacuous, "--fail-on", "high"]), 1)
+            self.assertEqual(A.main(["text", vacuous]), 0)
+            self.assertEqual(A.main(["text", "∀ (n : ℕ), 5 < n → n < 9 → P n", "--fail-on", "high"]), 0)
+
+
+class NatSubtractionTests(unittest.TestCase):
+    def test_real_subtraction_under_a_cast_is_not_flagged(self):
+        self.assertIn("J6", rules("∀ (x5 x6 : ℕ), (↑(x5 - x6) : ℝ) ≤ 1"))
+        self.assertNotIn("J6", rules("∀ (f : ℕ → ℝ) (n : ℕ), ↑((1 : ℝ) - f n) ≤ (2 : ℂ)"))
+        self.assertNotIn("J6", rules("∀ (f : ℕ → ℝ) (n : ℕ), ↑(f n - if n ≤ 3 then f n else (0 : ℝ)) = (0 : ℂ)"))
+
+
+class VacuousRangeTests(unittest.TestCase):
+    def test_const_value_folds_casts_and_powers(self):
+        self.assertEqual(A.const_value("(10 : ℝ) ^ (15 : ℕ)"), 10 ** 15)
+        self.assertEqual(A.const_value("(75 : ℝ) * (10 : ℝ) ^ (9 : ℕ)"), 75 * 10 ** 9)
+        self.assertEqual(A.const_value("((10 : ℝ) ^ (17 : ℕ) + (10 : ℝ) ^ (19 : ℕ)) / 2"),
+                         (10 ** 17 + 10 ** 19) // 2)
+        self.assertEqual(A.const_value("(3 - 5 : ℕ)", nat=True), 0)
+        self.assertIsNone(A.const_value("Real.exp 30"))
+        self.assertIsNone(A.const_value("(10 : ℝ) ^ (10 : ℕ) ^ (10 : ℕ)"))
+
+    def test_existential_threshold_under_cap(self):
+        self.assertIn("V1", rules(DESK_THRESHOLD, A.HIGH))
+        self.assertIn("V1", rules("∃ x1, ∀ x2 ≥ x1, x2 ≤ (10 : ℝ) ^ (12 : ℕ) → P x2"))
+        self.assertIn("V1", rules("∃ (x1 : ℕ), ∀ x2 ∈ Set.Icc x1 1000, P x2"))
+        self.assertIn("V1", rules("∀ (N : ℕ), ∃ (x1 : ℕ), ∀ (x2 : ℕ), x1 ≤ x2 → x2 ≤ N → P x2"))
+
+    def test_threshold_without_fixed_cap_is_not_flagged(self):
+        self.assertNotIn("V1", rules("∃ (x1 : ℕ), ∀ (x2 : ℕ), x1 ≤ x2 → P x2"))
+        self.assertNotIn("V1", rules("∃ (x1 : ℕ), ∀ (y : ℕ), ∀ (x2 : ℕ), x1 ≤ x2 → x2 ≤ y → P x2"))
+        self.assertNotIn("V1", rules("∃ X₀ : ℕ, ∀ X ≥ X₀, ∀ y : ℕ, X ≤ y → y ≤ 2*X → P X y"))
+        self.assertNotIn("V1", rules("∃ N₀ : ℕ, ∀ N p : ℕ, N₀ ≤ N → let q := p^2; N ≤ 4*q^2 → P N"))
+        self.assertNotIn("V1", rules("∃ (x1 : ℕ), x1 ≤ 5 ∧ ∀ (x2 : ℕ), x1 ≤ x2 → x2 ≤ 100 → P x2"))
+
+    def test_contradictory_bounds(self):
+        self.assertIn("V2", rules("∀ (x : ℝ), (10 : ℝ) ^ (15 : ℕ) ≤ x → x ≤ (10 : ℝ) ^ (10 : ℕ) → P x"))
+        self.assertIn("V2", rules("∀ (x : ℝ), (75 : ℝ) * (10 : ℝ) ^ (9 : ℕ) ≤ x → x ≤ (100 : ℝ) → P x"))
+        self.assertIn("V2", rules("(∀ x1 ≤ (99999999999999 : ℝ), (10 : ℝ) ^ (14 : ℕ) ≤ x1 → P x1)"))
+        self.assertIn("V2", rules("∀ (n : ℕ), 5 < n → n < 6 → P n"))
+        self.assertIn("V2", rules("(x : ℝ) (h1 : 10 ≤ x) (h2 : x ≤ 5) : P x"))
+
+    def test_exponent_is_not_read_as_a_bound(self):
+        # 10^10 ≤ x ≤ 10^15 is a wide range, not the interval [10, 15].
+        self.assertFalse(rules("∀ (x : ℝ), (10 : ℝ) ^ (10 : ℕ) ≤ x → x ≤ (10 : ℝ) ^ (15 : ℕ) → P x") & {"V1", "V2"})
+        self.assertFalse(rules("∀ (x : ℝ), (75 : ℝ) ≤ x → x ≤ (100 : ℝ) * (10 : ℝ) ^ (9 : ℕ) → P x") & {"V2"})
+        self.assertFalse(rules("∀ (x : ℝ), 5 < x → x < 6 → P x") & {"V2"})
+        self.assertFalse(rules("∀ (x : ℝ), 2 ≤ x → |f x - x| ≤ 0.5 * x") & {"V2"})
+
+    def test_strip_comments_handles_nesting_and_dashes(self):
+        self.assertEqual(A.strip_comments("a /- b -- c -/ d"), "a  d")
+        self.assertEqual(A.strip_comments("x --/ y\nz"), "x \nz")
+        self.assertEqual(A.strip_comments("/- /- -/ x -/ y"), " y")
+        self.assertEqual(A.strip_comments("p -/- q"), "p -")
+
+    def test_strip_comments_keeps_string_literals(self):
+        self.assertEqual(A.strip_comments('s := "a -- b /- c" -- d'), 's := "a -- b /- c" ')
+        self.assertEqual(A.strip_comments('t := "x \\" -- y" -- z'), 't := "x \\" -- y" ')
+        self.assertEqual(A.strip_comments("c := '\"' -- q\nr"), "c := '\"' \nr")
+
+
+class RepoMappingTests(unittest.TestCase):
+    def test_shared_wording_is_not_matched_to_a_task(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            cuts = root / "lean" / "Conjectures" / "Cuts"
+            cuts.mkdir(parents=True)
+            for name, lo in (("CutA", "1 < x1"), ("CutB", "2 < x1")):
+                (cuts / f"{name}.lean").write_text(
+                    "-- child 1 en: Large range.\n-- child 2 en: Unique wording.\n"
+                    f"theorem Conjectures.Cuts.{name}\n"
+                    f"    (h₁ : ∀ (x1 : ℝ), {lo} → x1 ≤ (1 : ℝ) → P x1)\n"
+                    "    (h₂ : ∀ (x1 : ℝ), 0 < x1 → P x1) :\n    True := by trivial\n",
+                    encoding="utf-8")
+            (cuts / "CutB.lean").write_text((cuts / "CutB.lean").read_text().replace(
+                "Unique wording", "Other wording"), encoding="utf-8")
+            tasks = root / "tasks.json"
+            tasks.write_text(json.dumps({"tasks": [
+                {"id": "T1", "plain_statement": {"en": "Large range."}},
+                {"id": "T2", "plain_statement": {"en": "Unique wording."}}]}), encoding="utf-8")
+            out = root / "audit.json"
+            with contextlib.redirect_stdout(io.StringIO()):
+                A.main(["repo", str(root), "--tasks", str(tasks), "--json", str(out)])
+            rep = json.loads(out.read_text(encoding="utf-8"))
+        # Both "Large range." premises are vacuous, but two cuts share that wording,
+        # so neither is attributed to T1; the unique wording is matched to T2.
+        self.assertEqual(rep["open_flagged"], [])
+        self.assertEqual([r["candidates"] for r in rep["ambiguous_flagged"]], [["T1"], ["T1"]])
+        self.assertEqual(rep["statements_by_kind"], {"child": 4})
+
+    def test_details_give_exact_open_statements(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "lean" / "Conjectures" / "Cuts").mkdir(parents=True)
+            tasks = root / "tasks.json"
+            tasks.write_text(json.dumps({"tasks": [{"id": "T1", "plain_statement": {"en": "x"}},
+                                                   {"id": "T2", "plain_statement": {"en": "y"}}]}))
+            det = root / "details"
+            det.mkdir()
+            (det / "T1.json").write_text(json.dumps({"id": "T1", "statement":
+                "∀ (x : ℝ), (10 : ℝ) ^ (15 : ℕ) ≤ x → x ≤ (10 : ℝ) ^ (10 : ℕ) → P x"}))
+            (det / "T2.json").write_text(json.dumps({"id": "T2", "statement":
+                "∀ (x : ℝ), (10 : ℝ) ^ (10 : ℕ) ≤ x → x ≤ (10 : ℝ) ^ (15 : ℕ) → P x"}))
+            out = root / "audit.json"
+            with contextlib.redirect_stdout(io.StringIO()):
+                A.main(["repo", str(root), "--tasks", str(tasks), "--details", str(det), "--json", str(out)])
+            rep = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual([r["id"] for r in rep["open_flagged"]], ["T1"])
+        self.assertEqual(rep["statements_by_kind"], {"open-task": 2})
 
 
 if __name__ == "__main__":
