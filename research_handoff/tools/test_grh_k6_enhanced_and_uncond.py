@@ -1,6 +1,5 @@
 import math
 import numpy as np
-from scipy.optimize import linprog
 
 # 1. Enhanced 4D LP for GRH K=6 arbitrary eps > 0:
 #    Include B0 = G^2, B1 = G_tilde^2, B2 = G*G_tilde, B3 = G_0^2, B4 = G_0*G_1, B5 = G_1^2
@@ -166,6 +165,7 @@ def get_M_costs(C1_val):
     return [m0, m1, m2, m3, m4, m5, m6]
 
 def solve_k6_enhanced(z0, z1, res_mod3, C1_val, label, print_poly=False):
+    from scipy.optimize import linprog
     idx_N = np.arange(res_mod3, M, 3)
     M_costs = get_M_costs(C1_val)
     K_b = len(B_sq_coeffs)

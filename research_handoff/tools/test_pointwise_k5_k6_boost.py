@@ -1,6 +1,5 @@
 import math
 import numpy as np
-from scipy.optimize import linprog
 
 # Test the brand-new Pointwise L^2-Majorant trick (dropping algebraic divisibility!)
 # on our TWO flagship tight Case-1 frontiers:
@@ -142,6 +141,7 @@ def pointwise_ratios(lhs, rhs):
 
 
 def solve_pointwise(z0, z1, mon_list, basis_info, res_mod3, *, holdout_count=0):
+    from scipy.optimize import linprog
     # The last holdout_count rows only evaluate the candidate after fitting.
     fit_count = len(z0) - holdout_count
     if not 0 < fit_count <= len(z0):
