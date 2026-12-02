@@ -56,6 +56,38 @@ class DeskRadarSingleRoundTest(unittest.TestCase):
         desk_radar._run(interval=0, rounds=1)
         self.assertEqual(desk_radar.last_max_at, 0)
 
+    def test_broken_round_reports_type_and_frame(self) -> None:
+        """A failing round must be logged with its type/message/frame, not swallowed silently."""
+
+        class Boom(dict):
+            def get(self, _key, _default=None):
+                raise RuntimeError("synthetic failure")
+
+        desk_radar.get = lambda path, tries=6: Boom()
+        desk_radar._run(interval=0, rounds=1)
+        exc_lines = [message for message in self.messages if "EXC" in message]
+        self.assertTrue(exc_lines, "a failing round must not be silent")
+        self.assertIn("RuntimeError", exc_lines[0])
+        self.assertIn("synthetic failure", exc_lines[0])
+        self.assertIn("@ ", exc_lines[0], "the failing frame should be reported")
+
+    def test_second_round_reports_gap(self) -> None:
+        """Consecutive rounds keep using the module global and report time gaps."""
+        first = {
+            "desk": {"activities": [{"kind": "claimed", "at": 2000, "lemma_id": "L-a"}]},
+            "counts": {},
+        }
+        second = {
+            "desk": {"activities": [{"kind": "claimed", "at": 2100, "lemma_id": "L-b"}]},
+            "counts": {},
+        }
+        desk_radar.get = lambda path, tries=6: first
+        desk_radar._run(interval=0, rounds=1)
+        desk_radar.get = lambda path, tries=6: second
+        desk_radar._run(interval=0, rounds=1)
+        self.assertEqual(desk_radar.last_max_at, 2100)
+        self.assertTrue(any("GAP" in message for message in self.messages), self.messages)
+
 
 if __name__ == "__main__":
     unittest.main()
