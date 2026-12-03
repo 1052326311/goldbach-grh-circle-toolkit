@@ -29,6 +29,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `MixedRadixRepresentationKit`
 - `ResidueCapacityMatchingKit`
 - `ChebyshevKernelSieveKit`
+- `LinnikMechanism2Mod3Kit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -59,6 +60,7 @@ import GoldbachCircleToolkit.ResidueCapacityMatchingKit
 import GoldbachCircleToolkit.BuchstabLevelKit
 import GoldbachCircleToolkit.FiniteBlockAnchorKit
 import GoldbachCircleToolkit.ChebyshevKernelSieveKit
+import GoldbachCircleToolkit.LinnikMechanism2Mod3Kit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -757,6 +759,17 @@ theorem windowCorrectionSharpDemo (n : ℕ) (hn : 4 ≤ n) :
       2 * Real.log (n : ℝ) *
         (Real.log 4 * √(n : ℝ) + 2 * (n : ℝ) ^ (1 / 3 : ℝ) * Real.log (n : ℝ)) :=
   window_correction_le_sharp n hn (Finset.range (n + 1)) le_rfl
+
+/-- Example 23: Mechanism 2 exact diagonal quadruple count `2 L^2 - L` and mod-3
+weighted fourth/sixth moment lower bounds (`LinnikMechanism2Mod3Kit`). -/
+theorem linnikMechanism2Mod3Demo (L : ℕ) (x y : ℂ) :
+    (dyadicQuadDiag L).card = 2 * L ^ 2 - L ∧
+      (3 / 4 : ℝ) * ((‖x‖ - ‖y‖) ^ 4 + ‖x‖ ^ 4 + 4 * ‖x‖ ^ 2 * ‖y‖ ^ 2 + ‖y‖ ^ 4) ≤
+        mod3Moment 2 x y ∧
+      (3 / 4 : ℝ) * ((‖x‖ - ‖y‖) ^ 6 + (‖x‖ ^ 3 - ‖y‖ ^ 3) ^ 2 +
+        9 * ‖x‖ ^ 4 * ‖y‖ ^ 2 + 9 * ‖x‖ ^ 2 * ‖y‖ ^ 4) ≤
+        mod3Moment 3 x y :=
+  ⟨dyadicQuadDiag_card L, mod3Moment_two_ge x y, mod3Moment_three_ge x y⟩
 
 end GoldbachCircleToolkitExamples
 

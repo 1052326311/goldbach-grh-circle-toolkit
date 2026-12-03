@@ -32,7 +32,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 | **固定余数类的表示数二阶矩** | `ResidueSecondMomentKit` | 将同一余数类的平方表示数总量写成相反差值和互补余数的计数乘积。 |
 | **混合进位制的有限表示计数** | `MixedRadixRepresentationKit` | 低位取模、逐位带权表示数及任意阶矩分解。 |
 | **分层剩余类容量、仿射格点表示界与序统计匹配** | `ResidueCapacityMatchingKit` | 分层剩余类安全扩展与重子计数、双模同时相位避让、互素仿射格点表示界与多尺度总装、整除链锚点避让、平衡子集匹配及 `Nat.nth` 序统计跨界与比值收敛（提炼推广自 `Ghuffy1/erdos-1145`）。 |
-| **Selberg 筛权、无平方轮模、Linnik 幂和桥与加性组合** | `SelbergSieveWheelKit`、`LinnikZeroDiagMajorantKit`、`GreedyHittingSet` | 通用无平方乘性卷积与 Selberg 奇无平方筛权精确恒等式、任意无平方轮模容许剩余类 CRT 精确积与 $\varphi(W)^2$ 上界、任意底数有序幂和纤维重数统一界（二进制 6 幂 `77,760`）、精确 $K$ 项二幂拆分与短区间/有限 Goldbach → Linnik $K$-移位桥；偶/奇二幂单一项零对角 Parseval、带符号 `L² + Re(H)` 次弧优控桥、零概率确定性贪心命中集 |
+| **Selberg 筛权、无平方轮模、Linnik 幂和桥与加性组合** | `SelbergSieveWheelKit`、`LinnikZeroDiagMajorantKit`、`LinnikMechanism2Mod3Kit`、`GreedyHittingSet` | 通用无平方乘性卷积与 Selberg 奇无平方筛权精确恒等式、任意无平方轮模容许剩余类 CRT 精确积与 $\varphi(W)^2$ 上界、任意底数有序幂和纤维重数统一界（二进制 6 幂 `77,760`）、精确 $K$ 项二幂拆分与短区间/有限 Goldbach → Linnik $K$-移位桥；偶/奇二幂单一项零对角 Parseval、带符号 `L² + Re(H)` 次弧优控桥、Mechanism 2 四次二幂对角精确计数（`2L²-L`）与带符号 Parseval 上界筛接入、立方单位根模 3 奇偶分组加权 4/6 阶矩恒等式与下界、零概率确定性贪心命中集 |
 | **显式 Chebyshev / Mertens 极限收口、阶跃端点与缺失类 Fourier 峰值** | `ExplicitChebyshevMertensKit`、`ChebyshevKernelSieveKit` | 无条件显式 $\psi(x)-\theta(x)$ 素数幂桥与 Schoenfeld/RH $\theta$-转移、Mertens 精确 Abel 求和 + 相对误差包络 + 零广义积分 $b\to\infty$ 极限收口至 Meissel–Mertens 常数 $M_0$（内置 `c·t/log t` 与 RH 幂次 `c·t^α` 闭式界）、严格/闭阶跃和连续区间有限端点判据、任意加权缺失剩余类迫使非零有理 Fourier 峰值 $\ge (\sum w)/(d-1)$，以及**64-bit $\log$ 网格、SWAR/256-格矩、$(\mathrm{cnt},\mathrm{wt})$ 打包多项式、`CTree` 512-叶页寻址与模 30 轮筛内核证书引擎** |
 | **高阶矩障碍、通用多项式能量与全次数 Weyl–Hua 引擎** | `PolynomialMomentBarrierKit`、`QuadraticStructuralDecompKit`、`PolynomialEnergyKit`、`WeylDifferencingHuaKit` | 全 $r\ge 2$ 二次黑盒矩 $1/2$ 障碍、贪心重整除纤维剥离、全次数 $\deg P\ge 2$ 差分核与 $E_2/E_3$ 界、纯 Mathlib Eisenstein 整数 $\mathbb{Z}[\omega]$ 范数除数界 $\le 6\tau(M)$、定量移位等差 $E_3$ 与 $q_{\mathrm{res}}$ 精确对冲，以及**全次数 $k\ge 2$ Weyl 差分法、显式 Weyl 次弧指数和界与全次数 Hua 引理** |
 | **冻结陈述垃圾值约定与守卫速查** | `JunkValueKit` | Mathlib 垃圾值约定逐条成定理（发散 `∑'`=0、不可乘 `∏'`=1、不可积 `∫`=0、`deriv`/`logDeriv`、`x/0`、ℕ 截断减法、`sSup`、`toReal`、`riemannZeta 1`、Γ 极点），Li–Liu 谱范数前提无平方可积守卫击穿机制（`unguarded_l2_holds_at_every_scale`）与 `eLpNorm` 守卫形式（`spike_eLpNorm_two`） |
@@ -184,6 +184,11 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
     - **模 30 轮筛与 SWAR / 256-格矩位打包**：`val30_inj`、`val30_coprime_30`、`seed30_testBit`、`pat30Fast_testBit`、`groupAllows_testBit`、`isPrimeFast_of_prime`、`allPrimesCoveredRec_sound`；`swarInv_zero`、`fld_add_no_carry`、`fldDiv_eq_fld`、`swarStep_fast_inv`、`momInv256_zero`、`momStep256_inv`、`digit64Div_eq_digit64`、`repKMul_eq_repK`（专为 `decide +kernel` 下的 GMP 乘法快路径设计）。
     - **$O(1)$ $(\mathrm{cnt},\mathrm{wt})$ 打包多项式、`CTree` 512-叶寻址与 $\psi(x)$ 纤维下界**：`polySum_cnt_wt_exact`、`digit64_mul_repOnes64`、`abel_sum_identity`、`Piece.eval_merge`、`seek_mkPageTree`、`digit64_seek_page512`、`momStripUpper256_sound`、`cellLogHi_sound`、`sum_vonMangoldt_not_rough_le` 与 **`fiberSum_lower_of_tag`**。
 
+#### **[`lean/GoldbachCircleToolkit/LinnikMechanism2Mod3Kit.lean`](./lean/GoldbachCircleToolkit/LinnikMechanism2Mod3Kit.lean)**（585 行，社区贡献 `@msqiqi10`，纯 Mathlib，静态守卫洁净）
+
+- **二幂相加唯一性与 Mechanism 2 对角精确计数**：`two_pow_add_eq_iff`、`two_pow_shift_add_eq_iff`、**`dyadicQuadDiag_card`**（精确证明 $\#\{(a,b,c,d)\in[0,L)^4 : 2^a+2^b = 2^c+2^d\} = 2L^2 - L$）与 `dyadicQuadDiag_card_le`。
+- **整数移位 Parseval 与 Mechanism 2 四次二幂筛法桥**：`diffCount_zero`、**`integral_normSq_expPoly_mul_phase_int`**、**`integral_normSq_expPoly_mul_normSq_dyadicSq`**（将 $\int_0^1 \|S(\alpha)\|^2 \|G(\alpha)^2\|^2 d\alpha$ 精确拆为对角项 $(2L^2-L)\sum c_n^2$ 与非零差值项），以及 **`integral_normSq_expPoly_mul_normSq_dyadicSq_upper_sieve`**（直连偶移位上界筛函数 `B`）。
+- **立方单位根模 3 奇偶分组加权 4/6 阶矩恒等式与下界**：`omega3_cube`、`omega3_sum_zero`、**`sum_mod3_normSq_eq`**（$\sum_{r<3}\|z_0 + \omega^r z_1\|^2 = 3(\|z_0\|^2+\|z_1\|^2)$）、**`mod3Moment_two_eq`** / **`mod3Moment_three_eq`**（$k=2,3$ 模 3 平均精确抵消交叉奇次项）与下界 **`mod3Moment_two_ge`** / **`mod3Moment_three_ge`**（对应 `#7134` Packet 2 与 `k6_full_modulus_margin.md` 奇偶三点分组）。
 
 ### B. 工程开发脚本与内部工具书（`scripts/` & `docs/`）
 
