@@ -38,6 +38,8 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `IncidenceCollinearityKit`
 - `FiniteCoverageKit`
 - `ResidueCrossMomentKit`
+- `CenteredBilinearReflectionKit`
+- `ApBlockSieveTrimKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -79,6 +81,8 @@ import GoldbachCircleToolkit.IncidenceCollinearityKit
 import GoldbachCircleToolkit.FiniteCoverageKit
 import GoldbachCircleToolkit.PartialSummationKit
 import GoldbachCircleToolkit.ResidueCrossMomentKit
+import GoldbachCircleToolkit.CenteredBilinearReflectionKit
+import GoldbachCircleToolkit.ApBlockSieveTrimKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -969,6 +973,29 @@ theorem residueCrossMomentNoAliasingDemo {m : ℕ} [NeZero m]
     (∑ a : ZMod m, ResidueAliasing.folded s f a * ResidueAliasing.folded t g a) =
       ∑ n ∈ s ∩ t, f n * g n :=
   ResidueAliasing.folded_cross_moment_eq_diagonal_of_short_support s t f g short
+
+/-- Example 23: Symmetric arc-band reflection & mod-3 centered triangle strip transfer
+(`CenteredBilinearReflectionKit`): every real-weighted rational arc-band integral has
+`‖J‖ = |J.re|`, and removing multiples of `3` changes any centered von Mangoldt triangle
+strip `T(N) - T(A)` unconditionally by at most `[4(log 4 + 4) + 5] · N (log N + 1)`. -/
+theorem centeredBilinearReflectionDemo (w : ℕ → ℝ) (n D₁ H₁ D₂ H₂ A N : ℕ)
+    (hA : A ≤ N) (hN : 1 ≤ N) :
+    (let J := ∫ t in (0 : ℝ)..1, arcBandIntegrand w n D₁ H₁ D₂ H₂ t
+     ‖J‖ = |J.re|) ∧
+      |(triangleSum centeredMangoldt N - triangleSum centeredMangoldt A) -
+        (triangleSum unit3Centered N - triangleSum unit3Centered A)| ≤
+        (4 * (Real.log 4 + 4) + 5) * (N : ℝ) * (Real.log N + 1) :=
+  ⟨arcBand_norm_integral_eq_abs_re w n D₁ H₁ D₂ H₂,
+   centeredMangoldt_mod3_strip_transfer hA hN⟩
+
+/-- Example 24: AP block `ψ` step, quotient-sieve deletion, factorial primality reflection,
+and dyadic-shift band trimming (`ApBlockSieveTrimKit`). -/
+theorem apBlockSieveTrimDemo {q a l u : ℕ} (hl : 0 < l) (hlu : l ≤ u) :
+    (let b := apBlock q a l u
+     apPsi q a l + blockProperPowerMass b + (blockPrimeCount b : ℝ) * Real.log l ≤ apPsi q a u ∧
+     apPsi q a u ≤ apPsi q a l + blockProperPowerMass b + (blockPrimeCount b : ℝ) * Real.log u) ∧
+    (∀ n : ℕ, 10 < n → n < 11 ^ 2 → (n.Prime ↔ n.Coprime (Nat.factorial 10))) :=
+  ⟨apPsi_block_step hl hlu, fun _ hlo hhi => prime_iff_coprime_factorial (by decide) hlo hhi⟩
 
 end GoldbachCircleToolkitExamples
 
