@@ -1,0 +1,14 @@
+{
+  "id": "ContinuousParsevalTrigKit",
+  "kind": "lean",
+  "stage": "harmonic",
+  "summary": "任意有限整数或自然数频率集与复权重的连续 Parseval 恒等式",
+  "path": "lean/GoldbachCircleToolkit/ContinuousParsevalTrigKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.ContinuousParsevalTrig.trigPoly_parseval",
+    "GoldbachCircleToolkit.ContinuousParsevalTrig.trigPoly_parseval_nat"
+  ],
+  "references": ["docs/attribution.d/ContinuousParsevalTrigKit.md"],
+  "import": "GoldbachCircleToolkit.ContinuousParsevalTrigKit",
+  "imports": ["Mathlib"]
+}
