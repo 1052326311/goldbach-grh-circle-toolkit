@@ -1345,6 +1345,21 @@
       "imports": [
         "Mathlib"
       ]
+    },
+    {
+      "id": "PartialSummationKit",
+      "kind": "lean",
+      "stage": "explicit-bounds",
+      "summary": "窗口计数与素数计数的分部求和恒等式（Li 2026 Lemma 6.1 的有限形式）",
+      "path": "lean/GoldbachCircleToolkit/PartialSummationKit.lean",
+      "symbols": [
+        "partial_summation_identity",
+        "sum_Ico_inv_mul_succ"
+      ],
+      "import": "GoldbachCircleToolkit.PartialSummationKit",
+      "imports": [
+        "Mathlib"
+      ]
     }
   ]
 }

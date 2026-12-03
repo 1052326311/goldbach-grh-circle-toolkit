@@ -38,6 +38,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 | **冻结陈述垃圾值、LP 弱对偶与装箱几何网络流** | `JunkValueKit`、`LinearProgramPackingDualityKit` | Mathlib 垃圾值约定与守卫速查（发散 `∑'`=0、不可积 `∫`=0、`riemannZeta 1` 等）；以及**有限维 LP 弱对偶与互补松弛、Farkas 不可行证书、有向图散度守恒与严格几何分离排除环流、旋转单位正方形投影宽 $[1,\sqrt{2}]$、轴对齐装箱目标 `2+2W` 及网络最大流最小割弱对偶** |
 | **非阿基米德 $p$-adic 驯分歧扩张、Hensel 提升、循环 DFT 与格指数** | `PadicOrbitIndexKit` | 任意素数 $p$ 与次数 $d\ge 1$ 的完备超度量驯分歧扩张 $\mathbb{Q}_p(\sqrt[d]{p})$ 显式构造（含权重极大范数、完备性、剩余域 $\mathbb{F}_p$ 逼近）、一般 Hensel $1$-单位开方与 $d\mid(p-1)$ 本原单位根提升、任意整环循环 DFT 轨道模式提取、对角 $\mathbb{Z}_p$-格相对指数 $p^{\sum e_i}$ 与夹逼定理，以及超度量 $p$-adic 对数级数收敛性（直接服务 `joshi-abc` 等多台非阿基米德任务） |
 | **有限表示数的覆盖下界** | `FiniteCoverageKit` | 用一阶、二阶矩下界超过指定阈值的整数个数，并刻画非零支集下界的等号条件。 |
+| **窗口分部求和与素数计数桥** | `PartialSummationKit` | 任意两两互素集合的移位倒数和与素数倒数和之差的分部求和恒等式（Li 2026 Lemma 6.1 的有限形式），为窗口计数比较提供可复用桥 |
 
 ---
 
@@ -239,6 +240,11 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 
 - `threshold_coverage_bound` 与 `positive_coverage_bound` 用有限一阶、二阶矩给出覆盖数下界，无需除法。
 - `double_support_slack_eq_pairwise_squares` 将下界余量写成支集上两两差的平方和，`support_bound_eq_iff_constant` 给出等号成立的充要条件。
+
+#### **[`lean/GoldbachCircleToolkit/PartialSummationKit.lean`](./lean/GoldbachCircleToolkit/PartialSummationKit.lean)**（独立原创，纯 Mathlib，静态守卫洁净）
+
+- **窗口分部求和恒等式**：`windowCount`、`primeCount`、**`partial_summation_identity`**；对任意 `A ⊆ [1,n)` 与 `n ≥ 2`，把 `∑_{a∈A} 1/(n-a) − ∑_{p<n} 1/p` 写成边界项加各窗口超额 `(windowCount − primeCount)` 的加权和，权重 `1/(m(m+1))`。
+- **方法**：对每个 `a` 用 `1/(n-a) = 1/(n-1) + ∑_{m=n-a}^{n-2} 1/(m(m+1))` 望远镜求和，再交换求和次序；纯 `Finset` 代数，不依赖素数分布或任何窗口打包假设。
 
 ### B. 工程开发脚本与内部工具书（`scripts/` & `docs/`）
 

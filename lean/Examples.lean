@@ -76,6 +76,7 @@ import GoldbachCircleToolkit.LargeValuesRankinSieveKit
 import GoldbachCircleToolkit.LinearProgramPackingDualityKit
 import GoldbachCircleToolkit.IncidenceCollinearityKit
 import GoldbachCircleToolkit.FiniteCoverageKit
+import GoldbachCircleToolkit.PartialSummationKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -926,6 +927,25 @@ theorem positiveRepresentationCoverageDemo (candidates : Finset ℤ) (count : �
         ∑ n ∈ candidates, (count n : ℝ) ^ 2 :=
   FiniteCoverage.positive_coverage_bound candidates (fun n => (count n : ℝ))
     (fun n _ => Nat.cast_nonneg (count n))
+
+/-- Example 23: partial summation for a prime window (PartialSummationKit):
+the difference between the reciprocals of the shifted prime set and of the primes
+themselves is the boundary term plus the weighted sum of window excesses. -/
+theorem partialSummationDemo (n : ℕ) (hn : 2 ≤ n) :
+    (∑ a ∈ (Finset.range n).filter Nat.Prime, (1 : ℝ) / (n - a)) -
+        (∑ p ∈ (Finset.range n).filter Nat.Prime, (1 : ℝ) / (p : ℝ)) =
+      ((windowCount ((Finset.range n).filter Nat.Prime) n (n - 1) : ℝ) -
+          (primeCount (n - 1) : ℝ)) / ((n - 1 : ℕ) : ℝ) +
+        ∑ m ∈ Finset.Ico 1 (n - 1),
+          ((windowCount ((Finset.range n).filter Nat.Prime) n m : ℝ) -
+              (primeCount m : ℝ)) * (1 / ((m : ℝ) * ((m : ℝ) + 1))) := by
+  apply partial_summation_identity
+  · exact hn
+  · intro p hp
+    have hpprime : Nat.Prime p := (Finset.mem_filter.mp hp).2
+    have hpn : p < n := Finset.mem_range.mp (Finset.mem_filter.mp hp).1
+    have hp2 : 2 ≤ p := hpprime.two_le
+    exact ⟨by omega, hpn⟩
 
 end GoldbachCircleToolkitExamples
 
