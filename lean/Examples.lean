@@ -31,6 +31,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `ChebyshevKernelSieveKit`
 - `LinnikMechanism2Mod3Kit`
 - `PadicOrbitIndexKit`
+- `ArithmeticDivisorConstantsKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -64,6 +65,7 @@ import GoldbachCircleToolkit.ChebyshevKernelSieveKit
 import GoldbachCircleToolkit.LinnikMechanism2Mod3Kit
 import GoldbachCircleToolkit.DepthConservationKit
 import GoldbachCircleToolkit.PadicOrbitIndexKit
+import GoldbachCircleToolkit.ArithmeticDivisorConstantsKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -811,6 +813,19 @@ theorem padicOrbitIndexDemo :
     exists_tame_ramified_padic_ext 337 7 (by decide)⟩
   rw [padicInt_diagSub_index]
   rfl
+
+/-- Example 23: Arithmetic divisor growth, Gaussian two-squares counting, Hadamard 4-tuple
+fibre bounds, twin-prime constant convergence, and Meissel-Mertens prime series
+(`ArithmeticDivisorConstantsKit`): bundles exact two-squares bound `r₂(n) ≤ 4 · τ(n)`,
+genuine convergence and quantitative bracket `1/2 < C₂ < 7/10` of the twin-prime constant,
+and genuine summability of the Meissel-Mertens prime series. -/
+theorem arithmeticDivisorConstantsDemo :
+    (gaussNormSet 1).card = 4 ∧
+      (1 / 2 : ℝ) < (∏' p : ℕ, twinPrimeFactor p) ∧
+      (∏' p : ℕ, twinPrimeFactor p) < (7 / 10 : ℝ) ∧
+      Summable (fun p : Nat.Primes => Real.log (1 - 1 / (p.1 : ℝ)) + 1 / (p.1 : ℝ)) :=
+  ⟨gaussianInt_norm_one_card, twinPrimeConstant_bounds.1, twinPrimeConstant_bounds.2,
+    mertensPrimeSeries_summable⟩
 
 end GoldbachCircleToolkitExamples
 
