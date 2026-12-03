@@ -34,6 +34,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `ArithmeticDivisorConstantsKit`
 - `DirichletMomentParityReductionKit`
 - `LargeValuesRankinSieveKit`
+- `LinearProgramPackingDualityKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -70,6 +71,7 @@ import GoldbachCircleToolkit.PadicOrbitIndexKit
 import GoldbachCircleToolkit.ArithmeticDivisorConstantsKit
 import GoldbachCircleToolkit.DirichletMomentParityReductionKit
 import GoldbachCircleToolkit.LargeValuesRankinSieveKit
+import GoldbachCircleToolkit.LinearProgramPackingDualityKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -878,6 +880,21 @@ theorem largeValuesRankinSieveDemo {ι κ : Type*} [DecidableEq ι]
   ⟨LargeValuesRankinSieve.halasz_montgomery_card_le R N a φ hV hD hδ hlarge hdiag hoff hgap,
     LargeValuesRankinSieve.rankin_smooth_count_le_exp y X hσ,
     LargeValuesRankinSieve.prime_reciprocal_Ioc_le_log_ratio hA hAB⟩
+
+/-- Example 23: Finite-dimensional LP weak duality, 2D strict-separation circulation exclusion,
+and rotated unit-square projection width bounds (`LinearProgramPackingDualityKit`). -/
+theorem lpPackingDualityDemo {ι κ : Type*} (I : Finset ι) (J : Finset κ)
+    (A : ι → κ → ℝ) (b : ι → ℝ) (c : κ → ℝ) (x : κ → ℝ) (y : ι → ℝ)
+    (hx : ∀ j ∈ J, 0 ≤ x j) (hy : ∀ i ∈ I, 0 ≤ y i)
+    (hprimal : ∀ i ∈ I, ∑ j ∈ J, A i j * x j ≤ b i)
+    (hdual : ∀ j ∈ J, c j ≤ ∑ i ∈ I, y i * A i j)
+    {u w : ℝ × ℝ} (hu : u.1 ^ 2 + u.2 ^ 2 = 1) (hw : w.1 ^ 2 + w.2 ^ 2 = 1) :
+    ∑ j ∈ J, c j * x j ≤ ∑ i ∈ I, b i * y i ∧
+      1 ≤ LinearProgramPackingDuality.projWidth u w ∧
+      LinearProgramPackingDuality.projWidth u w ≤ Real.sqrt 2 :=
+  ⟨LinearProgramPackingDuality.lp_weak_duality_le I J A b c x y hx hy hprimal hdual,
+    LinearProgramPackingDuality.one_le_projWidth hu hw,
+    LinearProgramPackingDuality.projWidth_le_sqrt_two hu hw⟩
 
 end GoldbachCircleToolkitExamples
 
