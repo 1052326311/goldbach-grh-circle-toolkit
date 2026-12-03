@@ -1071,6 +1071,21 @@
       "imports": [
         "Mathlib"
       ]
+    },
+    {
+      "id": "FiniteBlockAnchorKit",
+      "kind": "lean",
+      "stage": "explicit-bounds",
+      "summary": "F03 有限块四个素数锚的 Lucas 证书",
+      "path": "lean/GoldbachCircleToolkit/FiniteBlockAnchorKit.lean",
+      "symbols": [
+        "f03RepairOffsets",
+        "f03_anchor_prime"
+      ],
+      "import": "GoldbachCircleToolkit.FiniteBlockAnchorKit",
+      "imports": [
+        "Mathlib"
+      ]
     }
   ]
 }

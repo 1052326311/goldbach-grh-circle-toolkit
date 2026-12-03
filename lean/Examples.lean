@@ -56,6 +56,7 @@ import GoldbachCircleToolkit.ResidueSecondMomentKit
 import GoldbachCircleToolkit.MixedRadixRepresentationKit
 import GoldbachCircleToolkit.ResidueCapacityMatchingKit
 import GoldbachCircleToolkit.BuchstabLevelKit
+import GoldbachCircleToolkit.FiniteBlockAnchorKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -693,6 +694,12 @@ theorem nthEquivRatioConvergenceDemo {S T : Set ℕ} (hS : S.Infinite) (hT : T.I
   · exact (Nat.nth_strictMono hT).tendsto_atTop
   · intro i
     exact (nth_dist_sq_le_of_equiv_sq hS hT e he i).trans (Nat.mul_le_mul_left 25 (min_le_right _ _))
+
+/-- Example 23: F03 finite-block anchors (`FiniteBlockAnchorKit`): each repair offset
+gives a prime `4*10^18 - s`, the large summand of the F03 Goldbach block. -/
+theorem f03AnchorDemo (s : ℕ) (hs : s ∈ GoldbachCircleToolkit.f03RepairOffsets) :
+    Nat.Prime (4000000000000000000 - s) :=
+  GoldbachCircleToolkit.f03_anchor_prime s hs
 
 end GoldbachCircleToolkitExamples
 
