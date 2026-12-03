@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Goldbach Proofs Third-Party Resources Contributors. All rights reserved.
+Copyright (c) 2026 YiMing-N8S. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 
 L1 General Pure-Mathlib Complex Analysis Toolkit:
