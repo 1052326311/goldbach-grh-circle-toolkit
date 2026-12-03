@@ -167,6 +167,7 @@
 | 轮模筛法、Selberg 筛权恒等式、大值对偶与 Rankin 光滑数 | `SelbergSieveWheelKit`（M17：Selberg 奇无平方恒等式 + 任意无平方轮模 CRT 界）、`LargeValuesRankinSieveKit`（M23：Halász–Montgomery 大值对偶 + Boas–Bellman + Rankin $\Psi(X,y)$ 与调和窗对数界）、`ArithProgCircleKit`、`FiberGaussCircleKit`、`PrescribedResiduePacketsAC` | `SelbergTwinG1Lower`、`GsfLogPowerLower`、`PrimeHarmonicAsymptotic`、`LocalizedPrimeWeightExtraction` |
 | 有限表示数中有多少个超过指定阈值 | `FiniteCoverageKit`（一阶和二阶矩下界、非零支集的取等条件） | 可对固定余数类或有限候选窗口使用 |
 | 固定余数类的带权高阶表示数矩或取模错位 | `ResidueCrossMomentKit`（差向量分组、非零位移改写） | 可对不同的有限素数窗口赋不同权 |
+| 陪集取样后哪些频率叠加，以及有限循环卷积的截断误差 | `FiniteCosetSpectralKit`（精确交叉矩、能量界、截断误差） | 不需要假设模数为素数 |
 
 ---
 

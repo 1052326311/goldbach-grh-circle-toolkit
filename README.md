@@ -40,6 +40,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 | **有限表示数的覆盖下界** | `FiniteCoverageKit` | 用一阶、二阶矩下界超过指定阈值的整数个数，并刻画非零支集下界的等号条件。 |
 | **窗口分部求和与素数计数桥** | `PartialSummationKit` | 任意两两互素集合的移位倒数和与素数倒数和之差的分部求和恒等式（Li 2026 Lemma 6.1 的有限形式），为窗口计数比较提供可复用桥 |
 | **余数类表示数的交叉矩** | `ResidueCrossMomentKit` | 用整数差向量与余数分组得到任意阶带权交叉矩，并精确分离取模产生的错位项。 |
+| **有限陪集的频率叠加** | `FiniteCosetSpectralKit` | 对限制到同一子群后的频率分组，给出精确交叉矩、能量界、等号条件和循环卷积截断误差。 |
 
 ---
 
@@ -262,6 +263,12 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 - **等差数列分块 $\psi$ 增量与精确加权商值筛**：**`apPsi_block_step`**（以单块素数个数与真素数幂权重夹逼 $\psi(u;q,a)-\psi(l;q,a)$）、`quotient_sieve_cofactor_iff`、**`quotient_sieve_weighted_step`**（任意 `AddCommMonoid` 权下按素数 $p$ 删合数精确等于扣除商值集 `sieveCofactors` 上的和）。
 - **真素数幂基数双射与通用阶乘互素素性判据**：**`proper_prime_power_census`**（将大区间真素数幂精确双射到各指数短底数区间）、`intervalPrimeCount_add`、**`prime_iff_coprime_factorial`**（任意门槛 $B\ge 1$ 与 $B<n<(B+1)^2$ 上 $n.\text{Prime}\iff \gcd(n, B!)=1$）与 `intervalPrimeCount_eq_coprime_factorial`。
 - **二幂移位上带删减与平移素数对单射**：**`dyadic_band_trim_rpow_budget`**（任意 $K\le 2^c$ 项二幂删去最高 $l/D+c+1$ 阶即得 $N^{(D-1)/(4D)}$ 严格亚四分之一幂节省）、`exists_good_pos_of_bad_mass_lt`、`twice_sum_increasing_eq_offDiag` 与 **`shifted_prime_hits_card_le_pairs`**。
+
+#### [FiniteCosetSpectralKit](./lean/GoldbachCircleToolkit/FiniteCosetSpectralKit.lean)
+
+- `coset_cross_moment` 精确计算有限陪集上的频率混合，`coset_energy_le_multiplicity` 用同一限制对应的最大频率数控制能量。
+- `grouping_deficit` 和 `grouping_eq_iff_const_and_saturated` 刻画分组能量界的余量和等号条件。
+- `convolution_spectral_split` 与 `convolution_spectral_tail_pointwise` 分离并逐点控制有限循环卷积的截断误差。
 
 ### B. 工程开发脚本与内部工具书（`scripts/` & `docs/`）
 
