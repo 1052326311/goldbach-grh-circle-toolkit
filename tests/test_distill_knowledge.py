@@ -2,7 +2,7 @@
 """Unit tests for `scripts/distill_knowledge.py`."""
 from __future__ import annotations
 
-import json
+import re
 import sys
 import tempfile
 import unittest
@@ -14,7 +14,9 @@ for _p in (str(REPO_ROOT), str(SCRIPTS_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+import ci_pr_gate as G  # noqa: E402
 import distill_knowledge as DK  # noqa: E402
+import lemma_index as L  # noqa: E402
 
 
 class DistillKnowledgeTest(unittest.TestCase):
@@ -46,13 +48,31 @@ class DistillKnowledgeTest(unittest.TestCase):
         self.assertEqual(l3["layer"], DK.LAYER_L3)
         self.assertFalse(l3["general_lean_reusable"])
 
-    def test_distill_attempt_eliminates_low_signal_and_rewards_verified_reductions(self) -> None:
+    def test_term_proof_and_let_binding_statement_extraction_do_not_bleed(self) -> None:
+        src = (
+            "import Mathlib\n"
+            "lemma example_a (a : ℝ) : 0 ≤ a * a := mul_self_nonneg a\n"
+            "lemma example_b (b : ℝ) : 0 ≤ b * b := by positivity\n"
+            "lemma let_term (a : ℝ) : let s := a * a; 0 ≤ s := mul_self_nonneg a\n"
+            "lemma let_by (b : ℝ) : let t := b * b; 0 ≤ t := by dsimp; positivity\n"
+        )
+        decls, _ = DK.scan_module_clean_statements("TestMod", src)
+        by_name = {d["name"]: d["statement"] for d in decls}
+        self.assertEqual(by_name["example_a"], "(a : ℝ) : 0 ≤ a * a")
+        self.assertEqual(by_name["example_b"], "(b : ℝ) : 0 ≤ b * b")
+        self.assertEqual(
+            G.alpha_canonical_type(by_name["example_a"], L),
+            G.alpha_canonical_type(by_name["example_b"], L),
+        )
+        self.assertEqual(by_name["let_term"], "(a : ℝ) : let s := a * a; 0 ≤ s")
+        self.assertEqual(by_name["let_by"], "(b : ℝ) : let t := b * b; 0 ≤ t")
+
+    def test_distill_attempt_flags_low_signal_and_rewards_verified_reductions(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             att = root / "docs" / "attempts"
             att.mkdir(parents=True)
 
-            # Low-signal unverified diary -> ELIMINATE_LOW_SIGNAL
             noisy = att / "2026-12-03-random-diary.md"
             noisy.write_text(
                 "# 随手试试某个想法\n\n今天跑了几次没跑通，后面再看看。\n",
@@ -60,10 +80,9 @@ class DistillKnowledgeTest(unittest.TestCase):
                 newline="\n",
             )
             c_low = DK.distill_attempt_document(noisy, root)
-            self.assertEqual(c_low["grade"], "ELIMINATE_LOW_SIGNAL")
+            self.assertEqual(c_low["grade"], DK.GRADE_LOW_SIGNAL)
             self.assertFalse(c_low["retain"])
 
-            # High-signal attempt with sorry-free companion Lean + quantitative deficit + task ID -> GOLD
             gold_md = att / "2026-12-03-cut-abc12345.md"
             comp_dir = att / "2026-12-03-cut-abc12345"
             comp_dir.mkdir()
@@ -88,14 +107,14 @@ class DistillKnowledgeTest(unittest.TestCase):
             self.assertGreaterEqual(c_gold["value_score"], 80)
             self.assertEqual(c_gold["verified_theorems"], 3)
 
-    def test_mine_upstream_reproved_lemmas_clusters_alpha_equivalent_helpers(self) -> None:
+    def test_mine_upstream_skips_cuts_by_default_and_clusters_term_and_tactic_lemmas(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             tk = Path(td) / "toolkit"
             up = Path(td) / "upstream"
             (tk / "lean" / "GoldbachCircleToolkit").mkdir(parents=True)
-            (up / "lean" / "Conjectures" / "A").mkdir(parents=True)
+            (up / "lean" / "Conjectures" / "Goldbach").mkdir(parents=True)
+            (up / "lean" / "Conjectures" / "Cuts").mkdir(parents=True)
 
-            # Existing toolkit lemma (must be excluded from mined output)
             (tk / "lean" / "GoldbachCircleToolkit" / "ExistingKit.lean").write_text(
                 "import Mathlib\n"
                 "theorem already_known (x y : ℝ) : 0 ≤ (x - y) ^ 2 := sq_nonneg _\n",
@@ -103,29 +122,52 @@ class DistillKnowledgeTest(unittest.TestCase):
                 newline="\n",
             )
 
-            # Upstream helper re-proved across 3 files under different binder & theorem names
-            for idx, (tname, v1, v2) in enumerate([("helper_a", "n", "m"), ("helper_b", "a", "b"), ("helper_c", "u", "v")]):
-                (up / "lean" / "Conjectures" / "A" / f"Task00{idx}.lean").write_text(
-                    "import Mathlib\n"
-                    f"theorem {tname} ({v1} {v2} : ℕ) (h : 1 ≤ {v1}) : Nat.totient ({v1} * {v2}) ≤ ({v1} * {v2}) := by omega\n"
-                    "theorem dup_tk (p q : ℝ) : 0 ≤ (p - q) ^ 2 := sq_nonneg _\n",
-                    encoding="utf-8",
-                    newline="\n",
-                )
+            # Non-cut modules mixing term proofs (`:= ...`) and tactic proofs (`:= by ...`)
+            (up / "lean" / "Conjectures" / "Goldbach" / "Mod0.lean").write_text(
+                "import Mathlib\n"
+                "lemma helper_a (n m : ℕ) (h : 1 ≤ n) : Nat.totient (n * m) ≤ (n * m) := Nat.totient_le (n * m)\n"
+                "lemma second_line (u : ℝ) : 0 ≤ u ^ 2 := by positivity\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            (up / "lean" / "Conjectures" / "Goldbach" / "Mod1.lean").write_text(
+                "import Mathlib\n"
+                "theorem helper_b (a b : ℕ) (ha : 1 ≤ a) : Nat.totient (a * b) ≤ (a * b) := by exact Nat.totient_le _\n"
+                "theorem helper_b_dup_same_file (c d : ℕ) (hc : 1 ≤ c) : Nat.totient (c * d) ≤ (c * d) := Nat.totient_le _\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            # Cut file excluded unless include_cuts=True
+            (up / "lean" / "Conjectures" / "Cuts" / "TaskSecret.lean").write_text(
+                "import Mathlib\n"
+                "lemma helper_cut (p q : ℕ) (hp : 1 ≤ p) : Nat.totient (p * q) ≤ (p * q) := Nat.totient_le _\n",
+                encoding="utf-8",
+                newline="\n",
+            )
 
-            res = DK.mine_upstream_reproved_lemmas(tk, up, min_files=3, top_k=10)
-            self.assertEqual(res["scanned_files"], 3)
-            self.assertEqual(res["total_clusters_above_threshold"], 1)
-            top = res["top_candidates"][0]
-            self.assertEqual(top["reproved_in_files"], 3)
-            self.assertIn("Nat.totient", top["representative_statement"])
+            res_default = DK.mine_upstream_reproved_lemmas(tk, up, min_files=2, top_k=10)
+            self.assertEqual(res_default["scanned_files"], 2)
+            self.assertEqual(res_default["total_clusters_above_threshold"], 1)
+            top = res_default["top_candidates"][0]
+            self.assertEqual(top["reproved_in_distinct_files"], 2)
+            self.assertEqual(top["total_occurrences"], 3)
+            md_safe = DK.render_mined_markdown(res_default)
+            self.assertNotIn("TaskSecret", md_safe)
+            self.assertNotIn("Nat.totient (n * m)", md_safe)
 
-    def test_live_repository_distillation_builds_cleanly(self) -> None:
+            res_with_cuts = DK.mine_upstream_reproved_lemmas(tk, up, min_files=3, top_k=10, include_cuts=True)
+            self.assertEqual(res_with_cuts["scanned_files"], 3)
+            self.assertEqual(res_with_cuts["total_clusters_above_threshold"], 1)
+
+    def test_live_repository_distillation_builds_cleanly_without_hardcoded_counts_in_md(self) -> None:
         data = DK.build_distillation_index(REPO_ROOT, upstream_root=None)
+        self.assertEqual(data["generation_mode"], "repo_only_reproducible")
         self.assertGreaterEqual(data["summary"]["total_lean_modules"], 50)
         self.assertGreaterEqual(data["summary"]["general_lean_l1_modules"], 12)
         md = DK.render_distillation_markdown(data)
         self.assertIn("L1 · 全 Lean 社区通用纯 Mathlib 数学层", md)
+        self.assertIsNone(re.search(r"共\s*`?\d+`?\s*个模块", md))
+        self.assertNotIn("已收录形式化模块总数", md)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 {
   "schema": "goldbach_knowledge_distillation.v1",
   "repo_commit": null,
-  "upstream_commit": "53b67ced19",
+  "upstream_commit": null,
+  "generation_mode": "repo_only_reproducible",
   "summary": {
     "total_lean_modules": 51,
     "general_lean_l1_modules": 23,
@@ -23,11 +24,11 @@
     "attempt_records_scanned": 12,
     "attempt_grades": {
       "BRONZE": 3,
-      "ELIMINATE_LOW_SIGNAL": 1,
       "GOLD": 6,
+      "NEEDS_FORMAL_ANCHOR": 1,
       "SILVER": 2
     },
-    "eliminated_low_signal_count": 1
+    "needs_formal_anchor_count": 1
   },
   "organization_repo_taxonomy": [
     {
@@ -42,50 +43,6 @@
     }
   ],
   "modules": [
-    {
-      "id": "FejerSamplingKit",
-      "import": "GoldbachCircleToolkit.FejerSamplingKit",
-      "path": "lean/GoldbachCircleToolkit/FejerSamplingKit.lean",
-      "layer": "L1_GENERAL_MATHLIB",
-      "domain": "fourier_circle_farey",
-      "general_lean_reusable": true,
-      "ranking_tier": "S",
-      "ranking_score": 83.5,
-      "value_score": 100.0,
-      "generality_ratio": 0.94,
-      "public_theorems": 16,
-      "distinct_unbounded_theorems": 15,
-      "verified_upstream_total": 3,
-      "internal_dependents": 3,
-      "canonical_theorems": [
-        "GoldbachCircleToolkit.phase_zero",
-        "GoldbachCircleToolkit.phase_neg",
-        "GoldbachCircleToolkit.norm_phase"
-      ],
-      "when_to_use": "Fejér 核非负性、三角多项式等距采样恒等式与带限信号 L¹/L² 控制"
-    },
-    {
-      "id": "ChebyshevKernelSieveKit",
-      "import": "GoldbachCircleToolkit.ChebyshevKernelSieveKit",
-      "path": "lean/GoldbachCircleToolkit/ChebyshevKernelSieveKit.lean",
-      "layer": "L2_NUMBER_THEORY_CIRCLE_SIEVE",
-      "domain": "sieve_buchstab_parity",
-      "general_lean_reusable": false,
-      "ranking_tier": "S",
-      "ranking_score": 77.0,
-      "value_score": 90.7,
-      "generality_ratio": 0.97,
-      "public_theorems": 99,
-      "distinct_unbounded_theorems": 96,
-      "verified_upstream_total": 39,
-      "internal_dependents": 0,
-      "canonical_theorems": [
-        "GoldbachCircleToolkit.ChebyshevKernelSieve.D_pos",
-        "GoldbachCircleToolkit.ChebyshevKernelSieve.floor_div_le",
-        "GoldbachCircleToolkit.ChebyshevKernelSieve.le_floor_div_add_one"
-      ],
-      "when_to_use": "15 位精度 64-bit 对数网格、Mod-30 轮筛、256-bit Moment-SWAR、base-2^64 多项式 (cnt, wt) 提取、CTree 页树与无浮点二次守卫"
-    },
     {
       "id": "AnalyticTricksKit",
       "import": "GoldbachCircleToolkit.AnalyticTricksKit",
@@ -102,11 +59,31 @@
       "verified_upstream_total": 0,
       "internal_dependents": 6,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.simultaneous_phase_recurrence",
-        "GoldbachCircleToolkit.tsum_phase_recurrence",
-        "GoldbachCircleToolkit.observable_arbitrarily_late_above"
+        "simultaneous_phase_recurrence",
+        "tiltedDirichletKernel_norm_le"
       ],
       "when_to_use": "常用解析放缩技巧：对数/幂次凹凸界、指示函数平滑主控与二进拆分不等式"
+    },
+    {
+      "id": "FejerSamplingKit",
+      "import": "GoldbachCircleToolkit.FejerSamplingKit",
+      "path": "lean/GoldbachCircleToolkit/FejerSamplingKit.lean",
+      "layer": "L1_GENERAL_MATHLIB",
+      "domain": "fourier_circle_farey",
+      "general_lean_reusable": true,
+      "ranking_tier": "A",
+      "ranking_score": 45.5,
+      "value_score": 66.9,
+      "generality_ratio": 0.94,
+      "public_theorems": 16,
+      "distinct_unbounded_theorems": 15,
+      "verified_upstream_total": 0,
+      "internal_dependents": 3,
+      "canonical_theorems": [
+        "fejer_identity",
+        "circlePoly_measure_sampling"
+      ],
+      "when_to_use": "Fejér 核非负性、三角多项式等距采样恒等式与带限信号 L¹/L² 控制"
     },
     {
       "id": "LinnikZeroDiagMajorantKit",
@@ -124,9 +101,8 @@
       "verified_upstream_total": 0,
       "internal_dependents": 3,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.integral_phase_int",
-        "GoldbachCircleToolkit.continuous_phase_mul",
-        "GoldbachCircleToolkit.continuous_expPoly"
+        "integral_normSq_expPoly_mul_re_dyadicMonomial",
+        "minor_arc_pointwise_majorant_bound"
       ],
       "when_to_use": "零对角 Parseval、二幂单项、带符号次弧优控"
     },
@@ -146,33 +122,10 @@
       "verified_upstream_total": 0,
       "internal_dependents": 2,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.collisionCount_eq_sum_fiber_sq",
-        "GoldbachCircleToolkit.collisionCount_ge_sq_div_image",
-        "GoldbachCircleToolkit.scaledAP_card"
+        "universal_quadratic_moment_barrier",
+        "quadratic_moment_barrier_sharp"
       ],
       "when_to_use": "高阶矩黑盒障碍、二次能量下界"
-    },
-    {
-      "id": "FareySobolevKit",
-      "import": "GoldbachCircleToolkit.FareySobolevKit",
-      "path": "lean/GoldbachCircleToolkit/FareySobolevKit.lean",
-      "layer": "L2_NUMBER_THEORY_CIRCLE_SIEVE",
-      "domain": "fourier_circle_farey",
-      "general_lean_reusable": false,
-      "ranking_tier": "A",
-      "ranking_score": 50.5,
-      "value_score": 64.5,
-      "generality_ratio": 1.0,
-      "public_theorems": 31,
-      "distinct_unbounded_theorems": 31,
-      "verified_upstream_total": 1,
-      "internal_dependents": 1,
-      "canonical_theorems": [
-        "GoldbachCircleToolkit.phase_add",
-        "GoldbachCircleToolkit.phase_nat",
-        "GoldbachCircleToolkit.sum_telescoping_inv_mul_pred"
-      ],
-      "when_to_use": "Farey 剖分、Euler 乘积、短窗 Sobolev 包络"
     },
     {
       "id": "ArithProgCircleKit",
@@ -190,9 +143,8 @@
       "verified_upstream_total": 0,
       "internal_dependents": 3,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.fourier_nat_eq_fourier_one_nsmul",
-        "GoldbachCircleToolkit.fourier_ap_term",
-        "GoldbachCircleToolkit.apGeomSum_norm_eq"
+        "apTypeISum_norm_le_vinogradov",
+        "ap_exists_prime_pair_of_mangoldtConv_gt"
       ],
       "when_to_use": "指定剩余类 Type-I、素数对桥、坏模计数"
     },
@@ -212,9 +164,8 @@
       "verified_upstream_total": 0,
       "internal_dependents": 2,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.circleKernel_continuous",
-        "GoldbachCircleToolkit.addCircle_integrable_of_continuous",
-        "GoldbachCircleToolkit.circleKernelMass_nonneg"
+        "addCircle_rational_norm_ge",
+        "vinogradov_reciprocal_sum"
       ],
       "when_to_use": "有理点分离、Vinogradov 倒数和"
     },
@@ -278,9 +229,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.CosetSpectralCorrelation.character_pair_sum",
         "GoldbachCircleToolkit.CosetSpectralCorrelation.coset_cross_moment",
-        "GoldbachCircleToolkit.CosetSpectralCorrelation.coset_cross_moment_eq_zero_of_disjoint"
+        "GoldbachCircleToolkit.CosetSpectralCorrelation.coset_energy_le_multiplicity",
+        "GoldbachCircleToolkit.SpectralMultiplicity.grouping_deficit"
       ],
       "when_to_use": "有限阿贝尔群陪集投影、卷积范数与有限傅里叶谱分解不等式"
     },
@@ -300,9 +251,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.IncidenceCollinearity.collinear2D_symm_12",
-        "GoldbachCircleToolkit.IncidenceCollinearity.collinear2D_symm_23",
-        "GoldbachCircleToolkit.IncidenceCollinearity.collinear2D_translate"
+        "noThreeCollinear_grid_card_le_two_mul",
+        "modParabola_noThreeCollinear",
+        "erdos_noThreeInLine_prime_lower"
       ],
       "when_to_use": "无三点共线点集界、Kővári–Sós–Turán 二部图极值界与 Sidon 集加性能量界"
     },
@@ -322,9 +273,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.WeightedCovariance.weighted_centering_identity",
-        "GoldbachCircleToolkit.WeightedCovariance.weighted_pairwise_variance_identity",
-        "GoldbachCircleToolkit.WeightedCovariance.weighted_pairwise_variance_range_eq"
+        "WeightedCovariance.weighted_centering_identity",
+        "WeightedCovariance.weighted_pairwise_variance_identity",
+        "WeightedCovariance.weighted_pairwise_variance_range_eq"
       ],
       "when_to_use": "未知平移下加权协方差二阶能量下界与对偶极值不等式（通用内积空间）"
     },
@@ -344,9 +295,8 @@
       "verified_upstream_total": 0,
       "internal_dependents": 1,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.plancherel_L1_L2",
-        "GoldbachCircleToolkit.complex_mellin_exp",
-        "GoldbachCircleToolkit.norm_expLog"
+        "complex_mellin_exp",
+        "exists_prime_pair_of_mangoldtConv_gt"
       ],
       "when_to_use": "Plancherel、Mellin、素数幂修剪、Goldbach 桥"
     },
@@ -366,9 +316,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.residueCount_mono",
-        "GoldbachCircleToolkit.residueCap_mono",
-        "GoldbachCircleToolkit.residueCount_le_of_dvd"
+        "heavy_children_card_le",
+        "residueCap_union_of_safe",
+        "exists_safe_additive_phase"
       ],
       "when_to_use": "分层剩余类容量安全扩展、互素仿射格点加性表示界、整除链锚点避让、平衡匹配与 Nat.nth 序统计跨界比值收敛。"
     },
@@ -392,7 +342,7 @@
         "GoldbachCircleToolkit.vdc_first_deriv_bound",
         "GoldbachCircleToolkit.vdc_second_deriv_bound"
       ],
-      "when_to_use": "光滑截断窗函数下振荡积分的分布积分降阶与边界项消去"
+      "when_to_use": "光滑截断窗函数下振荡积分的分部积分降阶与边界项消去"
     },
     {
       "id": "FiniteSelbergKernelKit",
@@ -410,9 +360,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.FiniteSelbergKernel.basis_zero",
         "GoldbachCircleToolkit.FiniteSelbergKernel.orthogonal",
-        "GoldbachCircleToolkit.FiniteSelbergKernel.energy"
+        "GoldbachCircleToolkit.FiniteSelbergKernel.energy",
+        "GoldbachCircleToolkit.FiniteSelbergKernel.minimum_energy"
       ],
       "when_to_use": "独立局部筛事件的正交展开、归一化二次型最小值及取到最小值的筛权"
     },
@@ -432,9 +382,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "MixedRadixRepresentation.encode_add",
-        "MixedRadixRepresentation.encode_lt_radix_product",
-        "MixedRadixRepresentation.encode_inj_of_lt"
+        "digit_representation_product",
+        "encode_split",
+        "mod_radix_product_eq_prefix"
       ],
       "when_to_use": "混合基数（Mixed-Radix）双射编码、数位分解与有限积空间枚举恒等式"
     },
@@ -454,9 +404,8 @@
       "verified_upstream_total": 0,
       "internal_dependents": 1,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.unitFiber_card_eq",
-        "GoldbachCircleToolkit.totient_mul_unitFiber_card",
-        "GoldbachCircleToolkit.unitFiber_card_le"
+        "fiberGaussSum_sq_sum_eq",
+        "qScaled_grh_cubeRoot_margin"
       ],
       "when_to_use": "单位纤维、Gauss 和、GRH 逐点配平"
     },
@@ -476,9 +425,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.LinearProgramPackingDuality.lp_weak_duality_le",
-        "GoldbachCircleToolkit.LinearProgramPackingDuality.lp_weak_duality_eq_iff_complementary_slackness",
-        "GoldbachCircleToolkit.LinearProgramPackingDuality.lp_eq_primal_weak_duality"
+        "lp_weak_duality_le",
+        "lp_weak_duality_eq_iff_complementary_slackness",
+        "lp_farkas_infeasibility"
       ],
       "when_to_use": "有限维线性规划弱对偶、严格分离无环流判据、单位方体投影宽度与最大流最小割"
     },
@@ -498,11 +447,31 @@
       "verified_upstream_total": 0,
       "internal_dependents": 1,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.symm_Icc_card_le_pos",
-        "GoldbachCircleToolkit.small_quadratic_targets_card_le",
-        "GoldbachCircleToolkit.quadratic_cut_reduce_to_dyadic"
+        "heavy_divisor_fiber_peeling",
+        "shiftedAP_quadSum_inj_of_res_denom"
       ],
       "when_to_use": "重整除纤维、共振、二次异常集"
+    },
+    {
+      "id": "FareySobolevKit",
+      "import": "GoldbachCircleToolkit.FareySobolevKit",
+      "path": "lean/GoldbachCircleToolkit/FareySobolevKit.lean",
+      "layer": "L2_NUMBER_THEORY_CIRCLE_SIEVE",
+      "domain": "fourier_circle_farey",
+      "general_lean_reusable": false,
+      "ranking_tier": "B",
+      "ranking_score": 36.5,
+      "value_score": 50.5,
+      "generality_ratio": 1.0,
+      "public_theorems": 31,
+      "distinct_unbounded_theorems": 31,
+      "verified_upstream_total": 0,
+      "internal_dependents": 1,
+      "canonical_theorems": [
+        "farey_integral_split",
+        "short_window_sobolev_envelope"
+      ],
+      "when_to_use": "Farey 剖分、Euler 乘积、短窗 Sobolev 包络"
     },
     {
       "id": "MajorArcGRH",
@@ -520,9 +489,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 1,
       "canonical_theorems": [
-        "MajorArcGRH.continuous_ex",
-        "MajorArcGRH.continuous_SP",
-        "MajorArcGRH.continuous_TI"
+        "major_arc_integral_prime",
+        "major_arc_binary_prime",
+        "singular_integral"
       ],
       "when_to_use": "GRH 主弧积分：S₁S₂ 换模型的积分误差、奇异积分、二元主项 ρ(m)·Σμ²c_q/φ²（Λ 与 θ 两版）"
     },
@@ -542,9 +511,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 1,
       "canonical_theorems": [
-        "MajorArcGRH.factor_bound_gen",
-        "MajorArcGRH.arc_point_gen",
-        "MajorArcGRH.arc_point_prime_gen"
+        "integral_deskArcs",
+        "integral_deskArcs_compl",
+        "major_arc_binary_prime_desk"
       ],
       "when_to_use": "主弧积分的平台题面形式：∫₀¹ 1_{arcs} 与弧和互化（不相交 + 周期折叠）、半径 Q/(qM) 与长度 N 解耦、二元主项桥"
     },
@@ -564,9 +533,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.rationalArcSet_reflect_mem",
-        "GoldbachCircleToolkit.rationalArcSet_reflect_iff",
-        "GoldbachCircleToolkit.arcReflectPhase_reflect"
+        "real_integral_of_conj_reflect",
+        "arcBand_norm_integral_eq_abs_re",
+        "centeredMangoldt_short_strip_le"
       ],
       "when_to_use": "中心化双线性型反射对称分解与正交消去恒等式"
     },
@@ -608,9 +577,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 1,
       "canonical_theorems": [
-        "TwistedGRHResidue.sum_char_mul_conj",
-        "TwistedGRHResidue.parseval",
-        "TwistedGRHResidue.card_units_filter"
+        "sharp_twisted_bound",
+        "residue_twisted_bound",
+        "twisted_prim_explicit"
       ],
       "when_to_use": "GRH 扭曲素数和、剩余类、主弧、显式常数 K=825000"
     },
@@ -652,9 +621,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.two_pow_add_eq_iff",
-        "GoldbachCircleToolkit.two_pow_shift_add_eq_iff",
-        "GoldbachCircleToolkit.dyadicQuadDiag_card"
+        "two_pow_add_eq_iff",
+        "dyadicQuadDiag_card",
+        "integral_normSq_expPoly_mul_phase_int"
       ],
       "when_to_use": "机制2四次二幂精确对角计数 2L^2-L、有符号整数移位 Parseval、|S G^2|^2 上界筛桥与模3三次单位根 D4/D6 精确恒等式及下界"
     },
@@ -674,9 +643,8 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.inv_sub_inv_succ",
-        "GoldbachCircleToolkit.sum_Ico_inv_mul_succ",
-        "GoldbachCircleToolkit.inv_eq_boundary_add_window"
+        "partial_summation_identity",
+        "sum_Ico_inv_mul_succ"
       ],
       "when_to_use": "离散窗口 Abel 分部求和恒等式与单调权函数差商控制（通用实/复序列）"
     },
@@ -696,9 +664,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.apPsi_block_step",
-        "GoldbachCircleToolkit.quotient_sieve_cofactor_iff",
-        "GoldbachCircleToolkit.quotient_sieve_weighted_step"
+        "apPsi_block_step",
+        "quotient_sieve_weighted_step",
+        "proper_prime_power_census"
       ],
       "when_to_use": "等差数列分块 ψ 增量夹逼、精确加权商值筛删元、真素数幂基数双射、阶乘互素素性判据与二幂移位上带删减"
     },
@@ -718,9 +686,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.surv_mono",
-        "GoldbachCircleToolkit.surv_split",
-        "GoldbachCircleToolkit.surv_disjoint_band"
+        "surv_card_buchstab",
+        "surv_card_lanes",
+        "level13_lower_of_band"
       ],
       "when_to_use": "Buchstab first-hit bookkeeping for the middle-third pair sieve: exact band split, box-weight telescope (log 2), minFac multiplicativity, and the band-to-cofactor-lane transport."
     },
@@ -740,9 +708,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.DepthConservation.altConst_eq_zero",
-        "GoldbachCircleToolkit.DepthConservation.altLinear_insert",
-        "GoldbachCircleToolkit.DepthConservation.altLinear_eq_zero_of_two_le_card"
+        "depthSum",
+        "altConst",
+        "altLinear"
       ],
       "when_to_use": "交错有限差分与平方自由整数全对数深度 Möbius 和消去定理"
     },
@@ -762,9 +730,8 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.prod_one_sub_inv_sq",
-        "GoldbachCircleToolkit.half_lt_prod_one_sub_inv_sq",
-        "GoldbachCircleToolkit.goldbachLocalFactor_eq_one_add"
+        "prescribedSingularSeries_gt_half",
+        "apMangoldtSum_vaughan_decomp"
       ],
       "when_to_use": "指定剩余类奇异级数下界、Vaughan 分解"
     },
@@ -806,9 +773,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "QuadraticResidueFibers.square_fiber_sum_by_signs",
-        "QuadraticResidueFibers.full_square_fiber_card",
-        "QuadraticResidueFibers.square_pushforward_energy_le"
+        "square_fiber_sum_by_signs",
+        "full_square_fiber_card",
+        "square_pushforward_energy_le"
       ],
       "when_to_use": "逐坐标平方纤维、奇平方自由模数和奇素数幂的平方根计数、二次高斯和能量"
     },
@@ -828,9 +795,8 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.phase_mul_nat",
-        "GoldbachCircleToolkit.modOrthogonality_sum",
-        "GoldbachCircleToolkit.congruenceSlice_expPolyC"
+        "qFiber_energy_identity",
+        "qCongruence_sixTerm_balance_mid"
       ],
       "when_to_use": "切片 Parseval、Ramanujan 和、次弧配平"
     },
@@ -850,11 +816,33 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.ultrametric_norm_sub_le_max",
-        "GoldbachCircleToolkit.ultrametric_norm_add_eq_left",
-        "GoldbachCircleToolkit.ultrametric_norm_finset_sum_le"
+        "ultrametric_norm_sub_le_max",
+        "ultrametric_norm_add_eq_left",
+        "ultrametric_norm_finset_sum_le"
       ],
       "when_to_use": "一般 p-adic 超度量、Hensel 开方与本原单位根提升、循环 DFT 轨道投影、对角 Z_p-格相对指数与驯分歧扩张 Q_p(p^(1/d))"
+    },
+    {
+      "id": "ChebyshevKernelSieveKit",
+      "import": "GoldbachCircleToolkit.ChebyshevKernelSieveKit",
+      "path": "lean/GoldbachCircleToolkit/ChebyshevKernelSieveKit.lean",
+      "layer": "L2_NUMBER_THEORY_CIRCLE_SIEVE",
+      "domain": "sieve_buchstab_parity",
+      "general_lean_reusable": false,
+      "ranking_tier": "B",
+      "ranking_score": 28.5,
+      "value_score": 42.2,
+      "generality_ratio": 0.97,
+      "public_theorems": 99,
+      "distinct_unbounded_theorems": 96,
+      "verified_upstream_total": 0,
+      "internal_dependents": 0,
+      "canonical_theorems": [
+        "ChebyshevKernelSieve.logTwoBounds",
+        "ChebyshevKernelSieve.rawBounds_gap_le",
+        "ChebyshevKernelSieve.tightOK_and_gap"
+      ],
+      "when_to_use": "15 位精度 64-bit 对数网格、Mod-30 轮筛、256-bit Moment-SWAR、base-2^64 多项式 (cnt, wt) 提取、CTree 页树与无浮点二次守卫"
     },
     {
       "id": "FiniteCoverageKit",
@@ -894,9 +882,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.minorArc_shift_lift",
-        "GoldbachCircleToolkit.small_q_minorArc_scale",
-        "GoldbachCircleToolkit.phase_sub_norm_le"
+        "minorArc_shift_lift",
+        "expPoly_l4_implies_pointwise_bound",
+        "qResonant_coset_shift_eval"
       ],
       "when_to_use": "跨模色散、扭曲仿射 Kloosterman 补全、mod q² 陪集、N^(2/7) 与 N^(1/3) 裕度"
     },
@@ -916,9 +904,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.sum_even_vonMangoldt_le_log",
-        "GoldbachCircleToolkit.psiAP_odd_sub_two_mul_bounds",
-        "GoldbachCircleToolkit.psiAP_two_mul_error_of_odd"
+        "psiAP_two_mul_error_of_odd",
+        "dirichletChar_odd_orthogonality",
+        "oddChar_symmetric_window_vanish"
       ],
       "when_to_use": "通用奇模 q'→2q' Chebyshev ψ 误差转移、奇偶 Dirichlet 特征正交与对称窗反对称权消没、素数 Dirichlet 多项式 2k 阶矩 ≤ k!(∑|a_p|²)^k、迭代盒核指数衰减及 Ramanujan/GCD 二次尾和与区间计数界"
     },
@@ -938,9 +926,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.LargeValuesRankinSieve.halasz_montgomery_duality_sq",
-        "GoldbachCircleToolkit.LargeValuesRankinSieve.halasz_montgomery_large_values",
-        "GoldbachCircleToolkit.LargeValuesRankinSieve.halasz_montgomery_offdiag_split"
+        "halasz_montgomery_duality_sq",
+        "halasz_montgomery_card_le",
+        "boas_bellman_bessel_sq"
       ],
       "when_to_use": "Halasz-Montgomery 大值对偶与 Boas-Bellman 不等式、2k 阶矩/Chebyshev 尾界与二进壳鸽笼、Rankin 光滑数 Ψ(X,y) 与尾倒数和 Euler 乘积界、调和/素数倒数窗对数界"
     },
@@ -960,9 +948,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.RamareParity.ramare_marked_pointwise",
-        "GoldbachCircleToolkit.RamareParity.norm_ramare_weight_le",
-        "GoldbachCircleToolkit.RamareParity.cofactor_cauchy_schwarz_support"
+        "RamareParity.cofactor_cauchy_schwarz_support",
+        "RamareParity.cofactor_cauchy_schwarz_prime_indicator",
+        "RamareParity.marked_unmarked_binary_cancellation"
       ],
       "when_to_use": "围绕 Ramaré 分解、潘承洞双 Möbius 区域拆分、偶/奇特征正交化、Mathlib Liouville 函数与共享余因子行列式的初等恒等式及过滤有限和 Cauchy–Schwarz 不等式（不含 2026 Type II 色散估计本身）"
     },
@@ -982,9 +970,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "JunkValueKit.tsum_of_divergent",
-        "JunkValueKit.tsum_harmonic",
-        "JunkValueKit.tprod_of_not_multipliable"
+        "unguarded_l2_holds_at_every_scale",
+        "spike_eLpNorm_two",
+        "tsum_harmonic"
       ],
       "when_to_use": "需要防御非可积积分=0、发散级数=0、自然数截断减法等 Mathlib 退化值陷阱时优先参考"
     },
@@ -1026,9 +1014,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.PositiveSpectralExcess.norm_sqrt_sub_le",
-        "GoldbachCircleToolkit.PositiveSpectralExcess.norm_posPart_sub_le",
-        "GoldbachCircleToolkit.PositiveSpectralExcess.positiveExcessPerturbation"
+        "PositiveSpectralExcess.norm_sqrt_sub_le",
+        "PositiveSpectralExcess.norm_posPart_sub_le",
+        "PositiveSpectralExcess.positiveExcessPerturbation"
       ],
       "when_to_use": "自伴算子摄动、Rayleigh 商下界与正谱余量估计的通用内积空间引理"
     },
@@ -1048,9 +1036,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "MajorArcGRH.continuous_ex_shift",
-        "MajorArcGRH.arc_sum_shift_eq",
-        "MajorArcGRH.norm_shift_combo"
+        "major_arc_shifts_prime",
+        "singular_series_lower",
+        "major_arc_lower_prime"
       ],
       "when_to_use": "多位移主弧积分（G^k·e(−Nα) 型）、Ramanujan 和与截断奇异级数下界 ≥ 1 − 21·3^{ω_Q(m)}/√Q、GRH 主弧积分下界"
     },
@@ -1070,9 +1058,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.prime_pow_divisor_div_rpow_le_one",
-        "GoldbachCircleToolkit.prime_pow_divisor_div_rpow_le_const",
-        "GoldbachCircleToolkit.divisor_card_le_rpow"
+        "divisor_card_le_rpow",
+        "divisor_card_pow_le_rpow",
+        "gaussianInt_normSet_card_le_four_mul_divisors"
       ],
       "when_to_use": "显式除数亚多项式界 τ(n) ≤ C(δ)n^δ、高斯整数两平方和计数 r₂(n) ≤ 4τ(n)、Hadamard 四元组对称幂纤维界 R₄(S,Q,T) ≤ 12(τ|K|+τ|R|+1)、孪生素数常数 C₂ 真收敛与 1/2 < C₂ < 7/10 上下界及 Meissel-Mertens 素数级数可和性"
     },
@@ -1092,9 +1080,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.window_correction_sub_le_two_log_mul_psi_sub_theta",
-        "GoldbachCircleToolkit.window_correction_le",
-        "GoldbachCircleToolkit.window_correction_le_sharp"
+        "window_correction_sub_le_two_log_mul_psi_sub_theta",
+        "window_correction_le",
+        "window_correction_le_sharp"
       ],
       "when_to_use": "有限求和滑动窗口边界修正项与加权均值稳定性估计"
     },
@@ -1114,7 +1102,7 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.greedy_hitting_set"
+        "greedy_hitting_set"
       ],
       "when_to_use": "有限超图贪心命中集（Hitting Set）对数近似上界与迭代消去引理"
     },
@@ -1134,7 +1122,9 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.ResidueGoldbachMoment.residue_second_moment"
+        "residue_second_moment",
+        "representationCount",
+        "differenceCount"
       ],
       "when_to_use": "固定目标余数类上，有序和表示数的平方和等于两侧差值和余数计数的乘积和。"
     },
@@ -1154,7 +1144,8 @@
       "verified_upstream_total": 0,
       "internal_dependents": 0,
       "canonical_theorems": [
-        "GoldbachCircleToolkit.f03_anchor_prime"
+        "f03RepairOffsets",
+        "f03_anchor_prime"
       ],
       "when_to_use": "需要对有限区间大素数锚点构造确定性 Lucas 原根素性证书时调用"
     }
@@ -1189,7 +1180,7 @@
         "ApBlockSieveTrimKit"
       ],
       "takeaway": "多份在架冻结命题严格等价（纯 Mathlib 已证）：",
-      "action_guidance": "可直接复用配套无 sorry 归约源码（共 21 条已验证声明），从剩余精确缺口续接"
+      "action_guidance": "可直接复用配套无 sorry 归约源码（具体声明数见 JSON 索引），从剩余精确缺口续接"
     },
     {
       "path": "docs/attempts/2026-12-01-cut-4d63a197.md",
@@ -1218,7 +1209,7 @@
       "companion_scripts_count": 3,
       "referenced_kits": [],
       "takeaway": "这是一条坏切题，不是“难”。冻结命题要求中央带素对质量达到 `37/30 = 1.23333`（按 `R(m)/m` 归一），而模型的真实主弧极限 `C_maj ∈ (1.2259864, 1.2260837)`，赤字 0.00725–0.00735（门槛的 0.59%）。",
-      "action_guidance": "禁止继续正面强攻：题面常数超过主弧渐近真值（坏切题），应直接参考数值证据避开或按规则释放"
+      "action_guidance": "避开正面强攻：题面常数超过主弧渐近真值（坏切题），优先复核数值反例与切题边界"
     },
     {
       "path": "docs/attempts/2026-12-01-cut-b664f921.md",
@@ -1244,7 +1235,7 @@
       "companion_scripts_count": 1,
       "referenced_kits": [],
       "takeaway": "命题为真：窗口 `[n/2, 5n/8)`（`n=2^k`）上的 von Mangoldt 双线性质量实测 `P(k)/2^k ≈ 0.165`，与奇异级数预测 `𝔖(2^k)/8 = 1.320324/8 = 0.165040` 吻合；门槛 `(8951/80000 + 1/1000)n = 0.1128875n` 约为真值的 68.4%，余量 46%。",
-      "action_guidance": "禁止继续正面强攻：题面常数超过主弧渐近真值（坏切题），应直接参考数值证据避开或按规则释放"
+      "action_guidance": "避开正面强攻：题面常数超过主弧渐近真值（坏切题），优先复核数值反例与切题边界"
     },
     {
       "path": "docs/attempts/2026-12-01-frontier-type2-b1-b1.md",
@@ -1267,7 +1258,7 @@
       "companion_scripts_count": 0,
       "referenced_kits": [],
       "takeaway": "这道题的代数归约在主干上已经做完（四个支撑模块已合并），剩下的唯一缺口是一个解析估计：",
-      "action_guidance": "禁止低估难度：子题在代数上等价于完整父题/深层奇偶障碍，仅在具备全新解析输入时介入"
+      "action_guidance": "谨慎评估难度：子题在代数上等价于完整父题或深层奇偶障碍，仅在具备新解析输入时介入"
     },
     {
       "path": "docs/attempts/2026-12-01-cut-56fe4d3c.md",
@@ -1293,7 +1284,7 @@
       "companion_scripts_count": 0,
       "referenced_kits": [],
       "takeaway": "这条 cut 是母题 `L-goldbach-bulk-fixed-288`（猜想：高带素数在次弧上的带符号贡献 ≥ −n/288）加上 `n ≡ 4 (mod 6)` 的特例。本地 13 刀拆下来：S1–S5、S8 是现成的（前四条本轮用 Lean 证了），S9/S10/S12 有条件或半成品，S6/S7/S11/S13 合起来正是平台登记为未完成的开放核",
-      "action_guidance": "可直接复用配套无 sorry 归约源码（共 94 条已验证声明），从剩余精确缺口续接"
+      "action_guidance": "可直接复用配套无 sorry 归约源码（具体声明数见 JSON 索引），从剩余精确缺口续接"
     },
     {
       "path": "docs/attempts/2026-12-02-cut-c9633939.md",
@@ -1320,7 +1311,7 @@
         "CenteredBilinearReflectionKit"
       ],
       "takeaway": "二进条带题在 RH 下严格等价于完整父题（允许调整绝对常数）：",
-      "action_guidance": "禁止低估难度：子题在代数上等价于完整父题/深层奇偶障碍，仅在具备全新解析输入时介入"
+      "action_guidance": "谨慎评估难度：子题在代数上等价于完整父题或深层奇偶障碍，仅在具备新解析输入时介入"
     },
     {
       "path": "docs/attempts/2026-12-02-cut-d429e7b2.md",
@@ -1344,7 +1335,7 @@
         "ApBlockSieveTrimKit"
       ],
       "takeaway": "GRH 无限尾段已进入 Lean 4.36 独立内核（`checklemma` `ACCEPTED`，标准三公理）：",
-      "action_guidance": "可直接复用配套无 sorry 归约源码（共 3 条已验证声明），从剩余精确缺口续接"
+      "action_guidance": "可直接复用配套无 sorry 归约源码（具体声明数见 JSON 索引），从剩余精确缺口续接"
     },
     {
       "path": "docs/attempts/2026-12-02-cut-70ad4bb0.md",
@@ -1367,7 +1358,7 @@
       "companion_scripts_count": 0,
       "referenced_kits": [],
       "takeaway": "94 行严格充要归约（Lean 4.36 编译通过，标准三公理）：",
-      "action_guidance": "可直接复用配套无 sorry 归约源码（共 5 条已验证声明），从剩余精确缺口续接"
+      "action_guidance": "可直接复用配套无 sorry 归约源码（具体声明数见 JSON 索引），从剩余精确缺口续接"
     },
     {
       "path": "docs/attempts/2026-12-02-cut-7c2f4dd8.md",
@@ -1388,7 +1379,7 @@
         "CenteredBilinearReflectionKit"
       ],
       "takeaway": "纯 Mathlib 共轭反射实值化（已整理进 Tier-1 工具模块 `CenteredBilinearReflectionKit`）：",
-      "action_guidance": "禁止低估难度：子题在代数上等价于完整父题/深层奇偶障碍，仅在具备全新解析输入时介入"
+      "action_guidance": "谨慎评估难度：子题在代数上等价于完整父题或深层奇偶障碍，仅在具备新解析输入时介入"
     },
     {
       "path": "research_handoff/reports/linnik_five_unconditional_breakthrough.md",
@@ -1436,7 +1427,7 @@
       "cut_refs": [],
       "outcome": "QUANTITATIVE_BARRIER_NOTE",
       "value_score": 31,
-      "grade": "ELIMINATE_LOW_SIGNAL",
+      "grade": "NEEDS_FORMAL_ANCHOR",
       "retain": false,
       "verified_lean_files": [],
       "sorry_lean_files": [],

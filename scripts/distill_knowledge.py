@@ -13,28 +13,22 @@ Implements three deterministic, zero-LLM capabilities for `goldbach-proofs-resou
      - `L2_NUMBER_THEORY_CIRCLE_SIEVE`: Multiplicative number theory, Farey/circle
        method, sieve weights, Buchstab & parity barriers
      - `L3_CONDITIONAL_GRH_FRONTIER`: Conditional GRH explicit bounds & major-arc bridges
-   Computes a composite `0-100` Value Score combining upstream verified reuse,
-   internal DAG centrality, unbounded generality ratio, and statement hygiene,
-   paired with actionable selection guidance (`when_to_use`, `canonical_theorems`,
-   `minimal_import`).
+   Computes a composite `0-100` Value Score in `docs/knowledge_distillation_index.json`
+   while emitting a count-free SSOT Markdown navigation guide (`docs/TOOLKIT_TAXONOMY_AND_DISTILLATION.md`).
 
-2. **Secondary Distillation & Low-Signal Elimination on Research Attempts (`distill`)**:
+2. **Secondary Distillation & Signal-to-Noise Grading on Research Attempts (`distill`)**:
    Audits `docs/attempts/*.md` and `research_handoff/reports/*.md` alongside their
-   companion `.lean` / `.py` artifacts, scoring each record (`0-100`) by:
-     - Verified `sorry`-free Lean reductions / equivalences / counterexamples (`0-35`)
-     - Quantitative mathematical barrier / constant-deficit precision (`0-30`)
-     - Actionable stop-rule & toolkit routing clarity (`0-20`)
-     - Signal-to-noise hygiene (`0-15`, penalizing unverified narrative diaries or
-       `sorry`-only scratchpads -> flagged `ELIMINATE_LOW_SIGNAL`)
-   Produces compact, structured Barrier & Guidance Cards so agents never waste
-   context reading low-signal trial logs or repeating refuted cut routes.
+   companion `.lean` / `.py` artifacts, scoring each record (`0-100`) into `GOLD`,
+   `SILVER`, `BRONZE`, or `NEEDS_FORMAL_ANCHOR` (low signal-to-noise; rewrite or
+   supplement with `sorry`-free reductions / quantitative bounds recommended).
 
 3. **Offline Upstream Re-Proved Pure-Mathlib Lemma Miner (`mine-upstream`)**:
-   Scans an upstream `goldbach-proofs` checkout (`Conjectures/**/*.lean`), clusters
-   all self-contained, unbounded, non-vacuous, pure-Mathlib helper lemmas by
-   alpha-canonicalized AST type signature (`ci_pr_gate.alpha_canonical_type`),
-   excludes lemmas already covered by `GoldbachCircleToolkit`, and ranks the most
-   frequently re-proved community lemmas ready to be extracted into `L1`/`L2` kits.
+   Scans merged non-cut modules under `Conjectures/**/*.lean` by default (excluding
+   `Conjectures/Cuts/*` unless `--include-cuts` is explicitly passed for local maintainer
+   triage), extracts declaration types cleanly across both `:= by ...` and term-mode
+   `:= term` proofs while preserving type-internal `let ... := ...` bindings, clusters
+   by alpha-canonicalized AST type signature, and emits spoiler-free candidate summaries
+   recording the exact upstream commit SHA and CLI parameters.
 
 Independently authored for `goldbach-proofs-resources/goldbach-grh-circle-toolkit` (Apache-2.0).
 """
@@ -42,11 +36,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import re
 import sys
 import time
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +53,197 @@ import audit_statements as A  # noqa: E402
 import ci_pr_gate as G  # noqa: E402
 import lemma_index as L  # noqa: E402
 import snapshot_rankings as SR  # noqa: E402
+
+# ---------------------------------------------------------------------------
+# 0. Term-Mode & `let`-Safe Declaration Statement Extractor
+# ---------------------------------------------------------------------------
+
+_DISTILL_SCOPE_RE = re.compile(
+    r"(?m)^[ \t]*(?:noncomputable[ \t]+|private[ \t]+|public[ \t]+)?(namespace|section|mutual|end)\b(?:[ \t]+([^\s-]+))?"
+)
+_DISTILL_DECL_RE = re.compile(
+    r"(?m)^[ \t]*((?:@\[[^\]]*\]\s*|(?:private|protected|noncomputable|unsafe|nonrec|partial|scoped|local)\b\s*)*)"
+    r"\b(theorem|lemma|def|abbrev|structure|inductive|class|opaque|instance)[ \t]+([^\s:(\[{]+)"
+)
+_ATTR_STRIP_RE = re.compile(r"@\[[^\]]*\]")
+_PRIVATE_WORD_RE = re.compile(r"\bprivate\b")
+_LET_WORD_RE = re.compile(r"\b(?:let|have)\b")
+_IN_WORD_RE = re.compile(r"\bin\b")
+_WHERE_LINE_RE = re.compile(r"^[ \t]*where\b")
+
+
+def extract_decl_statement(segment: str) -> str | None:
+    """Extract the binder + return-type signature from `segment` (the text starting
+    immediately after the theorem/lemma identifier and bounded before the next top-level
+    declaration or scope command).
+
+    Handles both tactic proofs (`:= by ...`) and single-line or multi-line term proofs
+    (`:= mul_self_nonneg a`), while preserving `let x := v; ...` / `let x := v in ...`
+    bindings that occur inside the theorem's return type.
+    """
+    n = len(segment)
+    depth = 0
+    type_colon = -1
+    i = 0
+    while i < n:
+        ch = segment[i]
+        if ch in "([{⦃⟨":
+            depth += 1
+        elif ch in ")]}⦄⟩":
+            depth = max(0, depth - 1)
+        elif depth == 0 and ch == ":" and not segment.startswith(":=", i):
+            type_colon = i
+            break
+        elif depth == 0 and segment.startswith(":=", i):
+            # Theorem without explicit `: type` annotation
+            return None
+        i += 1
+
+    if type_colon < 0:
+        return None
+
+    # Scan from `type_colon + 1` to find the proof-introducing depth-0 `:=` (or `where`),
+    # skipping the `:=` belonging to any depth-0 `let` / `have` binding inside the type.
+    depth = 0
+    in_let_binding = False
+    let_saw_assign = False
+    k = type_colon + 1
+    while k < n:
+        ch = segment[k]
+        if ch in "([{⦃⟨":
+            depth += 1
+            k += 1
+            continue
+        if ch in ")]}⦄⟩":
+            depth = max(0, depth - 1)
+            k += 1
+            continue
+
+        if depth == 0:
+            if ch == "\n":
+                if in_let_binding and let_saw_assign:
+                    in_let_binding = False
+                    let_saw_assign = False
+                if _WHERE_LINE_RE.match(segment[k + 1:]):
+                    return " ".join(segment[:k].split())
+                k += 1
+                continue
+
+            if not in_let_binding:
+                m_let = _LET_WORD_RE.match(segment, k)
+                if m_let and (k == 0 or not (segment[k - 1].isalnum() or segment[k - 1] in "_'")):
+                    in_let_binding = True
+                    let_saw_assign = False
+                    k = m_let.end()
+                    continue
+                if segment.startswith(":=", k):
+                    return " ".join(segment[:k].split())
+            else:
+                if not let_saw_assign and segment.startswith(":=", k):
+                    let_saw_assign = True
+                    k += 2
+                    continue
+                if let_saw_assign:
+                    if ch == ";":
+                        in_let_binding = False
+                        let_saw_assign = False
+                        k += 1
+                        continue
+                    m_in = _IN_WORD_RE.match(segment, k)
+                    if m_in and not (segment[k - 1].isalnum() or segment[k - 1] in "_'"):
+                        in_let_binding = False
+                        let_saw_assign = False
+                        k = m_in.end()
+                        continue
+        k += 1
+
+    return " ".join(segment.split()) or None
+
+
+def scan_module_clean_statements(mod_name: str, raw_src: str) -> tuple[list[dict[str, Any]], set[str]]:
+    """Scope-accurate, term-proof-safe replacement for `L.scan_module` used by distillation
+    and upstream lemma mining.
+    """
+    clean = L.blank_comments(raw_src)
+    events: list[tuple[Any, ...]] = [
+        (m.start(), m.end(), "scope", m.group(1), m.group(2) or "")
+        for m in _DISTILL_SCOPE_RE.finditer(clean)
+    ]
+    events += [
+        (m.start(), m.end(), "decl", m)
+        for m in _DISTILL_DECL_RE.finditer(clean)
+    ]
+    events.sort(key=lambda e: e[0])
+
+    stack: list[tuple[str, str]] = []
+    decls: list[dict[str, Any]] = []
+    local_defs: set[str] = set()
+    line_starts = [0] + [idx + 1 for idx, ch in enumerate(clean) if ch == "\n"]
+
+    def line_of(pos: int) -> int:
+        lo, hi = 0, len(line_starts) - 1
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if line_starts[mid] <= pos:
+                lo = mid
+            else:
+                hi = mid - 1
+        return lo + 1
+
+    for idx, ev in enumerate(events):
+        if ev[2] == "scope":
+            kw, arg = ev[3], ev[4]
+            if kw == "namespace" and arg:
+                for seg in arg.split("."):
+                    stack.append(("ns", seg))
+            elif kw == "section":
+                if arg:
+                    for seg in arg.split("."):
+                        stack.append(("sec", seg))
+                else:
+                    stack.append(("sec", ""))
+            elif kw == "mutual":
+                stack.append(("mutual", ""))
+            elif kw == "end":
+                if not arg:
+                    if stack and stack[-1][0] in ("sec", "mutual") and stack[-1][1] == "":
+                        stack.pop()
+                else:
+                    for seg in reversed(arg.split(".")):
+                        if stack and stack[-1][1] == seg:
+                            stack.pop()
+            continue
+
+        m = ev[3]
+        mods, kind, name = m.group(1), m.group(2), m.group(3)
+        short = name.split(".")[-1]
+        if kind not in ("theorem", "lemma"):
+            if kind != "instance":
+                local_defs.add(short)
+            continue
+
+        bound = events[idx + 1][0] if idx + 1 < len(events) else len(clean)
+        stmt = extract_decl_statement(clean[m.end():bound])
+        if not stmt:
+            continue
+
+        mods_no_attrs = _ATTR_STRIP_RE.sub(" ", mods)
+        is_priv = bool(_PRIVATE_WORD_RE.search(mods_no_attrs))
+        if name.startswith("_root_."):
+            full = name[len("_root_."):]
+        else:
+            full = ".".join([a for k, a in stack if k == "ns"] + [name])
+
+        decls.append(
+            {
+                "name": full,
+                "private": is_priv,
+                "line": line_of(m.start()),
+                "statement": stmt,
+            }
+        )
+    return decls, local_defs
+
 
 # ---------------------------------------------------------------------------
 # 1. L0-L3 Layer & 6-Domain Deterministic Taxonomy Rules
@@ -87,10 +271,7 @@ DOMAINS_ZH = {
     "hygiene_certificates_infra": "退化值防御与形式化算术证书",
 }
 
-# Explicit deterministic curations for well-known modules, with automatic content-based
-# fallback so newly added drop-in shards are also classified automatically without edits.
 EXPLICIT_TAXONOMY: dict[str, tuple[str, str, str]] = {
-    # L0: Hygiene & Certificates
     "JunkValueKit": (
         LAYER_L0,
         "hygiene_certificates_infra",
@@ -101,7 +282,6 @@ EXPLICIT_TAXONOMY: dict[str, tuple[str, str, str]] = {
         "hygiene_certificates_infra",
         "需要对有限区间大素数锚点构造确定性 Lucas 原根素性证书时调用",
     ),
-    # L1: General Lean 4 Pure-Mathlib (0 Goldbach coupling — reusable across all Lean 4 repos!)
     "PositiveSpectralExcessKit": (
         LAYER_L1,
         "spectral_convex_combinatorics",
@@ -165,7 +345,7 @@ EXPLICIT_TAXONOMY: dict[str, tuple[str, str, str]] = {
     "OscillatoryIntegralSmoothingKit": (
         LAYER_L1,
         "real_harmonic_summation",
-        "光滑截断窗函数下振荡积分的分布积分降阶与边界项消去",
+        "光滑截断窗函数下振荡积分的分部积分降阶与边界项消去",
     ),
     "WindowCorrectionKit": (
         LAYER_L1,
@@ -239,6 +419,8 @@ def classify_lean_module(mod_id: str, rel_path: str, raw_src: str, catalog_summa
 # 2. Secondary Distillation of `docs/attempts/` & `research_handoff/reports/`
 # ---------------------------------------------------------------------------
 
+GRADE_LOW_SIGNAL = "NEEDS_FORMAL_ANCHOR"
+
 TASK_ID_RE = re.compile(r"\bL-goldbach-[a-z0-9-]+\b")
 CUT_HEX_RE = re.compile(r"\b(?:Cut|Task|Refute)[0-9a-f]{8,24}\b")
 QUANT_DEFICIT_RE = re.compile(
@@ -262,7 +444,6 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
     kit_refs = sorted(set(KIT_REF_RE.findall(text)))
     quant_matches = QUANT_DEFICIT_RE.findall(text)
 
-    # Check companion directory (e.g. `docs/attempts/2026-12-01-cut-4d63a197/`) for verified `.lean` / `.py`
     companion_dir = md_path.with_suffix("")
     verified_lean_files: list[str] = []
     sorry_lean_files: list[str] = []
@@ -275,7 +456,7 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
             l_raw = lf.read_text(encoding="utf-8", errors="replace")
             l_clean = A.strip_comments(l_raw)
             has_sorry = bool(re.search(r"\b(?:sorry|admit|sorryAx)\b", l_clean))
-            decls, _ = L.scan_module(lf.stem, l_raw)
+            decls, _ = scan_module_clean_statements(lf.stem, l_raw)
             if has_sorry:
                 sorry_lean_files.append(l_rel)
             else:
@@ -284,24 +465,22 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
         for pf in sorted(companion_dir.rglob("*.py")):
             companion_scripts.append(pf.relative_to(root).as_posix())
 
-    # Classify barrier / outcome archetype
     if any(w in text for w in ("坏切题", "常数倒挂", "statement_seems_false", "假命题")):
         outcome = "REFUTED_CONSTANT_DEFICIT"
-        action_guide = "禁止继续正面强攻：题面常数超过主弧渐近真值（坏切题），应直接参考数值证据避开或按规则释放"
+        action_guide = "避开正面强攻：题面常数超过主弧渐近真值（坏切题），优先复核数值反例与切题边界"
     elif any(w in text for w in ("等价完整父题", "超 RH", "真但不可证", "missing_lemma")):
         outcome = "HARD_EQUIVALENCE_BARRIER"
-        action_guide = "禁止低估难度：子题在代数上等价于完整父题/深层奇偶障碍，仅在具备全新解析输入时介入"
+        action_guide = "谨慎评估难度：子题在代数上等价于完整父题或深层奇偶障碍，仅在具备新解析输入时介入"
     elif verified_theorems > 0:
         outcome = "VERIFIED_PARTIAL_REDUCTION"
-        action_guide = f"可直接复用配套无 sorry 归约源码（共 {verified_theorems} 条已验证声明），从剩余精确缺口续接"
+        action_guide = "可直接复用配套无 sorry 归约源码（具体声明数见 JSON 索引），从剩余精确缺口续接"
     elif quant_matches:
         outcome = "QUANTITATIVE_BARRIER_NOTE"
         action_guide = "提供定量常数边界测算，选型前先核对其阈值约束是否满足当前目标参数"
     else:
         outcome = "UNVERIFIED_NARRATIVE_LOG"
-        action_guide = "缺乏无 sorry 形式化产物与精确常数障碍，已标记为低信噪比归档候选，Agent 默认跳过"
+        action_guide = "低信噪比记录：建议优先补充无 sorry 形式化归约或定量常数界后再纳入主检索上下文"
 
-    # Extract top concise takeaway bullet (first numbered/bulleted line under Conclusion / 核心结论 / 结论)
     takeaway = ""
     in_concl = False
     for ln in lines:
@@ -321,8 +500,6 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
                 takeaway = ln.replace("**", "")[:180]
                 break
 
-    # Deterministic 0-100 Knowledge Value Score
-    # 1) Formal / empirical verification evidence (0-35)
     if verified_theorems >= 3:
         ev_score = 35
     elif verified_theorems >= 1:
@@ -336,13 +513,8 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
     else:
         ev_score = 0
 
-    # 2) Quantitative barrier precision (0-30)
     q_score = min(30, len(quant_matches) * 8 + (10 if outcome in ("REFUTED_CONSTANT_DEFICIT", "HARD_EQUIVALENCE_BARRIER") else 0))
-
-    # 3) Reusability & linkage to toolkit / task IDs (0-20)
     r_score = (8 if task_ids or cut_refs else 0) + min(12, len(kit_refs) * 6 + (6 if verified_lean_files else 0))
-
-    # 4) Signal-to-noise compactness (0-15)
     has_structured_concl = bool(takeaway)
     sorry_penalty = 8 if (sorry_lean_files and not verified_lean_files) else 0
     s_score = max(0, (15 if has_structured_concl else 5) - sorry_penalty)
@@ -355,7 +527,7 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
     elif total_score >= 40:
         grade = "BRONZE"
     else:
-        grade = "ELIMINATE_LOW_SIGNAL"
+        grade = GRADE_LOW_SIGNAL
 
     return {
         "path": rel,
@@ -365,7 +537,7 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
         "outcome": outcome,
         "value_score": total_score,
         "grade": grade,
-        "retain": grade != "ELIMINATE_LOW_SIGNAL",
+        "retain": grade != GRADE_LOW_SIGNAL,
         "verified_lean_files": verified_lean_files,
         "sorry_lean_files": sorry_lean_files,
         "verified_theorems": verified_theorems,
@@ -398,15 +570,14 @@ def build_distillation_index(
         summary = str(cat_entry.get("summary") or "")
         tax = classify_lean_module(mod_id, rel, raw_src, summary)
 
-        decls, _ = L.scan_module(mod_import, raw_src)
+        decls, _ = scan_module_clean_statements(mod_import, raw_src)
         pub_names = [d["name"] for d in decls if not d["private"]]
-        headline = list(cat_entry.get("theorems") or pub_names[:3])[:3]
+        headline = list(cat_entry.get("symbols") or cat_entry.get("theorems") or pub_names[:3])[:3]
 
         pub_cnt = max(int(m["public_theorem_count"]), 1)
         unb_cnt = int(m["distinct_unbounded_theorems"])
         generality_ratio = round(min(1.0, unb_cnt / pub_cnt), 2)
 
-        # Combine snapshot ranking score with generality & standalone purity for a 0-100 guidance value score
         base_score = float(m["total_score"])
         l1_bonus = 8.0 if tax["general_lean_reusable"] else 0.0
         hygiene_ok = (int(m["audit_high"]) == 0)
@@ -438,7 +609,6 @@ def build_distillation_index(
 
     enriched_modules.sort(key=lambda x: (-float(x["value_score"]), x["layer"], x["id"]))
 
-    # Distill attempts & research reports
     attempt_cards: list[dict[str, Any]] = []
     attempts_dir = root / "docs" / "attempts"
     if attempts_dir.is_dir():
@@ -460,6 +630,7 @@ def build_distillation_index(
         "schema": "goldbach_knowledge_distillation.v1",
         "repo_commit": snap.get("repo_commit"),
         "upstream_commit": snap.get("upstream_commit"),
+        "generation_mode": "with_upstream" if upstream_root is not None else "repo_only_reproducible",
         "summary": {
             "total_lean_modules": len(enriched_modules),
             "general_lean_l1_modules": sum(1 for x in enriched_modules if x["general_lean_reusable"]),
@@ -467,7 +638,7 @@ def build_distillation_index(
             "domains": dict(sorted(domain_counts.items())),
             "attempt_records_scanned": len(attempt_cards),
             "attempt_grades": dict(sorted(grade_counts.items())),
-            "eliminated_low_signal_count": grade_counts.get("ELIMINATE_LOW_SIGNAL", 0),
+            "needs_formal_anchor_count": grade_counts.get(GRADE_LOW_SIGNAL, 0),
         },
         "organization_repo_taxonomy": [
             {
@@ -487,15 +658,17 @@ def build_distillation_index(
 
 
 def render_distillation_markdown(data: dict[str, Any]) -> str:
-    s = data["summary"]
+    """Render an SSOT-compliant Markdown navigation guide WITHOUT hardcoded total module /
+    declaration / example counts in prose, section headers, or table columns (all exact
+    numeric counts and scores live in `docs/knowledge_distillation_index.json`).
+    """
     lines = [
         "# 工具总库四层分类导航与内部知识二次蒸馏总览",
         "",
-        "> 本文件由 `python scripts/distill_knowledge.py distill` 基于纯确定性规则自动生成（零大模型推理），用于：",
-        "> 1. **层级与工具仓分类导航**：区分「全 Lean 社区可直接复用的 `L1` 通用数学模块」与「数论/圆法/筛法专用 `L2/L3` 模块」；",
-        "> 2. **二次知识蒸馏与去水打分**：将冗长的内部尝试记录压缩为高信噪比「避坑与续接引导卡」，自动标记并淘汰无验证支撑的低信噪比记录。",
+        "> 本导览由 `python scripts/distill_knowledge.py distill --root .` 基于纯确定性规则生成（零大模型推理）。",
+        "> 遵循仓库单一事实源（SSOT，`CONTRIBUTING.md` §4.1）约定，本文档不写死模块总数或逐模块声明计数，所有定量指标、价值分与上游复用统计统一存放于机器可读索引 [`knowledge_distillation_index.json`](./knowledge_distillation_index.json)。",
         "",
-        "## 一、组织级仓库定位与模块层级统计",
+        "## 一、组织级仓库定位与四层架构定义",
         "",
         "| 组织仓库 | 职责边界 | 目标受众 |",
         "| :--- | :--- | :--- |",
@@ -505,12 +678,14 @@ def render_distillation_markdown(data: dict[str, Any]) -> str:
 
     lines += [
         "",
-        f"- **已收录形式化模块总数**：`{s['total_lean_modules']}`（其中 **`{s['general_lean_l1_modules']}` 个为 `L1` 全 Lean 通用纯 Mathlib 模块**，零哥猜耦合）",
-        f"- **内部探索/交接记录蒸馏**：共扫描 `{s['attempt_records_scanned']}` 份，分级统计 `{s['attempt_grades']}`（自动识别低信噪比淘汰项 `{s['eliminated_low_signal_count']}` 份）",
+        "- **`L0_HYGIENE_GUARD`**：形式化卫生、Mathlib 退化值陷阱防御与守卫原语；",
+        "- **`L1_GENERAL_MATHLIB`**：零哥猜耦合的全 Lean 4 社区通用纯 Mathlib 数学模块（谱论、凸对偶、极值组合、实分析与傅里叶采样）；",
+        "- **`L2_NUMBER_THEORY_CIRCLE_SIEVE`**：解析数论、Farey/圆法、筛法二次型与算术证书模块；",
+        "- **`L3_CONDITIONAL_GRH_FRONTIER`**：依赖上游 GRH 闭包的条件显式界与主弧桥接模块。",
         "",
         "---",
         "",
-        "## 二、`L0–L3` 四层形式化模块选型引导表（按价值分降序）",
+        "## 二、`L0–L3` 四层形式化模块选型引导表",
         "",
     ]
 
@@ -519,34 +694,36 @@ def render_distillation_markdown(data: dict[str, Any]) -> str:
         if not mods:
             continue
         lines += [
-            f"### {LAYER_LABELS_ZH[layer_key]}（共 `{len(mods)}` 个模块）",
+            f"### {LAYER_LABELS_ZH[layer_key]}",
             "",
-            "| 模块 (`import`) | 领域 | 价值分 | 档位 | 无界定理/总数 | 上游复用 | 选型引导（何时调用） |",
-            "| :--- | :--- | ---: | :---: | :---: | ---: | :--- |",
+            "| 模块 (`import`) | 领域 | 档位 | 代表符号 | 选型引导（何时调用） |",
+            "| :--- | :--- | :---: | :--- | :--- |",
         ]
         for m in mods:
             dom_zh = DOMAINS_ZH.get(m["domain"], m["domain"])
             guide = str(m["when_to_use"]).replace("|", "\\|")
+            syms = ", ".join(f"`{s.split('.')[-1]}`" for s in m["canonical_theorems"][:2]) or "—"
             lines.append(
-                f"| [`{m['id']}`](../{m['path']}) | {dom_zh} | **{m['value_score']:.1f}** | `{m['ranking_tier']}` | "
-                f"`{m['distinct_unbounded_theorems']}/{m['public_theorems']}` | `{m['verified_upstream_total']}` | {guide} |"
+                f"| [`{m['id']}`](../{m['path']}) | {dom_zh} | `{m['ranking_tier']}` | {syms} | {guide} |"
             )
         lines.append("")
 
     lines += [
         "---",
         "",
-        "## 三、内部探索与障碍记录二次蒸馏卡（淘汰低信噪比流水账）",
+        "## 三、内部探索与障碍记录二次蒸馏卡",
         "",
-        "| 蒸馏等级 | 价值分 | 记录文件 | 关联任务 / 切题 | 障碍类型 | 无 sorry 定理数 | 一句话结论与行动引导 |",
-        "| :---: | ---: | :--- | :--- | :--- | ---: | :--- |",
+        "> 分级标准：`GOLD` / `SILVER` / `BRONZE` 为具备无 `sorry` 归约产物、复现脚本或定量常数赤字测算的高信噪比卡片；`NEEDS_FORMAL_ANCHOR` 表示低信噪比记录（建议优先重写或补充无 `sorry` 归约/定量边界）。",
+        "",
+        "| 蒸馏等级 | 记录文件 | 关联任务 / 切题 | 障碍类型 | 一句话结论与行动引导 |",
+        "| :---: | :--- | :--- | :--- | :--- |",
     ]
     for c in data["distilled_barrier_cards"]:
         t_str = ", ".join(c["task_ids"][:2] or c["cut_refs"][:2]) or "通用专题"
         summary_line = (f"{c['takeaway']} → **{c['action_guidance']}**" if c["takeaway"] else c["action_guidance"]).replace("|", "\\|")
         lines.append(
-            f"| **`{c['grade']}`** | `{c['value_score']}` | [`{Path(c['path']).name}`](../{c['path']}) | "
-            f"`{t_str}` | `{c['outcome']}` | `{c['verified_theorems']}` | {summary_line} |"
+            f"| **`{c['grade']}`** | [`{Path(c['path']).name}`](../{c['path']}) | "
+            f"`{t_str}` | `{c['outcome']}` | {summary_line} |"
         )
 
     lines.append("")
@@ -574,10 +751,22 @@ def mine_upstream_reproved_lemmas(
     *,
     min_files: int = 4,
     top_k: int = 25,
+    include_cuts: bool = False,
 ) -> dict[str, Any]:
     """Scan upstream `Conjectures/**/*.lean` to discover pure-Mathlib helper lemmas
     independently re-proved across `>= min_files` distinct community modules and not
     yet present in `GoldbachCircleToolkit`.
+
+    Confidentiality safeguard (`CONTRIBUTING.md` §7 / `ATTRIBUTION.md` §4):
+    By default (`include_cuts=False`), files under `Conjectures/Cuts/` are skipped so
+    only accepted non-cut backbone modules are scanned; pass `include_cuts=True` only
+    for local maintainer triage on an already-verified upstream checkout.
+
+    Deduplication metric:
+    - `reproved_in_distinct_files` (`reproved_in_files` alias): exact count of DISTINCT
+      upstream `.lean` files containing at least one helper with that alpha-canonical
+      signature (multiple copies inside the same file count once here).
+    - `total_occurrences`: total matching declarations across all scanned files.
     """
     toolkit_root = toolkit_root.resolve()
     upstream_root = upstream_root.resolve()
@@ -589,7 +778,8 @@ def mine_upstream_reproved_lemmas(
     if not conj_dir.is_dir():
         raise FileNotFoundError(f"Conjectures directory not found under {upstream_root}")
 
-    # 1. Index existing toolkit canonical signatures so already-extracted lemmas are skipped
+    upstream_commit = L.git_commit(upstream_root) or L.git_commit(lean_base.parent)
+
     existing_toolkit_canons: set[str] = set()
     for sub in ("lean/GoldbachCircleToolkit", "lean/TwistedPrimeSumGRH"):
         d = toolkit_root / sub
@@ -597,15 +787,20 @@ def mine_upstream_reproved_lemmas(
             continue
         for lf in sorted(d.glob("*.lean")):
             mod_name = ".".join(lf.relative_to(toolkit_root / "lean").with_suffix("").parts)
-            decls, _ = L.scan_module(mod_name, lf.read_text(encoding="utf-8", errors="replace"))
+            decls, _ = scan_module_clean_statements(mod_name, lf.read_text(encoding="utf-8", errors="replace"))
             for decl in decls:
                 if not decl["private"]:
                     existing_toolkit_canons.add(G.alpha_canonical_type(decl["statement"], L))
 
-    # 2. Scan all upstream `Conjectures/**/*.lean` files
     t0 = time.perf_counter()
     clusters: dict[str, dict[str, Any]] = {}
-    lean_files = sorted(p for p in conj_dir.rglob("*.lean") if p.is_file())
+    all_candidates = sorted(p for p in conj_dir.rglob("*.lean") if p.is_file())
+    lean_files: list[Path] = []
+    for p in all_candidates:
+        rel_p = p.relative_to(lean_base).as_posix()
+        if not include_cuts and rel_p.startswith("Conjectures/Cuts/"):
+            continue
+        lean_files.append(p)
 
     for lf in lean_files:
         rel = lf.relative_to(lean_base).as_posix()
@@ -616,24 +811,21 @@ def mine_upstream_reproved_lemmas(
         except OSError:
             continue
 
-        decls, local_defs = L.scan_module(u_mod, raw)
+        decls, local_defs = scan_module_clean_statements(u_mod, raw)
         for decl in decls:
             short_name = decl["name"].split(".")[-1]
-            # Skip frozen target statements (`Cut...`, `Task...`, `Refute...`)
             if short_name == stem or short_name.startswith(("Cut", "Task", "Refute", "cut_", "frozen_")):
                 continue
             stmt = decl["statement"]
-            if len(stmt) < 25 or len(stmt) > 650:
+            if len(stmt) < 20 or len(stmt) > 650:
                 continue
             if any(tok in stmt for tok in UPSTREAM_FORBIDDEN_DEPS):
                 continue
 
-            # Must not reference file-local definitions (otherwise not standalone pure-Mathlib!)
             used_ids = set(L.used_names(stmt))
             if used_ids & local_defs:
                 continue
 
-            # Must be unbounded (not a constant-range numeric check) and non-vacuous
             if L.bounded_ranges(stmt):
                 continue
             if G.detect_structural_tautology(stmt, A, L) is not None:
@@ -643,10 +835,12 @@ def mine_upstream_reproved_lemmas(
                 continue
 
             canon = G.alpha_canonical_type(stmt, L)
-            if len(canon) < 18 or canon in existing_toolkit_canons:
+            if len(canon) < 16 or canon in existing_toolkit_canons:
                 continue
-            # Require at least one substantive Mathlib / arithmetic operator or identifier
-            math_tokens = [t for t in canon.split() if not t.startswith("_v") and t not in ("->", ":", "=", "≤", "≥", "<", ">", "+", "-", "*", "/")]
+            math_tokens = [
+                t for t in canon.split()
+                if not t.startswith("_v") and t not in ("->", ":", "=", "≤", "≥", "<", ">", "+", "-", "*", "/")
+            ]
             if len(math_tokens) < 2:
                 continue
 
@@ -656,75 +850,103 @@ def mine_upstream_reproved_lemmas(
                     "canonical_signature": canon,
                     "representative_name": short_name,
                     "representative_statement": stmt,
-                    "representative_file": rel,
-                    "representative_line": decl["line"],
                     "files": {rel},
+                    "total_occurrences": 1,
                     "names": Counter({short_name: 1}),
                 }
             else:
                 bucket["files"].add(rel)
+                bucket["total_occurrences"] += 1
                 bucket["names"][short_name] += 1
-                # Prefer cleaner/shorter representative statement with non-generic name
                 if len(stmt) < len(bucket["representative_statement"]) and not short_name.startswith("h_"):
                     bucket["representative_statement"] = stmt
                     bucket["representative_name"] = short_name
-                    bucket["representative_file"] = rel
-                    bucket["representative_line"] = decl["line"]
 
     ranked: list[dict[str, Any]] = []
     for canon, b in clusters.items():
         file_cnt = len(b["files"])
         if file_cnt < min_files:
             continue
-        # Score combines distinct upstream file reuse and mathematical operator richness
         richness = min(2.0, max(0.6, len(set(canon.split())) / 12.0))
         priority_score = round(file_cnt * richness, 2)
         common_names = [f"{n} ({c})" for n, c in b["names"].most_common(4)]
         ranked.append(
             {
+                "reproved_in_distinct_files": file_cnt,
                 "reproved_in_files": file_cnt,
+                "total_occurrences": b["total_occurrences"],
                 "priority_score": priority_score,
                 "representative_name": b["representative_name"],
                 "common_names": common_names,
                 "representative_statement": b["representative_statement"],
-                "representative_location": f"{b['representative_file']}:{b['representative_line']}",
-                "sample_files": sorted(b["files"])[:8],
                 "canonical_signature": canon,
             }
         )
 
-    ranked.sort(key=lambda x: (-float(x["priority_score"]), -int(x["reproved_in_files"]), x["representative_name"]))
+    ranked.sort(
+        key=lambda x: (
+            -float(x["priority_score"]),
+            -int(x["reproved_in_distinct_files"]),
+            x["representative_name"],
+        )
+    )
     elapsed_s = round(time.perf_counter() - t0, 2)
     return {
-        "schema": "goldbach_upstream_reproved_lemmas.v1",
+        "schema": "goldbach_upstream_reproved_lemmas.v2",
+        "upstream_commit": upstream_commit,
+        "toolkit_commit": L.git_commit(toolkit_root),
+        "include_cuts": include_cuts,
         "scanned_files": len(lean_files),
         "elapsed_seconds": elapsed_s,
         "min_files_threshold": min_files,
+        "top_k": top_k,
         "total_clusters_above_threshold": len(ranked),
         "top_candidates": ranked[:top_k],
     }
 
 
-def render_mined_markdown(report: dict[str, Any]) -> str:
+def render_mined_markdown(report: dict[str, Any], *, include_signatures: bool = False) -> str:
+    """Render a spoiler-free Markdown summary of mined candidate clusters (omitting
+    `Conjectures/Cuts/Task*` file:line locations and omitting raw signatures by default).
+    """
+    u_sha = report.get("upstream_commit") or "unknown"
+    t_sha = report.get("toolkit_commit") or "unknown"
+    scope_desc = "含 `Conjectures/Cuts/`（仅限本地已验收快照排查）" if report.get("include_cuts") else "仅限非切题主干模块（默认跳过 `Conjectures/Cuts/`）"
     lines = [
-        "# 上游 `goldbach-proofs` 高频重复手证纯 Mathlib 引理挖掘榜",
+        "# 上游 `goldbach-proofs` 高频重复手证纯 Mathlib 引理挖掘摘要",
         "",
-        f"- **扫描范围**：`{report['scanned_files']}` 个上游 `Conjectures/**/*.lean` 文件（耗时 `{report['elapsed_seconds']}s`，零大模型调用）",
-        f"- **筛选标准**：纯依赖 Mathlib（无局部 `def` 耦合、无 GRH 假设）、无界全称量化、通过反空洞/反重言式检查、尚未收入 `GoldbachCircleToolkit`、在不同文件中被重复独立证明 `>= {report['min_files_threshold']}` 次",
-        f"- **命中高频可沉淀簇总数**：`{report['total_clusters_above_threshold']}`（以下展示 Top `{len(report['top_candidates'])}`）",
+        f"- **复现元信息**：`upstream_commit={u_sha}` · `toolkit_commit={t_sha}` · `--min-files {report['min_files_threshold']}` · `--top {report.get('top_k', len(report['top_candidates']))}` · 范围：{scope_desc}",
+        f"- **扫描文件数**：`{report['scanned_files']}`（耗时 `{report['elapsed_seconds']}s`，零大模型调用）",
+        "- **口径说明**：「跨不同文件数」对同一文件内的多次出现做去重（每个 `.lean` 文件至多计 `1` 次）；「总出现次数」统计全部匹配声明数。为避免任务剧透，默认摘要不输出任务文件路径行号与原始题面片段。",
+        f"- **命中高频可沉淀簇数**：`{report['total_clusters_above_threshold']}`",
         "",
-        "| 排名 | 重复文件数 | 优先级分 | 代表引理名 | 常见命名分布 | 代表位置 | 代表 Lean 签名 |",
-        "| :---: | ---: | ---: | :--- | :--- | :--- | :--- |",
     ]
+    if include_signatures:
+        lines += [
+            "| 排名 | 跨不同文件数 | 总出现次数 | 优先级分 | 代表引理名 | 常见命名分布 | 代表类型签名 |",
+            "| :---: | ---: | ---: | ---: | :--- | :--- | :--- |",
+        ]
+    else:
+        lines += [
+            "| 排名 | 跨不同文件数 | 总出现次数 | 优先级分 | 代表引理名 | 常见命名分布 |",
+            "| :---: | ---: | ---: | ---: | :--- | :--- |",
+        ]
+
     for idx, c in enumerate(report["top_candidates"], 1):
-        stmt_short = c["representative_statement"].replace("|", "\\|")
-        if len(stmt_short) > 140:
-            stmt_short = stmt_short[:137] + "..."
         names_str = ", ".join(c["common_names"]).replace("|", "\\|")
-        lines.append(
-            f"| `{idx}` | **`{c['reproved_in_files']}`** | `{c['priority_score']}` | `{c['representative_name']}` | "
-            f"{names_str} | `{c['representative_location']}` | `{stmt_short}` |"
-        )
+        if include_signatures:
+            stmt_short = c["representative_statement"].replace("|", "\\|")
+            if len(stmt_short) > 140:
+                stmt_short = stmt_short[:137] + "..."
+            lines.append(
+                f"| `{idx}` | **`{c['reproved_in_distinct_files']}`** | `{c['total_occurrences']}` | `{c['priority_score']}` | "
+                f"`{c['representative_name']}` | {names_str} | `{stmt_short}` |"
+            )
+        else:
+            lines.append(
+                f"| `{idx}` | **`{c['reproved_in_distinct_files']}`** | `{c['total_occurrences']}` | `{c['priority_score']}` | "
+                f"`{c['representative_name']}` | {names_str} |"
+            )
     lines.append("")
     return "\n".join(lines)
 
@@ -750,6 +972,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_mine.add_argument("--upstream", type=Path, required=True, help="Upstream goldbach-proofs checkout")
     p_mine.add_argument("--min-files", type=int, default=4, help="Minimum distinct upstream files (default: 4)")
     p_mine.add_argument("--top", type=int, default=25, help="Number of top clusters to emit (default: 25)")
+    p_mine.add_argument(
+        "--include-cuts",
+        action="store_true",
+        help="Also scan Conjectures/Cuts/ (disabled by default to avoid cut spoiler leakage; local verified checkouts only)",
+    )
+    p_mine.add_argument(
+        "--include-signatures",
+        action="store_true",
+        help="Include truncated type signatures in Markdown output (for local inspection only)",
+    )
     p_mine.add_argument("--json-out", type=Path, default=None, help="Output JSON path")
     p_mine.add_argument("--md-out", type=Path, default=None, help="Output Markdown path")
 
@@ -782,8 +1014,9 @@ def main(argv: list[str] | None = None) -> int:
             args.upstream,
             min_files=args.min_files,
             top_k=args.top,
+            include_cuts=args.include_cuts,
         )
-        md = render_mined_markdown(rep)
+        md = render_mined_markdown(rep, include_signatures=args.include_signatures)
         if args.json_out:
             args.json_out.parent.mkdir(parents=True, exist_ok=True)
             args.json_out.write_text(json.dumps(rep, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
