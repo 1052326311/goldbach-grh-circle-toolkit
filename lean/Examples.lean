@@ -35,6 +35,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `DirichletMomentParityReductionKit`
 - `LargeValuesRankinSieveKit`
 - `LinearProgramPackingDualityKit`
+- `IncidenceCollinearityKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -72,6 +73,7 @@ import GoldbachCircleToolkit.ArithmeticDivisorConstantsKit
 import GoldbachCircleToolkit.DirichletMomentParityReductionKit
 import GoldbachCircleToolkit.LargeValuesRankinSieveKit
 import GoldbachCircleToolkit.LinearProgramPackingDualityKit
+import GoldbachCircleToolkit.IncidenceCollinearityKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -895,6 +897,24 @@ theorem lpPackingDualityDemo {ι κ : Type*} (I : Finset ι) (J : Finset κ)
   ⟨LinearProgramPackingDuality.lp_weak_duality_le I J A b c x y hx hy hprimal hdual,
     LinearProgramPackingDuality.one_le_projWidth hu hw,
     LinearProgramPackingDuality.projWidth_le_sqrt_two hu hw⟩
+
+/-- Example 23: No-three-in-line Erdos prime parabola lower bound, Hall hyperbola,
+Kovari-Sos-Turan `C_4`-free incidence bound, and exact Sidon additive energy
+(`IncidenceCollinearityKit`). -/
+theorem incidenceCollinearityDemo {p : ℕ} (hp : p.Prime)
+    {α β : Type*} [DecidableEq α] [DecidableEq β]
+    (L : Finset α) (R : Finset β) (E : Finset (α × β))
+    (hE : E ⊆ L ×ˢ R)
+    (hc4 : ∀ u1 ∈ L, ∀ u2 ∈ L, u1 ≠ u2 →
+      (R.filter (fun v => (u1, v) ∈ E ∧ (u2, v) ∈ E)).card ≤ 1)
+    {A : Finset ℤ} (hSid : IncidenceCollinearity.isSidon A) :
+    (∃ S ⊆ Finset.Ico (0 : ℤ) (p : ℤ) ×ˢ Finset.Ico (0 : ℤ) (p : ℤ),
+        IncidenceCollinearity.noThreeCollinear S ∧ S.card = p) ∧
+      (E.card : ℝ) ≤ (R.card : ℝ) + (L.card : ℝ) * Real.sqrt (R.card : ℝ) ∧
+      IncidenceCollinearity.additiveEnergy A = 2 * A.card ^ 2 - A.card :=
+  ⟨IncidenceCollinearity.erdos_noThreeInLine_prime_lower hp,
+    IncidenceCollinearity.kovari_sos_turan_c4_free_bound L R E hE hc4,
+    IncidenceCollinearity.sidon_additive_energy_eq hSid⟩
 
 end GoldbachCircleToolkitExamples
 
