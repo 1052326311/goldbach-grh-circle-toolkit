@@ -30,6 +30,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `ResidueCapacityMatchingKit`
 - `ChebyshevKernelSieveKit`
 - `LinnikMechanism2Mod3Kit`
+- `PadicOrbitIndexKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -62,6 +63,7 @@ import GoldbachCircleToolkit.FiniteBlockAnchorKit
 import GoldbachCircleToolkit.ChebyshevKernelSieveKit
 import GoldbachCircleToolkit.LinnikMechanism2Mod3Kit
 import GoldbachCircleToolkit.DepthConservationKit
+import GoldbachCircleToolkit.PadicOrbitIndexKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -789,6 +791,26 @@ theorem depthConservationKitDemo : GoldbachCircleToolkit.DepthConservation.depth
     · norm_num at ha
   apply GoldbachCircleToolkit.DepthConservation.squarefree_depthSum_eq_zero_of_three_le_card hs
   norm_num [Nat.primeFactors]
+
+/-- Example 23: Non-archimedean tame extension, Hensel primitive root, and diagonal `ℤ_p`-lattice
+index (`PadicOrbitIndexKit`): for `p = 337` and `d = 7`, constructs a primitive `7`-th root in
+`ℤ_337`, a degree-`7` complete ultrametric tame ramified extension `ℚ_337(337^(1/7))`, and computes
+the exact index `337 ^ (∑ m, m.val) = 337 ^ 21` of the diagonal sublattice `∏_m 337^m ℤ_337`. -/
+theorem padicOrbitIndexDemo :
+    letI : Fact (Nat.Prime 337) := ⟨by norm_num⟩
+    (∃ z : PadicInt 337, IsPrimitiveRoot z 7) ∧
+      (padicIntDiagHom 337 (fun m : Fin 7 => m.val)).range.index = 337 ^ 21 ∧
+      ∃ (E : Type) (_ : NontriviallyNormedField E) (_ : NormedAlgebra (Padic 337) E)
+        (_ : CompleteSpace E) (_ : IsUltrametricDist E) (_ : CharZero E),
+        Module.finrank (Padic 337) E = 7 ∧
+        ∃ π₀ : E, π₀ ^ 7 = (337 : E) ∧ ‖π₀‖ = (337 : ℝ) ^ (-(1 : ℝ) / (7 : ℝ)) ∧
+          ∀ x : E, ‖x‖ ≤ 1 →
+            ∃ a : PadicInt 337, ‖x - algebraMap (Padic 337) E (a : Padic 337)‖ ≤ ‖π₀‖ := by
+  let : Fact (Nat.Prime 337) := ⟨by norm_num⟩
+  refine ⟨padicInt_exists_primitiveRoot 337 (by decide : 7 ∣ 337 - 1), ?_,
+    exists_tame_ramified_padic_ext 337 7 (by decide)⟩
+  rw [padicInt_diagSub_index]
+  rfl
 
 end GoldbachCircleToolkitExamples
 

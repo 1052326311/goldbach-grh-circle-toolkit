@@ -36,6 +36,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 | **显式 Chebyshev / Mertens 极限收口、阶跃端点与缺失类 Fourier 峰值** | `ExplicitChebyshevMertensKit`、`ChebyshevKernelSieveKit` | 无条件显式 $\psi(x)-\theta(x)$ 素数幂桥与 Schoenfeld/RH $\theta$-转移、Mertens 精确 Abel 求和 + 相对误差包络 + 零广义积分 $b\to\infty$ 极限收口至 Meissel–Mertens 常数 $M_0$（内置 `c·t/log t` 与 RH 幂次 `c·t^α` 闭式界）、严格/闭阶跃和连续区间有限端点判据、任意加权缺失剩余类迫使非零有理 Fourier 峰值 $\ge (\sum w)/(d-1)$，以及**64-bit $\log$ 网格、SWAR/256-格矩、$(\mathrm{cnt},\mathrm{wt})$ 打包多项式、`CTree` 512-叶页寻址与模 30 轮筛内核证书引擎** |
 | **高阶矩障碍、通用多项式能量与全次数 Weyl–Hua 引擎** | `PolynomialMomentBarrierKit`、`QuadraticStructuralDecompKit`、`PolynomialEnergyKit`、`WeylDifferencingHuaKit` | 全 $r\ge 2$ 二次黑盒矩 $1/2$ 障碍、贪心重整除纤维剥离、全次数 $\deg P\ge 2$ 差分核与 $E_2/E_3$ 界、纯 Mathlib Eisenstein 整数 $\mathbb{Z}[\omega]$ 范数除数界 $\le 6\tau(M)$、定量移位等差 $E_3$ 与 $q_{\mathrm{res}}$ 精确对冲，以及**全次数 $k\ge 2$ Weyl 差分法、显式 Weyl 次弧指数和界与全次数 Hua 引理** |
 | **冻结陈述垃圾值约定与守卫速查** | `JunkValueKit` | Mathlib 垃圾值约定逐条成定理（发散 `∑'`=0、不可乘 `∏'`=1、不可积 `∫`=0、`deriv`/`logDeriv`、`x/0`、ℕ 截断减法、`sSup`、`toReal`、`riemannZeta 1`、Γ 极点），Li–Liu 谱范数前提无平方可积守卫击穿机制（`unguarded_l2_holds_at_every_scale`）与 `eLpNorm` 守卫形式（`spike_eLpNorm_two`） |
+| **非阿基米德 $p$-adic 驯分歧扩张、Hensel 提升、循环 DFT 与格指数** | `PadicOrbitIndexKit` | 任意素数 $p$ 与次数 $d\ge 1$ 的完备超度量驯分歧扩张 $\mathbb{Q}_p(\sqrt[d]{p})$ 显式构造（含权重极大范数、完备性、剩余域 $\mathbb{F}_p$ 逼近）、一般 Hensel $1$-单位开方与 $d\mid(p-1)$ 本原单位根提升、任意整环循环 DFT 轨道模式提取、对角 $\mathbb{Z}_p$-格相对指数 $p^{\sum e_i}$ 与夹逼定理，以及超度量 $p$-adic 对数级数收敛性（直接服务 `joshi-abc` 等多台非阿基米德任务） |
 
 ---
 
@@ -194,6 +195,13 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 
 - **有限交错差分**：`altConst`、`altLinear`、`altBilinear` 及其插入递推、线性二指标零定理与混合三指标零定理。
 - **全对数深度 Möbius 和**：`depthSum`；`squarefree_depthSum_eq_zero_of_three_le_card` 证明平方自由且不同素因子至少三个时 $\sum_{d\mid n}\mu(d)\log(n/d)\log d=0$。这仅是整除深度上的有限恒等式，不对任何固定截断、素数分布或支持率作断言。
+
+#### **[`lean/GoldbachCircleToolkit/PadicOrbitIndexKit.lean`](./lean/GoldbachCircleToolkit/PadicOrbitIndexKit.lean)**（1,341 行，独立原创，纯 Mathlib，静态守卫洁净）
+
+- **超度量与 $p$-adic 嵌入工具**：`ultrametric_norm_sub_le_max`、`ultrametric_norm_add_eq_left`、`ultrametric_norm_finset_sum_le`、`ultrametric_norm_finset_sum_lt`、`ultrametric_norm_tsum_le`、`padicInt_emb_norm_eq`、`padicInt_isUnit_of_norm_sub_lt_one`。
+- **一般 Hensel 提升**：**`padicInt_exists_pow_root_of_one_sub_small`**（任意素数 $p$、$p \nmid m$ 与 $\|u-1\|<1$ 提取单位 $m$ 次根）与 **`padicInt_exists_primitiveRoot`**（任意素数 $p$ 与 $d \mid (p-1)$ 经由 $(\mathbb{Z}/p\mathbb{Z})^\times$ 循环生成元提升至 $\mathbb{Z}_p$ 中本原 $d$ 次单位根）。
+- **循环 DFT 与对角 $\mathbb{Z}_p$-格指数**：`primitiveRoot_geom_sum_eq`、**`primitiveRoot_orbit_dft_proj`**（任意整环/交换代数上轨道模式分离）、**`padicInt_diagSub_index`** / **`padicInt_diag_lattice_relIndex`**（任意单射 $\Phi : \mathbb{Z}_p^n \to+ G$ 下对角子格相对指数精确等于 $p^{\sum e_i}$）与 **`padicInt_lattice_relIndex_sandwich`**。
+- **$p$-adic 对数收敛与一般驯分歧扩张 $\mathbb{Q}_p(\sqrt[d]{p})$**：`ultrametric_log_term_norm_le`、`ultrametric_log_summable`，以及 **`exists_tame_ramified_padic_ext`**（对任意素数 $p$ 与次数 $d \ge 1$ 显式构造完备超度量域 $E = \mathbb{Q}_p[X]/(X^d - p)$，含 `finrank = d`、一致化子 $\pi_0^d = p$、$\|\pi_0\| = p^{-1/d}$ 与剩余域 $\mathbb{F}_p$ 逼近）。
 
 ### B. 工程开发脚本与内部工具书（`scripts/` & `docs/`）
 
