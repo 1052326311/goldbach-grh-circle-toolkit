@@ -39,6 +39,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 | **非阿基米德 $p$-adic 驯分歧扩张、Hensel 提升、循环 DFT 与格指数** | `PadicOrbitIndexKit` | 任意素数 $p$ 与次数 $d\ge 1$ 的完备超度量驯分歧扩张 $\mathbb{Q}_p(\sqrt[d]{p})$ 显式构造（含权重极大范数、完备性、剩余域 $\mathbb{F}_p$ 逼近）、一般 Hensel $1$-单位开方与 $d\mid(p-1)$ 本原单位根提升、任意整环循环 DFT 轨道模式提取、对角 $\mathbb{Z}_p$-格相对指数 $p^{\sum e_i}$ 与夹逼定理，以及超度量 $p$-adic 对数级数收敛性（直接服务 `joshi-abc` 等多台非阿基米德任务） |
 | **有限表示数的覆盖下界** | `FiniteCoverageKit` | 用一阶、二阶矩下界超过指定阈值的整数个数，并刻画非零支集下界的等号条件。 |
 | **窗口分部求和与素数计数桥** | `PartialSummationKit` | 任意两两互素集合的移位倒数和与素数倒数和之差的分部求和恒等式（Li 2026 Lemma 6.1 的有限形式），为窗口计数比较提供可复用桥 |
+| **余数类表示数的交叉矩** | `ResidueCrossMomentKit` | 用整数差向量与余数分组得到任意阶带权交叉矩，并精确分离取模产生的错位项。 |
 
 ---
 
@@ -245,6 +246,11 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 
 - **窗口分部求和恒等式**：`windowCount`、`primeCount`、**`partial_summation_identity`**；对任意 `A ⊆ [1,n)` 与 `n ≥ 2`，把 `∑_{a∈A} 1/(n-a) − ∑_{p<n} 1/p` 写成边界项加各窗口超额 `(windowCount − primeCount)` 的加权和，权重 `1/(m(m+1))`。
 - **方法**：对每个 `a` 用 `1/(n-a) = 1/(n-1) + ∑_{m=n-a}^{n-2} 1/(m(m+1))` 望远镜求和，再交换求和次序；纯 `Finset` 代数，不依赖素数分布或任何窗口打包假设。
+
+#### [ResidueCrossMomentKit](./lean/GoldbachCircleToolkit/ResidueCrossMomentKit.lean)
+
+- `HigherResidueMoments.cross_moment` 将多组表示数的乘积按差向量和锚点余数分组，允许任意阶和交换半环权。
+- `ResidueAliasing.folded_cross_moment_eq_diagonal_add_alias` 分离整数同点项与模数的非零倍数位移；`folded_cross_moment_eq_diagonal_of_short_support` 给出取模无错位的充分条件。
 
 ### B. 工程开发脚本与内部工具书（`scripts/` & `docs/`）
 

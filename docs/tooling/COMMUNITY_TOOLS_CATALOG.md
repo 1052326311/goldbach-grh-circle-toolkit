@@ -166,6 +166,7 @@
 | **Linnik 二幂移位** | **Linnik `K=11/12` 全段桥接族 + 本仓 `SelbergSieveWheelKit` / `LinnikZeroDiagMajorantKit` / `LinnikMechanism2Mod3Kit`** | `@RagdollSandrone`、`@cjxh21`、`@Ushuaia05`、`@mattsu2020`、`@baoxliu`（主干 `3f0615adc`）、本仓 [`SelbergSieveWheelKit.lean`](../../lean/GoldbachCircleToolkit/SelbergSieveWheelKit.lean) / [`LinnikZeroDiagMajorantKit.lean`](../../lean/GoldbachCircleToolkit/LinnikZeroDiagMajorantKit.lean) & `@msqiqi10` [`LinnikMechanism2Mod3Kit.lean`](../../lean/GoldbachCircleToolkit/LinnikMechanism2Mod3Kit.lean) | 精确 $K$ 项二幂拆分、短区间素数定理与有限 Goldbach → Linnik $K$-移位桥（已一般化至任意 $K$ 并重构入本仓 M17）；叠加偶/奇二幂单一项零对角 Parseval、带符号 `L² + Re(H)` 次弧优控桥、Mechanism 2 四次二幂对角计数（`2L²-L`）与带符号 Parseval 上界筛接入、立方单位根模 3 加权 4/6 阶矩恒等式与下界 | **0** | ✅ 主干 / ✅ 本仓全通 |
 | 轮模筛法、Selberg 筛权恒等式、大值对偶与 Rankin 光滑数 | `SelbergSieveWheelKit`（M17：Selberg 奇无平方恒等式 + 任意无平方轮模 CRT 界）、`LargeValuesRankinSieveKit`（M23：Halász–Montgomery 大值对偶 + Boas–Bellman + Rankin $\Psi(X,y)$ 与调和窗对数界）、`ArithProgCircleKit`、`FiberGaussCircleKit`、`PrescribedResiduePacketsAC` | `SelbergTwinG1Lower`、`GsfLogPowerLower`、`PrimeHarmonicAsymptotic`、`LocalizedPrimeWeightExtraction` |
 | 有限表示数中有多少个超过指定阈值 | `FiniteCoverageKit`（一阶和二阶矩下界、非零支集的取等条件） | 可对固定余数类或有限候选窗口使用 |
+| 固定余数类的带权高阶表示数矩或取模错位 | `ResidueCrossMomentKit`（差向量分组、非零位移改写） | 可对不同的有限素数窗口赋不同权 |
 
 ---
 
