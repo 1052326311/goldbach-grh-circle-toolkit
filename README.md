@@ -190,6 +190,11 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 - **整数移位 Parseval 与 Mechanism 2 四次二幂筛法桥**：`diffCount_zero`、**`integral_normSq_expPoly_mul_phase_int`**、**`integral_normSq_expPoly_mul_normSq_dyadicSq`**（将 $\int_0^1 \|S(\alpha)\|^2 \|G(\alpha)^2\|^2 d\alpha$ 精确拆为对角项 $(2L^2-L)\sum c_n^2$ 与非零差值项），以及 **`integral_normSq_expPoly_mul_normSq_dyadicSq_upper_sieve`**（直连偶移位上界筛函数 `B`）。
 - **立方单位根模 3 奇偶分组加权 4/6 阶矩恒等式与下界**：`omega3_cube`、`omega3_sum_zero`、**`sum_mod3_normSq_eq`**（$\sum_{r<3}\|z_0 + \omega^r z_1\|^2 = 3(\|z_0\|^2+\|z_1\|^2)$）、**`mod3Moment_two_eq`** / **`mod3Moment_three_eq`**（$k=2,3$ 模 3 平均精确抵消交叉奇次项）与下界 **`mod3Moment_two_ge`** / **`mod3Moment_three_ge`**（对应 `#7134` Packet 2 与 `k6_full_modulus_margin.md` 奇偶三点分组）。
 
+#### **[`lean/GoldbachCircleToolkit/DepthConservationKit.lean`](./lean/GoldbachCircleToolkit/DepthConservationKit.lean)**（222 行，@wjc1207，纯 Mathlib，静态守卫洁净）
+
+- **有限交错差分**：`altConst`、`altLinear`、`altBilinear` 及其插入递推、线性二指标零定理与混合三指标零定理。
+- **全对数深度 Möbius 和**：`depthSum`；`squarefree_depthSum_eq_zero_of_three_le_card` 证明平方自由且不同素因子至少三个时 $\sum_{d\mid n}\mu(d)\log(n/d)\log d=0$。这仅是整除深度上的有限恒等式，不对任何固定截断、素数分布或支持率作断言。
+
 ### B. 工程开发脚本与内部工具书（`scripts/` & `docs/`）
 
 | 文件 | 归属标注 | 核心功能 |

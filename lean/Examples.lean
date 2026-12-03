@@ -61,6 +61,7 @@ import GoldbachCircleToolkit.BuchstabLevelKit
 import GoldbachCircleToolkit.FiniteBlockAnchorKit
 import GoldbachCircleToolkit.ChebyshevKernelSieveKit
 import GoldbachCircleToolkit.LinnikMechanism2Mod3Kit
+import GoldbachCircleToolkit.DepthConservationKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -770,6 +771,24 @@ theorem linnikMechanism2Mod3Demo (L : ℕ) (x y : ℂ) :
         9 * ‖x‖ ^ 4 * ‖y‖ ^ 2 + 9 * ‖x‖ ^ 2 * ‖y‖ ^ 4) ≤
         mod3Moment 3 x y :=
   ⟨dyadicQuadDiag_card L, mod3Moment_two_ge x y, mod3Moment_three_ge x y⟩
+
+/-- A squarefree product of three distinct primes has zero full logarithmic-depth
+signed divisor sum.  Equivalently, the mixed third difference of its prime logs
+cancels, independently of any prime-distribution theorem or cutoff choice. -/
+theorem depthConservationKitDemo : GoldbachCircleToolkit.DepthConservation.depthSum 30 = 0 := by
+  have hs : Squarefree 30 := by
+    intro a ha
+    have hle : a * a ≤ 30 := Nat.le_of_dvd (by decide) ha
+    have hsmall : a ≤ 5 := by nlinarith
+    interval_cases a
+    · norm_num at ha
+    · exact isUnit_one
+    · norm_num at ha
+    · norm_num at ha
+    · norm_num at ha
+    · norm_num at ha
+  apply GoldbachCircleToolkit.DepthConservation.squarefree_depthSum_eq_zero_of_three_le_card hs
+  norm_num [Nat.primeFactors]
 
 end GoldbachCircleToolkitExamples
 
