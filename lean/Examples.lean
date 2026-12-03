@@ -55,6 +55,7 @@ import GoldbachCircleToolkit.JunkValueKit
 import GoldbachCircleToolkit.ResidueSecondMomentKit
 import GoldbachCircleToolkit.MixedRadixRepresentationKit
 import GoldbachCircleToolkit.ResidueCapacityMatchingKit
+import GoldbachCircleToolkit.BuchstabLevelKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -694,3 +695,11 @@ theorem nthEquivRatioConvergenceDemo {S T : Set ℕ} (hS : S.Infinite) (hT : T.I
     exact (nth_dist_sq_le_of_equiv_sq hS hT e he i).trans (Nat.mul_le_mul_left 25 (min_le_right _ _))
 
 end GoldbachCircleToolkitExamples
+
+/-- End-to-end call of `GoldbachCircleToolkit.surv_card_split` at `n = 66`,
+where the window is `[22, 44]` and `⌊66^(1/3)⌋ = 4`. -/
+theorem buchstabLevelDemo :
+    (GoldbachCircleToolkit.band 66 4 27).card + (GoldbachCircleToolkit.surv 66 27).card
+      = (GoldbachCircleToolkit.surv 66 4).card := by
+  have h := GoldbachCircleToolkit.surv_card_split (n := 66) (by decide : (4 : Nat) <= 27)
+  omega

@@ -1055,6 +1055,22 @@
       "references": [
         "scripts/snapshot_rankings.py"
       ]
+    },
+    {
+      "id": "BuchstabLevelKit",
+      "kind": "lean",
+      "stage": "iterate",
+      "summary": "Buchstab first-hit bookkeeping for the middle-third pair sieve: exact band split, box-weight telescope (log 2), minFac multiplicativity, and the band-to-cofactor-lane transport.",
+      "path": "lean/GoldbachCircleToolkit/BuchstabLevelKit.lean",
+      "symbols": [
+        "surv_card_buchstab",
+        "surv_card_lanes",
+        "level13_lower_of_band"
+      ],
+      "import": "GoldbachCircleToolkit.BuchstabLevelKit",
+      "imports": [
+        "Mathlib"
+      ]
     }
   ]
 }
