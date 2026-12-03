@@ -72,20 +72,50 @@ _IN_WORD_RE = re.compile(r"\bin\b")
 _WHERE_LINE_RE = re.compile(r"^[ \t]*where\b")
 
 
+def _skip_lean_literal(segment: str, pos: int) -> int:
+    """If `segment[pos]` starts a Lean double-quoted string literal or character literal,
+    return the index immediately after the closing quote; otherwise return `pos`.
+    """
+    n = len(segment)
+    ch = segment[pos]
+    if ch == '"':
+        if pos > 0 and segment[pos - 1] == "'" and pos + 1 < n and segment[pos + 1] == "'":
+            return pos
+        j = pos + 1
+        while j < n:
+            if segment[j] == "\\":
+                j += 2
+            elif segment[j] == '"':
+                return j + 1
+            else:
+                j += 1
+        return n
+    if ch == "'" and (pos == 0 or not (segment[pos - 1].isalnum() or segment[pos - 1] in "_'₀₁₂₃₄₅₆₇₈₉")):
+        if pos + 3 < n and segment[pos + 1] == "\\" and segment[pos + 3] == "'":
+            return pos + 4
+        if pos + 2 < n and segment[pos + 1] not in ("'", "\n") and segment[pos + 2] == "'":
+            return pos + 3
+    return pos
+
+
 def extract_decl_statement(segment: str) -> str | None:
     """Extract the binder + return-type signature from `segment` (the text starting
     immediately after the theorem/lemma identifier and bounded before the next top-level
     declaration or scope command).
 
-    Handles both tactic proofs (`:= by ...`) and single-line or multi-line term proofs
-    (`:= mul_self_nonneg a`), while preserving `let x := v; ...` / `let x := v in ...`
-    bindings that occur inside the theorem's return type.
+    Handles tactic proofs (`:= by ...`), term proofs (`:= mul_self_nonneg a`), type-internal
+    `let x := v; ...` / `let x := v in ...` bindings, and string/character literals containing
+    `:=` or unmatched brackets (`"x := y"`, `"("`, `'('`).
     """
     n = len(segment)
     depth = 0
     type_colon = -1
     i = 0
     while i < n:
+        lit_end = _skip_lean_literal(segment, i)
+        if lit_end > i:
+            i = lit_end
+            continue
         ch = segment[i]
         if ch in "([{⦃⟨":
             depth += 1
@@ -103,12 +133,16 @@ def extract_decl_statement(segment: str) -> str | None:
         return None
 
     # Scan from `type_colon + 1` to find the proof-introducing depth-0 `:=` (or `where`),
-    # skipping the `:=` belonging to any depth-0 `let` / `have` binding inside the type.
+    # skipping string/character literals and the `:=` of any depth-0 `let` / `have` binding.
     depth = 0
     in_let_binding = False
     let_saw_assign = False
     k = type_colon + 1
     while k < n:
+        lit_end = _skip_lean_literal(segment, k)
+        if lit_end > k:
+            k = lit_end
+            continue
         ch = segment[k]
         if ch in "([{⦃⟨":
             depth += 1

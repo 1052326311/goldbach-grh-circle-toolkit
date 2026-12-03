@@ -55,6 +55,10 @@ class DistillKnowledgeTest(unittest.TestCase):
             "lemma example_b (b : ℝ) : 0 ≤ b * b := by positivity\n"
             "lemma let_term (a : ℝ) : let s := a * a; 0 ≤ s := mul_self_nonneg a\n"
             "lemma let_by (b : ℝ) : let t := b * b; 0 ≤ t := by dsimp; positivity\n"
+            'theorem quoted_colon : "x := y" = "x := y" := rfl\n'
+            'theorem quoted_bracket : "(" = "(" := rfl\n'
+            "theorem char_bracket : '(' = '(' := rfl\n"
+            'theorem escaped_quote : "a\\" := (" = "a\\" := (" := rfl\n'
         )
         decls, _ = DK.scan_module_clean_statements("TestMod", src)
         by_name = {d["name"]: d["statement"] for d in decls}
@@ -66,6 +70,10 @@ class DistillKnowledgeTest(unittest.TestCase):
         )
         self.assertEqual(by_name["let_term"], "(a : ℝ) : let s := a * a; 0 ≤ s")
         self.assertEqual(by_name["let_by"], "(b : ℝ) : let t := b * b; 0 ≤ t")
+        self.assertEqual(by_name["quoted_colon"], ': "x := y" = "x := y"')
+        self.assertEqual(by_name["quoted_bracket"], ': "(" = "("')
+        self.assertEqual(by_name["char_bracket"], ": '(' = '('")
+        self.assertEqual(by_name["escaped_quote"], ': "a\\" := (" = "a\\" := ("')
 
     def test_distill_attempt_flags_low_signal_and_rewards_verified_reductions(self) -> None:
         with tempfile.TemporaryDirectory() as td:
