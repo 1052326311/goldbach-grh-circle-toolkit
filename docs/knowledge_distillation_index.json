@@ -21,10 +21,10 @@
       "sieve_buchstab_parity": 8,
       "spectral_convex_combinatorics": 10
     },
-    "attempt_records_scanned": 12,
+    "attempt_records_scanned": 13,
     "attempt_grades": {
       "BRONZE": 3,
-      "GOLD": 6,
+      "GOLD": 7,
       "NEEDS_FORMAL_ANCHOR": 1,
       "SILVER": 2
     },
@@ -518,6 +518,28 @@
       "when_to_use": "主弧积分的平台题面形式：∫₀¹ 1_{arcs} 与弧和互化（不相交 + 周期折叠）、半径 Q/(qM) 与长度 N 解耦、二元主项桥"
     },
     {
+      "id": "TwistedPrimeSumGRH",
+      "import": "TwistedPrimeSumGRH.TwistedPrimeSumGRH",
+      "path": "lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean",
+      "layer": "L3_CONDITIONAL_GRH_FRONTIER",
+      "domain": "primes_dirichlet_grh",
+      "general_lean_reusable": false,
+      "ranking_tier": "B",
+      "ranking_score": 35.0,
+      "value_score": 48.2,
+      "generality_ratio": 0.92,
+      "public_theorems": 218,
+      "distinct_unbounded_theorems": 200,
+      "verified_upstream_total": 0,
+      "internal_dependents": 1,
+      "canonical_theorems": [
+        "sharp_twisted_bound",
+        "residue_twisted_bound",
+        "twisted_prim_explicit"
+      ],
+      "when_to_use": "GRH 扭曲素数和、剩余类、主弧、显式常数 K=825000"
+    },
+    {
       "id": "CenteredBilinearReflectionKit",
       "import": "GoldbachCircleToolkit.CenteredBilinearReflectionKit",
       "path": "lean/GoldbachCircleToolkit/CenteredBilinearReflectionKit.lean",
@@ -560,28 +582,6 @@
         "GoldbachCircleToolkit.star_stdAddChar"
       ],
       "when_to_use": "Kloosterman 四阶矩、Pólya–Vinogradov、双线性色散"
-    },
-    {
-      "id": "TwistedPrimeSumGRH",
-      "import": "TwistedPrimeSumGRH.TwistedPrimeSumGRH",
-      "path": "lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean",
-      "layer": "L3_CONDITIONAL_GRH_FRONTIER",
-      "domain": "primes_dirichlet_grh",
-      "general_lean_reusable": false,
-      "ranking_tier": "B",
-      "ranking_score": 33.5,
-      "value_score": 46.8,
-      "generality_ratio": 0.93,
-      "public_theorems": 218,
-      "distinct_unbounded_theorems": 202,
-      "verified_upstream_total": 0,
-      "internal_dependents": 1,
-      "canonical_theorems": [
-        "sharp_twisted_bound",
-        "residue_twisted_bound",
-        "twisted_prim_explicit"
-      ],
-      "when_to_use": "GRH 扭曲素数和、剩余类、主弧、显式常数 K=825000"
     },
     {
       "id": "ExplicitChebyshevMertensKit",
@@ -1163,24 +1163,25 @@
         "Taskddd4a2b5",
         "Taskddd4a2b5e002767afaa88b1a"
       ],
-      "outcome": "VERIFIED_PARTIAL_REDUCTION",
+      "outcome": "SORRY_FREE_COMPANION_LEAN",
       "value_score": 100,
       "grade": "GOLD",
       "retain": true,
-      "verified_lean_files": [
+      "sorry_free_lean_files": [
         "docs/attempts/2026-12-02-cut-9f24f4a2/ResearchSixQuarter.lean",
         "docs/attempts/2026-12-02-cut-9f24f4a2/ResearchSixSharp.lean",
         "docs/attempts/2026-12-02-cut-9f24f4a2/ResearchSixShift.lean",
         "docs/attempts/2026-12-02-cut-9f24f4a2/ResearchSixTrim.lean"
       ],
       "sorry_lean_files": [],
-      "verified_theorems": 21,
+      "sorry_free_decl_count": 21,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 0,
       "referenced_kits": [
         "ApBlockSieveTrimKit"
       ],
       "takeaway": "多份在架冻结命题严格等价（纯 Mathlib 已证）：",
-      "action_guidance": "可直接复用配套无 sorry 归约源码（具体声明数见 JSON 索引），从剩余精确缺口续接"
+      "action_guidance": "附带静态无 sorry 归约源码（离线扫描未运行 Lean 内核类型检查，复用前须先在本地编译并核对公理）"
     },
     {
       "path": "docs/attempts/2026-12-01-cut-4d63a197.md",
@@ -1201,11 +1202,12 @@
       "value_score": 94,
       "grade": "GOLD",
       "retain": true,
-      "verified_lean_files": [
+      "sorry_free_lean_files": [
         "docs/attempts/2026-12-01-cut-4d63a197/Structure.lean"
       ],
       "sorry_lean_files": [],
-      "verified_theorems": 18,
+      "sorry_free_decl_count": 18,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 3,
       "referenced_kits": [],
       "takeaway": "这是一条坏切题，不是“难”。冻结命题要求中央带素对质量达到 `37/30 = 1.23333`（按 `R(m)/m` 归一），而模型的真实主弧极限 `C_maj ∈ (1.2259864, 1.2260837)`，赤字 0.00725–0.00735（门槛的 0.59%）。",
@@ -1226,16 +1228,39 @@
       "value_score": 94,
       "grade": "GOLD",
       "retain": true,
-      "verified_lean_files": [
+      "sorry_free_lean_files": [
         "docs/attempts/2026-12-01-cut-b664f921/HPrimePow.lean",
         "docs/attempts/2026-12-01-cut-b664f921/Structure.lean"
       ],
       "sorry_lean_files": [],
-      "verified_theorems": 7,
+      "sorry_free_decl_count": 7,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 1,
       "referenced_kits": [],
       "takeaway": "命题为真：窗口 `[n/2, 5n/8)`（`n=2^k`）上的 von Mangoldt 双线性质量实测 `P(k)/2^k ≈ 0.165`，与奇异级数预测 `𝔖(2^k)/8 = 1.320324/8 = 0.165040` 吻合；门槛 `(8951/80000 + 1/1000)n = 0.1128875n` 约为真值的 68.4%，余量 46%。",
       "action_guidance": "避开正面强攻：题面常数超过主弧渐近真值（坏切题），优先复核数值反例与切题边界"
+    },
+    {
+      "path": "docs/attempts/2026-12-03-red-team-b-inverse-window.md",
+      "title": "`L-goldbach-red-team-b-geometry-inverse-window`：逆元窗粗筛（已编译 L1–L3 与条件归约，余 L4 开放）",
+      "task_ids": [
+        "L-goldbach-red-team-b-geometry-inverse-window"
+      ],
+      "cut_refs": [],
+      "outcome": "HARD_EQUIVALENCE_BARRIER",
+      "value_score": 94,
+      "grade": "GOLD",
+      "retain": true,
+      "sorry_free_lean_files": [
+        "docs/attempts/2026-12-03-red-team-b-inverse-window/InverseWindowReduction.lean"
+      ],
+      "sorry_lean_files": [],
+      "sorry_free_decl_count": 8,
+      "lean_kernel_verified": false,
+      "companion_scripts_count": 0,
+      "referenced_kits": [],
+      "takeaway": "条件归约，零 `sorry`，只用标准三公理。",
+      "action_guidance": "谨慎评估难度：子题在代数上等价于完整父题或深层奇偶障碍，仅在具备新解析输入时介入"
     },
     {
       "path": "docs/attempts/2026-12-01-frontier-type2-b1-b1.md",
@@ -1248,13 +1273,14 @@
       "value_score": 90,
       "grade": "GOLD",
       "retain": true,
-      "verified_lean_files": [
+      "sorry_free_lean_files": [
         "docs/attempts/2026-12-01-frontier-type2-b1-b1/Est.lean",
         "docs/attempts/2026-12-01-frontier-type2-b1-b1/Reduce.lean",
         "docs/attempts/2026-12-01-frontier-type2-b1-b1/ReduceCheck.lean"
       ],
       "sorry_lean_files": [],
-      "verified_theorems": 39,
+      "sorry_free_decl_count": 39,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 0,
       "referenced_kits": [],
       "takeaway": "这道题的代数归约在主干上已经做完（四个支撑模块已合并），剩下的唯一缺口是一个解析估计：",
@@ -1270,21 +1296,22 @@
         "L-goldbach-cut-56fe4d3c93ba2d0b10e28a6b"
       ],
       "cut_refs": [],
-      "outcome": "VERIFIED_PARTIAL_REDUCTION",
+      "outcome": "SORRY_FREE_COMPANION_LEAN",
       "value_score": 88,
       "grade": "GOLD",
       "retain": true,
-      "verified_lean_files": [
+      "sorry_free_lean_files": [
         "docs/attempts/2026-12-01-cut-56fe4d3c/Near-near-shift.lean",
         "docs/attempts/2026-12-01-cut-56fe4d3c/Split.lean",
         "docs/attempts/2026-12-01-cut-56fe4d3c/Split2-diagonal.lean"
       ],
       "sorry_lean_files": [],
-      "verified_theorems": 94,
+      "sorry_free_decl_count": 94,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 0,
       "referenced_kits": [],
       "takeaway": "这条 cut 是母题 `L-goldbach-bulk-fixed-288`（猜想：高带素数在次弧上的带符号贡献 ≥ −n/288）加上 `n ≡ 4 (mod 6)` 的特例。本地 13 刀拆下来：S1–S5、S8 是现成的（前四条本轮用 Lean 证了），S9/S10/S12 有条件或半成品，S6/S7/S11/S13 合起来正是平台登记为未完成的开放核",
-      "action_guidance": "可直接复用配套无 sorry 归约源码（具体声明数见 JSON 索引），从剩余精确缺口续接"
+      "action_guidance": "附带静态无 sorry 归约源码（离线扫描未运行 Lean 内核类型检查，复用前须先在本地编译并核对公理）"
     },
     {
       "path": "docs/attempts/2026-12-02-cut-c9633939.md",
@@ -1301,11 +1328,12 @@
       "value_score": 88,
       "grade": "GOLD",
       "retain": true,
-      "verified_lean_files": [
+      "sorry_free_lean_files": [
         "docs/attempts/2026-12-02-cut-c9633939/ResearchC963Strip.lean"
       ],
       "sorry_lean_files": [],
-      "verified_theorems": 7,
+      "sorry_free_decl_count": 7,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 0,
       "referenced_kits": [
         "CenteredBilinearReflectionKit"
@@ -1321,21 +1349,22 @@
         "L-goldbach-cut-d429e7b28059c4a46a93e82e"
       ],
       "cut_refs": [],
-      "outcome": "VERIFIED_PARTIAL_REDUCTION",
+      "outcome": "SORRY_FREE_COMPANION_LEAN",
       "value_score": 78,
       "grade": "SILVER",
       "retain": true,
-      "verified_lean_files": [
+      "sorry_free_lean_files": [
         "docs/attempts/2026-12-02-cut-d429e7b2/ResearchApNumericBudget.lean"
       ],
       "sorry_lean_files": [],
-      "verified_theorems": 3,
+      "sorry_free_decl_count": 3,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 2,
       "referenced_kits": [
         "ApBlockSieveTrimKit"
       ],
       "takeaway": "GRH 无限尾段已进入 Lean 4.36 独立内核（`checklemma` `ACCEPTED`，标准三公理）：",
-      "action_guidance": "可直接复用配套无 sorry 归约源码（具体声明数见 JSON 索引），从剩余精确缺口续接"
+      "action_guidance": "附带静态无 sorry 归约源码（离线扫描未运行 Lean 内核类型检查，复用前须先在本地编译并核对公理）"
     },
     {
       "path": "docs/attempts/2026-12-02-cut-70ad4bb0.md",
@@ -1346,19 +1375,20 @@
       "cut_refs": [
         "Task03400ed3c3aedc6b6eaf1e6b"
       ],
-      "outcome": "VERIFIED_PARTIAL_REDUCTION",
+      "outcome": "SORRY_FREE_COMPANION_LEAN",
       "value_score": 64,
       "grade": "SILVER",
       "retain": true,
-      "verified_lean_files": [
+      "sorry_free_lean_files": [
         "docs/attempts/2026-12-02-cut-70ad4bb0/Research70adReduction.lean"
       ],
       "sorry_lean_files": [],
-      "verified_theorems": 5,
+      "sorry_free_decl_count": 5,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 0,
       "referenced_kits": [],
       "takeaway": "94 行严格充要归约（Lean 4.36 编译通过，标准三公理）：",
-      "action_guidance": "可直接复用配套无 sorry 归约源码（具体声明数见 JSON 索引），从剩余精确缺口续接"
+      "action_guidance": "附带静态无 sorry 归约源码（离线扫描未运行 Lean 内核类型检查，复用前须先在本地编译并核对公理）"
     },
     {
       "path": "docs/attempts/2026-12-02-cut-7c2f4dd8.md",
@@ -1371,9 +1401,10 @@
       "value_score": 55,
       "grade": "BRONZE",
       "retain": true,
-      "verified_lean_files": [],
+      "sorry_free_lean_files": [],
       "sorry_lean_files": [],
-      "verified_theorems": 0,
+      "sorry_free_decl_count": 0,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 0,
       "referenced_kits": [
         "CenteredBilinearReflectionKit"
@@ -1395,9 +1426,10 @@
       "value_score": 53,
       "grade": "BRONZE",
       "retain": true,
-      "verified_lean_files": [],
+      "sorry_free_lean_files": [],
       "sorry_lean_files": [],
-      "verified_theorems": 0,
+      "sorry_free_decl_count": 0,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 0,
       "referenced_kits": [],
       "takeaway": "这一结果无条件改进了 Li–Liu（2026 年 10 月，`arXiv:2610.15784v1`）通过多项式反射法得到的无条件 $K=6$ 纪录。",
@@ -1412,9 +1444,10 @@
       "value_score": 45,
       "grade": "BRONZE",
       "retain": true,
-      "verified_lean_files": [],
+      "sorry_free_lean_files": [],
       "sorry_lean_files": [],
-      "verified_theorems": 0,
+      "sorry_free_decl_count": 0,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 0,
       "referenced_kits": [],
       "takeaway": "设 $L = \\lfloor \\eta \\log_2 N \\rfloor$，$H = 2^L \\approx N^\\eta$，$G(\\alpha) = \\sum_{\\nu=1}^L e(2^\\nu \\alpha)$，例外集 $\\mathcal{E}_G = \\{\\alpha : |G(\\alpha)| \\ge \\lambda L\\}$ 的测度为 $\\math",
@@ -1429,9 +1462,10 @@
       "value_score": 31,
       "grade": "NEEDS_FORMAL_ANCHOR",
       "retain": false,
-      "verified_lean_files": [],
+      "sorry_free_lean_files": [],
       "sorry_lean_files": [],
-      "verified_theorems": 0,
+      "sorry_free_decl_count": 0,
+      "lean_kernel_verified": false,
       "companion_scripts_count": 0,
       "referenced_kits": [],
       "takeaway": "对下列两组有理系数，把模 $55335$ 之外的全部奇平方自由模数计入后，带符号大弧主项和四次小弧成本之间仍有正裕度。分子 $P=P_4+P_5+P_6$ 的四、五次系数非正，六次系数非负。成本多项式取",

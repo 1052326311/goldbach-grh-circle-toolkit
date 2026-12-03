@@ -113,7 +113,25 @@ class DistillKnowledgeTest(unittest.TestCase):
             self.assertEqual(c_gold["grade"], "GOLD")
             self.assertTrue(c_gold["retain"])
             self.assertGreaterEqual(c_gold["value_score"], 80)
-            self.assertEqual(c_gold["verified_theorems"], 3)
+            self.assertEqual(c_gold["sorry_free_decl_count"], 3)
+            self.assertFalse(c_gold["lean_kernel_verified"])
+
+            # Ill-typed but sorry-free companion Lean file must NOT claim kernel verification
+            untyped_md = att / "2026-12-03-untyped.md"
+            untyped_dir = att / "2026-12-03-untyped"
+            untyped_dir.mkdir()
+            (untyped_dir / "Bad.lean").write_text(
+                "theorem definitelyBad : False := True.intro\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            untyped_md.write_text("# 归约草稿\n\n附一份草稿文件。\n", encoding="utf-8", newline="\n")
+            c_untyped = DK.distill_attempt_document(untyped_md, root)
+            self.assertEqual(c_untyped["outcome"], "SORRY_FREE_COMPANION_LEAN")
+            self.assertEqual(c_untyped["sorry_free_decl_count"], 1)
+            self.assertFalse(c_untyped["lean_kernel_verified"])
+            self.assertNotIn("verified_theorems", c_untyped)
+            self.assertIn("离线扫描未运行 Lean 内核类型检查", c_untyped["action_guidance"])
 
     def test_mine_upstream_skips_cuts_by_default_and_clusters_term_and_tactic_lemmas(self) -> None:
         with tempfile.TemporaryDirectory() as td:

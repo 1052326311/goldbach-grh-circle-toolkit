@@ -8,7 +8,7 @@
 
 2. **内部探索记录二次蒸馏与信噪比分级**：
    - 自动扫描 `docs/attempts/*.md` 与 `research_handoff/reports/*.md` 及其配套子目录中的 `.lean` / `.py` 复现文件；
-   - 按四项客观证据打分（无 `sorry` 形式化归约产物 `0–35`、定量常数赤字/壁垒测算 `0–30`、与任务编号及工具模块的明确关联 `0–20`、结构化结论紧密度与 `sorry` 惩罚 `0–15`），划分为 `GOLD`、`SILVER`、`BRONZE` 与 `NEEDS_FORMAL_ANCHOR`（低信噪比记录，建议优先重写或补充无 `sorry` 归约/定量边界），提炼为单行可检索障碍卡。
+   - 按四项客观证据打分（配套静态无 `sorry` 归约源码 `0–35`〔注：离线扫描仅判定不含 `sorry`/`admit` 占位符，`lean_kernel_verified=false`，复用前仍须在本地编译核验〕、定量常数赤字/壁垒测算 `0–30`、与任务编号及工具模块的明确关联 `0–20`、结构化结论紧密度与 `sorry` 惩罚 `0–15`），划分为 `GOLD`、`SILVER`、`BRONZE` 与 `NEEDS_FORMAL_ANCHOR`（低信噪比记录，建议优先重写或补充无 `sorry` 归约/定量边界），提炼为单行可检索障碍卡。
 
 3. **上游 `goldbach-proofs` 高频重复纯 Mathlib 引理挖掘（`mine-upstream`）**：
    - **保密与防剧透设计（`ATTRIBUTION.md` §4）**：默认**仅扫描非切题主干模块**（自动跳过 `Conjectures/Cuts/*`），输出摘要自动记录 `upstream_commit`、`toolkit_commit` 及完整阈值参数，且默认隐藏文件路径行号与原始题面片段；仅在维护者对本地已验收上游快照做离线排查时可显式传入 `--include-cuts` / `--include-signatures`。

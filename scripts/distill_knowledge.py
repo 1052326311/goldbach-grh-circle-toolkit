@@ -479,9 +479,9 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
     quant_matches = QUANT_DEFICIT_RE.findall(text)
 
     companion_dir = md_path.with_suffix("")
-    verified_lean_files: list[str] = []
+    sorry_free_lean_files: list[str] = []
     sorry_lean_files: list[str] = []
-    verified_theorems = 0
+    sorry_free_decl_count = 0
     companion_scripts: list[str] = []
 
     if companion_dir.is_dir():
@@ -494,8 +494,8 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
             if has_sorry:
                 sorry_lean_files.append(l_rel)
             else:
-                verified_lean_files.append(l_rel)
-                verified_theorems += len(decls)
+                sorry_free_lean_files.append(l_rel)
+                sorry_free_decl_count += len(decls)
         for pf in sorted(companion_dir.rglob("*.py")):
             companion_scripts.append(pf.relative_to(root).as_posix())
 
@@ -505,9 +505,9 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
     elif any(w in text for w in ("等价完整父题", "超 RH", "真但不可证", "missing_lemma")):
         outcome = "HARD_EQUIVALENCE_BARRIER"
         action_guide = "谨慎评估难度：子题在代数上等价于完整父题或深层奇偶障碍，仅在具备新解析输入时介入"
-    elif verified_theorems > 0:
-        outcome = "VERIFIED_PARTIAL_REDUCTION"
-        action_guide = "可直接复用配套无 sorry 归约源码（具体声明数见 JSON 索引），从剩余精确缺口续接"
+    elif sorry_free_decl_count > 0:
+        outcome = "SORRY_FREE_COMPANION_LEAN"
+        action_guide = "附带静态无 sorry 归约源码（离线扫描未运行 Lean 内核类型检查，复用前须先在本地编译并核对公理）"
     elif quant_matches:
         outcome = "QUANTITATIVE_BARRIER_NOTE"
         action_guide = "提供定量常数边界测算，选型前先核对其阈值约束是否满足当前目标参数"
@@ -534,9 +534,9 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
                 takeaway = ln.replace("**", "")[:180]
                 break
 
-    if verified_theorems >= 3:
+    if sorry_free_decl_count >= 3:
         ev_score = 35
-    elif verified_theorems >= 1:
+    elif sorry_free_decl_count >= 1:
         ev_score = 28
     elif len(companion_scripts) >= 2:
         ev_score = 24
@@ -548,9 +548,9 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
         ev_score = 0
 
     q_score = min(30, len(quant_matches) * 8 + (10 if outcome in ("REFUTED_CONSTANT_DEFICIT", "HARD_EQUIVALENCE_BARRIER") else 0))
-    r_score = (8 if task_ids or cut_refs else 0) + min(12, len(kit_refs) * 6 + (6 if verified_lean_files else 0))
+    r_score = (8 if task_ids or cut_refs else 0) + min(12, len(kit_refs) * 6 + (6 if sorry_free_lean_files else 0))
     has_structured_concl = bool(takeaway)
-    sorry_penalty = 8 if (sorry_lean_files and not verified_lean_files) else 0
+    sorry_penalty = 8 if (sorry_lean_files and not sorry_free_lean_files) else 0
     s_score = max(0, (15 if has_structured_concl else 5) - sorry_penalty)
 
     total_score = min(100, ev_score + q_score + r_score + s_score)
@@ -572,9 +572,10 @@ def distill_attempt_document(md_path: Path, root: Path) -> dict[str, Any]:
         "value_score": total_score,
         "grade": grade,
         "retain": grade != GRADE_LOW_SIGNAL,
-        "verified_lean_files": verified_lean_files,
+        "sorry_free_lean_files": sorry_free_lean_files,
         "sorry_lean_files": sorry_lean_files,
-        "verified_theorems": verified_theorems,
+        "sorry_free_decl_count": sorry_free_decl_count,
+        "lean_kernel_verified": False,
         "companion_scripts_count": len(companion_scripts),
         "referenced_kits": kit_refs,
         "takeaway": takeaway,
