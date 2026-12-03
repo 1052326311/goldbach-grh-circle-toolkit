@@ -41,6 +41,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `CenteredBilinearReflectionKit`
 - `ApBlockSieveTrimKit`
 - `FiniteCosetSpectralKit`
+- `PositiveSpectralExcessKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -86,6 +87,7 @@ import GoldbachCircleToolkit.ResidueCrossMomentKit
 import GoldbachCircleToolkit.CenteredBilinearReflectionKit
 import GoldbachCircleToolkit.ApBlockSieveTrimKit
 import GoldbachCircleToolkit.FiniteCosetSpectralKit
+import GoldbachCircleToolkit.PositiveSpectralExcessKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -1031,6 +1033,16 @@ theorem squareRootCountFifteenDemo : SquarefreeQuadraticRoots.rootCard 15 3 = 2 
   rw [SquarefreeQuadraticRoots.root_card_odd_prime (by decide : Nat.Prime 3) (by decide),
       SquarefreeQuadraticRoots.root_card_odd_prime (by decide : Nat.Prime 5) (by decide)]
   decide
+
+/-- Positive-part perturbation bound for a shifted self-adjoint operator on a complex
+Hilbert space (`PositiveSpectralExcessKit`): zero perturbation gives zero excess shift. -/
+theorem positiveSpectralExcessDemo {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H]
+    (S : H →L[ℂ] H) (hs : IsSelfAdjoint S) (t : ℝ) :
+    ‖(S - algebraMap ℝ _ t)⁺ - (S - algebraMap ℝ _ t)⁺‖ ≤ 0 := by
+  simpa only [mul_zero, Real.sqrt_zero, add_zero, zero_div] using
+    PositiveSpectralExcess.positiveExcessPerturbation S S hs hs t 0 ‖S - algebraMap ℝ _ t‖
+      le_rfl (norm_nonneg _) (by simp) (by simp)
 
 end GoldbachCircleToolkitExamples
 
