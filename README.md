@@ -41,6 +41,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 | **窗口分部求和与素数计数桥** | `PartialSummationKit` | 任意两两互素集合的移位倒数和与素数倒数和之差的分部求和恒等式（Li 2026 Lemma 6.1 的有限形式），为窗口计数比较提供可复用桥 |
 | **余数类表示数的交叉矩** | `ResidueCrossMomentKit` | 用整数差向量与余数分组得到任意阶带权交叉矩，并精确分离取模产生的错位项。 |
 | **有限陪集的频率叠加** | `FiniteCosetSpectralKit` | 对限制到同一子群后的频率分组，给出精确交叉矩、能量界、等号条件和循环卷积截断误差。 |
+| **有限域和余数环的平方映射** | `FiniteQuadraticFibersKit` | 平方根纤维、素数幂碰撞计数、二次高斯和的精确能量。 |
 
 ---
 
@@ -269,6 +270,12 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 - `coset_cross_moment` 精确计算有限陪集上的频率混合，`coset_energy_le_multiplicity` 用同一限制对应的最大频率数控制能量。
 - `grouping_deficit` 和 `grouping_eq_iff_const_and_saturated` 刻画分组能量界的余量和等号条件。
 - `convolution_spectral_split` 与 `convolution_spectral_tail_pointwise` 分离并逐点控制有限循环卷积的截断误差。
+
+#### [FiniteQuadraticFibersKit](./lean/GoldbachCircleToolkit/FiniteQuadraticFibersKit.lean)
+
+- `square_fiber_sum_by_signs` 按逐坐标变号分解带权平方纤维，`square_pushforward_energy_le` 给出合并后能量的上界。
+- `root_card_odd_squarefree_nat_filter` 按不同素因子计算平方根数。素数幂的零值与非零情形分别由 `root_card_square_eq_zero` 和 `root_card_square_of_exact_valuation` 处理。
+- `collision_card_odd_prime_pow` 精确计算奇素数幂下平方相同的有序对数，`gauss_energy_radical_finite` 给出有限环上二次高斯和的模平方。
 
 ### B. 工程开发脚本与内部工具书（`scripts/` & `docs/`）
 

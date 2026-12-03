@@ -65,6 +65,7 @@ import GoldbachCircleToolkit.OscillatoryIntegralSmoothingKit
 import GoldbachCircleToolkit.WeilDispersionKit
 import GoldbachCircleToolkit.WindowCorrectionKit
 import GoldbachCircleToolkit.JunkValueKit
+import GoldbachCircleToolkit.FiniteQuadraticFibersKit
 import GoldbachCircleToolkit.ResidueSecondMomentKit
 import GoldbachCircleToolkit.MixedRadixRepresentationKit
 import GoldbachCircleToolkit.ResidueCapacityMatchingKit
@@ -1022,6 +1023,14 @@ theorem cyclicConvolutionPointwiseBoundDemo {m : ℕ} [NeZero m]
       (m : ℝ) * ∑ j : ZMod m, Complex.normSq (ZMod.dft f j) * Complex.normSq (ZMod.dft g j) := by
   simpa [CyclicSpectralTail.spectralSum] using
     CyclicSpectralTail.convolution_spectral_tail_pointwise (∅ : Finset (ZMod m)) f g a
+
+/-- Exactly two residues modulo 15 have the same square as 3. -/
+theorem squareRootCountFifteenDemo : SquarefreeQuadraticRoots.rootCard 15 3 = 2 := by
+  change SquarefreeQuadraticRoots.rootCard (3*5) 3 = 2
+  rw [SquarefreeQuadraticRoots.root_card_coprime_mul (by decide : Nat.Coprime 3 5)]
+  rw [SquarefreeQuadraticRoots.root_card_odd_prime (by decide : Nat.Prime 3) (by decide),
+      SquarefreeQuadraticRoots.root_card_odd_prime (by decide : Nat.Prime 5) (by decide)]
+  decide
 
 end GoldbachCircleToolkitExamples
 
