@@ -33,6 +33,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `PadicOrbitIndexKit`
 - `ArithmeticDivisorConstantsKit`
 - `DirichletMomentParityReductionKit`
+- `LargeValuesRankinSieveKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -68,6 +69,7 @@ import GoldbachCircleToolkit.DepthConservationKit
 import GoldbachCircleToolkit.PadicOrbitIndexKit
 import GoldbachCircleToolkit.ArithmeticDivisorConstantsKit
 import GoldbachCircleToolkit.DirichletMomentParityReductionKit
+import GoldbachCircleToolkit.LargeValuesRankinSieveKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -855,6 +857,27 @@ theorem dirichletMomentParityDemo (a : ℕ → ℂ) {x E : ℝ} (hx : 1 ≤ x)
     rw [h6] at hg
     norm_num at hg ⊢
     exact hg
+
+/-- Example 23: Halasz-Montgomery large-values cardinality bound, Rankin smooth-number bound,
+and harmonic window logarithm envelope (`LargeValuesRankinSieveKit`). -/
+theorem largeValuesRankinSieveDemo {ι κ : Type*} [DecidableEq ι]
+    (R : Finset ι) (N : Finset κ) (a : κ → ℂ) (φ : ι → κ → ℂ)
+    {V D δ : ℝ} (hV : 0 ≤ V) (hD : 0 ≤ D) (hδ : 0 ≤ δ)
+    (hlarge : ∀ r ∈ R, V ≤ ‖∑ n ∈ N, a n * φ r n‖)
+    (hdiag : ∀ r ∈ R, ∑ n ∈ N, ‖φ r n‖ ^ 2 ≤ D)
+    (hoff : ∀ r ∈ R, ∀ s ∈ R, r ≠ s → ‖∑ n ∈ N, φ r n * star (φ s n)‖ ≤ δ)
+    (hgap : (∑ n ∈ N, ‖a n‖ ^ 2) * δ < V ^ 2)
+    (y X : ℕ) {σ : ℝ} (hσ : 0 < σ) {A B : ℕ} (hA : 1 ≤ A) (hAB : A ≤ B) :
+    (R.card : ℝ) ≤
+        ((∑ n ∈ N, ‖a n‖ ^ 2) * D) / (V ^ 2 - (∑ n ∈ N, ‖a n‖ ^ 2) * δ) ∧
+      (((Finset.Icc 1 X).filter (LargeValuesRankinSieve.isSmooth y)).card : ℝ) ≤
+        (X : ℝ) ^ σ * Real.exp ((1 - ((2 : ℝ) ^ σ)⁻¹)⁻¹ *
+          ∑ p ∈ (Finset.Icc 1 y).filter Nat.Prime, ((p : ℝ) ^ σ)⁻¹) ∧
+      ∑ p ∈ (Finset.Ioc A B).filter Nat.Prime, (p : ℝ)⁻¹ ≤
+        Real.log ((B : ℝ) / (A : ℝ)) :=
+  ⟨LargeValuesRankinSieve.halasz_montgomery_card_le R N a φ hV hD hδ hlarge hdiag hoff hgap,
+    LargeValuesRankinSieve.rankin_smooth_count_le_exp y X hσ,
+    LargeValuesRankinSieve.prime_reciprocal_Ioc_le_log_ratio hA hAB⟩
 
 end GoldbachCircleToolkitExamples
 
