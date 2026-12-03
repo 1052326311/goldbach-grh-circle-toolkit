@@ -43,6 +43,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `FiniteCosetSpectralKit`
 - `PositiveSpectralExcessKit`
 - `WeightedCovarianceKit`
+- `RamareParityIdentityKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -91,6 +92,7 @@ import GoldbachCircleToolkit.ApBlockSieveTrimKit
 import GoldbachCircleToolkit.FiniteCosetSpectralKit
 import GoldbachCircleToolkit.PositiveSpectralExcessKit
 import GoldbachCircleToolkit.WeightedCovarianceKit
+import GoldbachCircleToolkit.RamareParityIdentityKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -1109,6 +1111,21 @@ theorem finiteSelbergOneEventDemo (c : Finset Unit → ℝ)
   exact h
 
 end FiniteSelbergExample
+
+/-- End-to-end demonstration of `RamareParityIdentityKit`:
+verifies reflected `ArithmeticFunction.liouville` dilation invariance `C(3 * 10; 3 ∣ m) = C(10)`
+and the filtered prime-subset Cauchy-Schwarz bound on `{2, 3, 4, 5, 6}`. -/
+theorem ramareParityIdentityDemo :
+    ((∑ m ∈ (Finset.Ico 1 30).filter (3 ∣ ·),
+        ArithmeticFunction.liouville m * ArithmeticFunction.liouville (30 - m)) =
+      ∑ a ∈ Finset.Ico 1 10,
+        ArithmeticFunction.liouville a * ArithmeticFunction.liouville (10 - a)) ∧
+    (‖∑ _q ∈ ({2, 3, 4, 5, 6} : Finset ℕ).filter Nat.Prime, (1 : ℂ)‖ ^ 2 ≤
+      ((({2, 3, 4, 5, 6} : Finset ℕ).filter Nat.Prime).card : ℝ) *
+        ∑ _q ∈ ({2, 3, 4, 5, 6} : Finset ℕ), ‖(1 : ℂ)‖ ^ 2) := by
+  refine ⟨?_, ?_⟩
+  · simpa using (GoldbachCircleToolkit.RamareParity.reflected_liouville_dilation_eq (d := 3) (N := 10) (by decide))
+  · exact GoldbachCircleToolkit.RamareParity.cofactor_cauchy_schwarz_prime_indicator {2, 3, 4, 5, 6} (fun _ => (1 : ℂ))
 
 end GoldbachCircleToolkitExamples
 
