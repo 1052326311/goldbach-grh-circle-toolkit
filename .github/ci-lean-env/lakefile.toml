@@ -1,13 +1,6 @@
 name = "conjectures"
 defaultTargets = []
 
-[leanOptions]
-autoImplicit = false
-relaxedAutoImplicit = false
-maxSynthPendingDepth = 3
-pp.unicode.fun = true
-maxHeartbeats = 4000000
-
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"

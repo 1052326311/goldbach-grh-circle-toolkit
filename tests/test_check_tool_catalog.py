@@ -199,7 +199,7 @@ class CatalogCheckerTest(unittest.TestCase):
         self.assertTrue(any("scripts/zz_unregistered.py" in line for line in unreg))
         self.assertTrue(any("docs/tooling/ORPHAN.md" in line for line in unreg))
 
-    def test_library_kind_does_not_require_argv(self) -> None:
+    def test_unknown_library_kind_is_rejected(self) -> None:
         self.write("scripts/shared_lib.py", "X = 1\n")
         catalog = self.load_catalog()
         catalog["entries"].append(
@@ -212,7 +212,8 @@ class CatalogCheckerTest(unittest.TestCase):
             }
         )
         self.write_catalog(catalog)
-        self.assertEqual(check_catalog(self.root), [])
+        problems = check_catalog(self.root)
+        self.assertTrue(any("[invalid-kind] ID=shared_lib" in line for line in problems))
 
 
 if __name__ == "__main__":

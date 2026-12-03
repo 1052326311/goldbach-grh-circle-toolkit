@@ -77,10 +77,11 @@ def _make_minimal_repo(root: Path) -> None:
             *[
                 {
                     "id": sid,
-                    "kind": "library",
+                    "kind": "cli",
                     "stage": "verify",
                     "summary": f"Synthetic helper {sid}",
                     "path": f"scripts/{sid}.py",
+                    "argv": ["python", f"scripts/{sid}.py", "--help"],
                 }
                 for sid in (
                     "check_tool_catalog",
@@ -211,6 +212,116 @@ class CiPrGateTest(unittest.TestCase):
             rep = G.evaluate_pr_trees(base, pr, skip_tests=True)
             self.assertEqual(rep["final_decision"], G.VERDICT_BLOCKED)
             self.assertIn("[CROSS_MODULE_NAME_COLLISION]", "\n".join(rep["problems"]))
+
+    def test_scan_public_decl_names_handles_mutual_section_attributes_and_examples(self) -> None:
+        import lemma_index as L
+
+        tricky_lean = (
+            "namespace GoldbachCircleToolkit.Outer.Inner\n"
+            "noncomputable section\n"
+            "mutual\n"
+            "  def mut_a (n : ℕ) : ℕ := n\n"
+            "  def mut_b (n : ℕ) : ℕ := mut_a n\n"
+            "end\n"
+            "section SubSec\n"
+            "@[simp]\n"
+            "noncomputable def attr_multiline : ℕ := 1\n"
+            "protected theorem prot_thm : 1 = 1 := rfl\n"
+            "@[simps! private_tag] def not_actually_private : ℕ := 2\n"
+            "private lemma hidden_helper : True := trivial\n"
+            "end SubSec\n"
+            "end\n"
+            "theorem after_mutual_and_sections (x : ℝ) : 0 ≤ x ^ 2 := sq_nonneg x\n"
+            "end Inner\n"
+            "theorem in_outer_only : True := trivial\n"
+            "end GoldbachCircleToolkit.Outer\n"
+            "theorem root_top : True := trivial\n"
+        )
+        names = [q for q, _ in G.scan_public_decl_names(tricky_lean, L)]
+        self.assertEqual(
+            names,
+            [
+                "GoldbachCircleToolkit.Outer.Inner.mut_a",
+                "GoldbachCircleToolkit.Outer.Inner.mut_b",
+                "GoldbachCircleToolkit.Outer.Inner.attr_multiline",
+                "GoldbachCircleToolkit.Outer.Inner.prot_thm",
+                "GoldbachCircleToolkit.Outer.Inner.not_actually_private",
+                "GoldbachCircleToolkit.Outer.Inner.after_mutual_and_sections",
+                "GoldbachCircleToolkit.Outer.in_outer_only",
+                "root_top",
+            ],
+        )
+
+        # Distinct namespaces sharing the same short name must NOT collide, whereas
+        # two `lean/Examples/*.lean` shards colliding in `GoldbachCircleToolkitExamples` MUST block.
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td) / "base"
+            pr = Path(td) / "pr"
+            _make_minimal_repo(base)
+            (base / "lean" / "Examples").mkdir(parents=True, exist_ok=True)
+            (base / "lean" / "Examples" / "ExistingDemo.lean").write_text(
+                "import GoldbachCircleToolkit.BaseSampleKit\n"
+                "namespace GoldbachCircleToolkitExamples\n"
+                "theorem shared_demo : 0 ≤ (1 : ℝ) ^ 2 + (2 : ℝ) ^ 2 :=\n"
+                "  GoldbachCircleToolkit.BaseSample.sum_sq_nonneg_demo 1 2 (by norm_num)\n"
+                "end GoldbachCircleToolkitExamples\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            shutil.copytree(base, pr)
+
+            # Different namespace (`OtherNs.sum_sq_nonneg_demo`) does NOT collide with `BaseSample.sum_sq_nonneg_demo`
+            (pr / "lean" / "GoldbachCircleToolkit" / "OtherNsKit.lean").write_text(
+                "import Mathlib\n"
+                "namespace GoldbachCircleToolkit.OtherNs\n"
+                "theorem sum_sq_nonneg_demo (z : ℝ) (hz : 0 ≤ z) : 0 ≤ z * (z + 1) := by positivity\n"
+                "end GoldbachCircleToolkit.OtherNs\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            (pr / "docs" / "catalog.d" / "OtherNsKit.json").write_text(
+                json.dumps(
+                    {
+                        "id": "OtherNsKit",
+                        "kind": "lean",
+                        "stage": "explicit-bounds",
+                        "summary": "Distinct namespace check",
+                        "path": "lean/GoldbachCircleToolkit/OtherNsKit.lean",
+                        "import": "GoldbachCircleToolkit.OtherNsKit",
+                        "imports": ["Mathlib"],
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            # Colliding `GoldbachCircleToolkitExamples.shared_demo` in a second drop-in Examples shard
+            (pr / "lean" / "Examples" / "OtherNsDemo.lean").write_text(
+                "import GoldbachCircleToolkit.OtherNsKit\n"
+                "namespace GoldbachCircleToolkitExamples\n"
+                "theorem shared_demo : 0 ≤ (3 : ℝ) * ((3 : ℝ) + 1) :=\n"
+                "  GoldbachCircleToolkit.OtherNs.sum_sq_nonneg_demo 3 (by norm_num)\n"
+                "end GoldbachCircleToolkitExamples\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            rep = G.evaluate_pr_trees(base, pr, skip_tests=True)
+            problems = "\n".join(rep["problems"])
+            self.assertNotIn("OtherNs.sum_sq_nonneg_demo", problems)
+            self.assertIn("[CROSS_MODULE_NAME_COLLISION]", problems)
+            self.assertIn("GoldbachCircleToolkitExamples.shared_demo", problems)
+
+    def test_verify_py_creates_examples_olean_parent_and_exposes_coexistence_flag(self) -> None:
+        import subprocess
+        import sys
+
+        help_out = subprocess.check_output(
+            [sys.executable, str(REPO_ROOT / "verify.py"), "--help"], text=True
+        )
+        self.assertIn("--coexistence-check", help_out)
+        verify_src = (REPO_ROOT / "verify.py").read_text(encoding="utf-8")
+        self.assertIn("out_olean.parent.mkdir(parents=True, exist_ok=True)", verify_src)
 
     def test_blocks_trojan_unicode_and_command_elab_spoofing(self) -> None:
         with tempfile.TemporaryDirectory() as td:

@@ -31,7 +31,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CATALOG_RELPATH = "docs/tool_catalog.json"
 CATALOG_SHARDS_DIR = "docs/catalog.d"
 SCHEMA_VERSION = 1
-KINDS = ("lean", "cli", "experiment", "document", "library")
+KINDS = ("lean", "cli", "experiment", "document")
 _WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:")
 
 

@@ -25,7 +25,7 @@ python scripts/check_links.py
 python -m unittest discover -s tests
 ```
 
-- When adding or editing Tier-1 `.lean` files (`lean/GoldbachCircleToolkit/*.lean`, `lean/Examples*.lean`), also run `verify.py` against a pinned `Lean 4.36.0` + Mathlib project and attach the axiom audit summary; for Tier-2 GRH-dependent files (`lean/TwistedPrimeSumGRH/*.lean`), run `scripts/verify_full_mathlib.py` + `scripts/check_guards.py` against an upstream `goldbach-proofs` checkout.
+- When adding or editing any `.lean` file under `lean/`, also run `verify.py` (or `verify_full_mathlib.py`) against a pinned `Lean 4.36.0` + `goldbach-proofs/lean` checkout and paste the `#print axioms` output.
 - Always use **LF line endings** (`\n`). Never commit `.olean`, `.ilean`, `.lake/`, `__pycache__/`, or `.env`.
 - **Broad Pure-Mathlib Scope**: Tier-1 (`lean/GoldbachCircleToolkit/`) welcomes reusable pure-Mathlib Lean 4.36.0 modules across any mathematical area (analytic number theory, combinatorics, incidence geometry, LP/graph duality, p-adic/algebraic methods, etc.), not restricted to the circle method alone.
 - **Single-Source-of-Truth (SSOT) & No Hand-Written Counts**: `verify.py` and `scripts/to_delivery_fragment.py` automatically discover `lean/GoldbachCircleToolkit/*.lean` modules—do not duplicate hardcoded module lists. Register new modules/CLIs in `docs/tool_catalog.json`; `verify.py` automatically audits every declaration of the discovered modules, so do not maintain a hand-written declaration list. **Do NOT write or update hardcoded total module / declaration / example counts in `README.md`, `ATTRIBUTION.md`, or `docs/`**—totals are derived from the tree and `tool_catalog.json`, eliminating unnecessary merge conflicts across concurrent PRs.

@@ -596,14 +596,32 @@ def detect_structural_tautology(stmt: str, audit_mod: Any, lemma_mod: Any) -> st
     return None
 
 
+_SCOPE_SCAN_RE = re.compile(
+    r"(?m)^[ \t]*(?:noncomputable[ \t]+|private[ \t]+|public[ \t]+)?(namespace|section|mutual|end)\b(?:[ \t]+([^\s-]+))?"
+)
+_DECL_SCAN_RE = re.compile(
+    r"(?m)^[ \t]*((?:@\[[^\]]*\]\s*|(?:private|protected|noncomputable|unsafe|nonrec|partial|scoped|local)\b\s*)*)"
+    r"\b(theorem|lemma|def|abbrev|structure|inductive|class|opaque|instance)[ \t]+([^\s:(\[{]+)"
+)
+_ATTR_STRIP_RE = re.compile(r"@\[[^\]]*\]")
+_PRIVATE_MOD_RE = re.compile(r"\bprivate\b")
+
+
 def scan_public_decl_names(raw_src: str, lemma_mod: Any) -> list[tuple[str, int]]:
-    """Return `[(qualified_name, line_no)]` for every non-private declaration (`def`, `abbrev`,
-    `theorem`, `lemma`, `structure`, `inductive`, `class`, `opaque`) in `raw_src`.
-    Used to block cross-module declaration collisions (#162) such as duplicate `omega3`.
+    """Return `[(qualified_name, line_no)]` for every non-private kernel declaration (`def`,
+    `abbrev`, `theorem`, `lemma`, `structure`, `inductive`, `class`, `opaque`) in `raw_src`.
+
+    Tracks `namespace A.B`, `section [A.B]`, `mutual`, bare `end` (which closes only unnamed
+    `section` / `mutual` blocks and never pops enclosing `namespace` segments), and named
+    `end A.B` segments accurately. Note that `protected def bar` inside `namespace Foo` still
+    elaborates to kernel constant `Foo.bar`, so it is intentionally included in collision checks.
     """
     clean = lemma_mod.blank_comments(raw_src)
-    events = [(m.start(), "scope", m.group(1), m.group(2)) for m in lemma_mod.SCOPE.finditer(clean)]
-    events += [(m.start(), "decl", m) for m in lemma_mod.DECL.finditer(clean)]
+    events: list[tuple[Any, ...]] = [
+        (m.start(), "scope", m.group(1), m.group(2) or "")
+        for m in _SCOPE_SCAN_RE.finditer(clean)
+    ]
+    events += [(m.start(), "decl", m) for m in _DECL_SCAN_RE.finditer(clean)]
     events.sort(key=lambda e: e[0])
     stack: list[tuple[str, str]] = []
     out: list[tuple[str, int]] = []
@@ -613,15 +631,29 @@ def scan_public_decl_names(raw_src: str, lemma_mod: Any) -> list[tuple[str, int]
         if ev[1] == "scope":
             kw, arg = ev[2], ev[3]
             if kw == "namespace" and arg:
-                stack.append(("ns", arg))
+                for seg in arg.split("."):
+                    stack.append(("ns", seg))
             elif kw == "section":
-                stack.append(("sec", arg))
-            elif kw == "end" and stack:
-                stack.pop()
+                if arg:
+                    for seg in arg.split("."):
+                        stack.append(("sec", seg))
+                else:
+                    stack.append(("sec", ""))
+            elif kw == "mutual":
+                stack.append(("mutual", ""))
+            elif kw == "end":
+                if not arg:
+                    if stack and stack[-1][0] in ("sec", "mutual") and stack[-1][1] == "":
+                        stack.pop()
+                else:
+                    for seg in reversed(arg.split(".")):
+                        if stack and stack[-1][1] == seg:
+                            stack.pop()
             continue
         m = ev[2]
         mods, kind, name = m.group(1), m.group(2), m.group(3)
-        if "private" in mods or kind == "instance":
+        mods_no_attrs = _ATTR_STRIP_RE.sub(" ", mods)
+        if _PRIVATE_MOD_RE.search(mods_no_attrs) or kind == "instance":
             continue
         if name.startswith("_root_."):
             full = name[len("_root_."):]
@@ -681,7 +713,15 @@ def run_gate4_math_quality_and_dedup(
         )
         and c["path"].endswith(".lean")
     ]
-    if not changed_kits:
+    changed_examples = [
+        c for c in changes
+        if c["status"] in ("A", "M")
+        and (
+            c["path"] == "lean/Examples.lean"
+            or (c["path"].startswith("lean/Examples/") and c["path"].endswith(".lean"))
+        )
+    ]
+    if not changed_kits and not changed_examples:
         return {
             "gate": "G4_MATH_QUALITY_AND_DEDUP",
             "status": "PASS",
@@ -696,6 +736,51 @@ def run_gate4_math_quality_and_dedup(
     warnings: list[str] = []
     near_duplicates: list[dict[str, Any]] = []
     substance_metrics: dict[str, Any] = {}
+
+    # Cross-module exported declaration collision check (#162): index all non-private
+    # declarations across `GoldbachCircleToolkit/*.lean`, `TwistedPrimeSumGRH/*.lean`,
+    # `Examples.lean`, and `Examples/*.lean` in `pr_root`, checking changed files against
+    # both unchanged files and other files changed in the same PR.
+    changed_collision_items = changed_kits + changed_examples
+    changed_collision_set = {c["path"] for c in changed_collision_items}
+    all_collision_files: list[Path] = []
+    for sub in ("lean/GoldbachCircleToolkit", "lean/TwistedPrimeSumGRH", "lean/Examples"):
+        sdir = pr_root / sub
+        if sdir.is_dir():
+            all_collision_files.extend(sorted(sdir.glob("*.lean")))
+    if (pr_root / "lean" / "Examples.lean").is_file():
+        all_collision_files.append(pr_root / "lean" / "Examples.lean")
+
+    existing_decl_owners: dict[str, tuple[str, int]] = {}
+    for lf in all_collision_files:
+        rel_lf = lf.relative_to(pr_root).as_posix()
+        if rel_lf in changed_collision_set:
+            continue
+        for qname, lno in scan_public_decl_names(lf.read_text(encoding="utf-8", errors="replace"), L):
+            existing_decl_owners.setdefault(qname, (rel_lf, lno))
+
+    for item in changed_collision_items:
+        rel_c = item["path"]
+        raw_c = (pr_root / rel_c).read_text(encoding="utf-8", errors="replace")
+        for qname, lno in scan_public_decl_names(raw_c, L):
+            if qname in existing_decl_owners and existing_decl_owners[qname][0] != rel_c:
+                prev_rel, prev_lno = existing_decl_owners[qname]
+                problems.append(
+                    f"[CROSS_MODULE_NAME_COLLISION] {rel_c}:{lno} declares `{qname}`, colliding with {prev_rel}:{prev_lno} (#162)"
+                )
+            else:
+                existing_decl_owners[qname] = (rel_c, lno)
+
+    if not changed_kits:
+        return {
+            "gate": "G4_MATH_QUALITY_AND_DEDUP",
+            "status": "PASS" if not problems else "FAIL",
+            "checked_modules": len(changed_examples),
+            "problems": problems,
+            "warnings": warnings,
+            "near_duplicates": near_duplicates,
+            "substance_metrics": substance_metrics,
+        }
 
     # 1. Index existing public theorems in `base_root` (excluding modules modified in this PR
     #    when comparing cross-module duplicates, while retaining base declarations of other modules).
@@ -755,18 +840,6 @@ def run_gate4_math_quality_and_dedup(
 
     catalog_paths = _load_all_catalog_paths(pr_root)
 
-    # Cross-module exported declaration collision check (#162): index all non-private
-    # declarations across unchanged `GoldbachCircleToolkit/*.lean` files in `pr_root`.
-    existing_decl_owners: dict[str, tuple[str, int]] = {}
-    pr_kit_dir = pr_root / "lean" / "GoldbachCircleToolkit"
-    if pr_kit_dir.is_dir():
-        for lf in sorted(pr_kit_dir.glob("*.lean")):
-            rel_lf = lf.relative_to(pr_root).as_posix()
-            if rel_lf in changed_rel_set:
-                continue
-            for qname, lno in scan_public_decl_names(lf.read_text(encoding="utf-8", errors="replace"), L):
-                existing_decl_owners.setdefault(qname, (rel_lf, lno))
-
     # 2. Inspect each added/modified kit in `pr_root`
     for item in changed_kits:
         rel = item["path"]
@@ -774,16 +847,6 @@ def run_gate4_math_quality_and_dedup(
         fpath = pr_root / rel
         mod_name = ".".join(fpath.relative_to(pr_root / "lean").with_suffix("").parts)
         raw = fpath.read_text(encoding="utf-8", errors="replace")
-
-        if rel.startswith("lean/GoldbachCircleToolkit/"):
-            for qname, lno in scan_public_decl_names(raw, L):
-                if qname in existing_decl_owners and existing_decl_owners[qname][0] != rel:
-                    prev_rel, prev_lno = existing_decl_owners[qname]
-                    problems.append(
-                        f"[CROSS_MODULE_NAME_COLLISION] {rel}:{lno} declares `{qname}`, colliding with {prev_rel}:{prev_lno} (#162)"
-                    )
-                else:
-                    existing_decl_owners[qname] = (rel, lno)
 
         decls, local_defs = L.scan_module(mod_name, raw)
         pub_decls = [d for d in decls if not d["private"]]
