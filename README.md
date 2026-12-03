@@ -37,6 +37,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 | **高阶矩障碍、通用多项式能量、除数/高斯两平方、Hadamard 纤维、经典常数真收敛与关联/无三点共线几何** | `PolynomialMomentBarrierKit`、`QuadraticStructuralDecompKit`、`PolynomialEnergyKit`、`WeylDifferencingHuaKit`、`ArithmeticDivisorConstantsKit`、`IncidenceCollinearityKit` | 全 $r\ge 2$ 二次黑盒矩 $1/2$ 障碍、贪心重整除纤维剥离、全次数 $\deg P\ge 2$ 差分核与 $E_2/E_3$ 界、纯 Mathlib Eisenstein 整数 $\mathbb{Z}[\omega]$ 范数除数界 $\le 6\tau(M)$、定量移位等差 $E_3$ 与 $q_{\mathrm{res}}$ 精确对冲、全次数 $k\ge 2$ Weyl 差分法与 Hua 引理；**显式 $\tau(n)\le C(\delta)n^\delta$、高斯整数精确两平方和界 $r_2(n)\le 4\tau(n)$、Hadamard 四元组对称幂纤维界 $R_4(S,Q,T)\le 12(\tau|K|+\tau|R|+1)$、孪生素数常数 $C_2$ 真可乘性与 $1/2 < C_2 < 7/10$ 及 Meissel–Mertens 素数级数真可和性**；以及**无三点共线 `2n` 上界与 Erdős 模抛物线/Hall 模双曲线下界、Kővári–Sós–Turán `K_{2,t}` / `C_4` 关联界、Sidon 差集界与最小加性能量 $2|A|^2-|A|$** |
 | **冻结陈述垃圾值、LP 弱对偶与装箱几何网络流** | `JunkValueKit`、`LinearProgramPackingDualityKit` | Mathlib 垃圾值约定与守卫速查（发散 `∑'`=0、不可积 `∫`=0、`riemannZeta 1` 等）；以及**有限维 LP 弱对偶与互补松弛、Farkas 不可行证书、有向图散度守恒与严格几何分离排除环流、旋转单位正方形投影宽 $[1,\sqrt{2}]$、轴对齐装箱目标 `2+2W` 及网络最大流最小割弱对偶** |
 | **非阿基米德 $p$-adic 驯分歧扩张、Hensel 提升、循环 DFT 与格指数** | `PadicOrbitIndexKit` | 任意素数 $p$ 与次数 $d\ge 1$ 的完备超度量驯分歧扩张 $\mathbb{Q}_p(\sqrt[d]{p})$ 显式构造（含权重极大范数、完备性、剩余域 $\mathbb{F}_p$ 逼近）、一般 Hensel $1$-单位开方与 $d\mid(p-1)$ 本原单位根提升、任意整环循环 DFT 轨道模式提取、对角 $\mathbb{Z}_p$-格相对指数 $p^{\sum e_i}$ 与夹逼定理，以及超度量 $p$-adic 对数级数收敛性（直接服务 `joshi-abc` 等多台非阿基米德任务） |
+| **有限表示数的覆盖下界** | `FiniteCoverageKit` | 用一阶、二阶矩下界超过指定阈值的整数个数，并刻画非零支集下界的等号条件。 |
 
 ---
 
@@ -233,6 +234,11 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 
 - **无三点共线 `2n` 上界与模圆锥曲线下界**：`collinear2D_{symm_12,symm_23,translate,swap}`、`noThreeCollinear_grid_card_le_two_mul`（$|S| \le 2n$）、一般模抛物线 `modParabola_noThreeCollinear`、Erdős 素数下界 **`erdos_noThreeInLine_prime_lower`**（$|S| = p$）与 Hall 模双曲线 **`modHyperbola_noThreeCollinear`**（$|S| = p - 1$）。
 - **Kővári–Sós–Turán 关联界与 Sidon 加性能量**：`bipartite_double_count_ordered_pairs`、**`kovari_sos_turan_k2t_quadratic`**、**`kovari_sos_turan_c4_free_bound`**（$|E| \le |R| + |L|\sqrt{|R|}$）、**`sidon_Icc_card_bound`**（$|A|(|A|-1) \le 2(N-1)$）、**`additive_energy_ge_fourth_div_sumset`** 与精确最小能量 **`sidon_additive_energy_eq`**（$E(A) = 2|A|^2 - |A|$）。
+
+#### [FiniteCoverageKit](./lean/GoldbachCircleToolkit/FiniteCoverageKit.lean)
+
+- `threshold_coverage_bound` 与 `positive_coverage_bound` 用有限一阶、二阶矩给出覆盖数下界，无需除法。
+- `double_support_slack_eq_pairwise_squares` 将下界余量写成支集上两两差的平方和，`support_bound_eq_iff_constant` 给出等号成立的充要条件。
 
 ### B. 工程开发脚本与内部工具书（`scripts/` & `docs/`）
 

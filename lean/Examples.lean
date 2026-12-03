@@ -36,6 +36,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `LargeValuesRankinSieveKit`
 - `LinearProgramPackingDualityKit`
 - `IncidenceCollinearityKit`
+- `FiniteCoverageKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -74,6 +75,7 @@ import GoldbachCircleToolkit.DirichletMomentParityReductionKit
 import GoldbachCircleToolkit.LargeValuesRankinSieveKit
 import GoldbachCircleToolkit.LinearProgramPackingDualityKit
 import GoldbachCircleToolkit.IncidenceCollinearityKit
+import GoldbachCircleToolkit.FiniteCoverageKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -915,6 +917,15 @@ theorem incidenceCollinearityDemo {p : ℕ} (hp : p.Prime)
   ⟨IncidenceCollinearity.erdos_noThreeInLine_prime_lower hp,
     IncidenceCollinearity.kovari_sos_turan_c4_free_bound L R E hE hc4,
     IncidenceCollinearity.sidon_additive_energy_eq hSid⟩
+
+/-- Example 23: bound the number of integers with at least one representation from the first
+and second moments of their natural-number representation counts. -/
+theorem positiveRepresentationCoverageDemo (candidates : Finset ℤ) (count : ℤ → ℕ) :
+    (∑ n ∈ candidates, (count n : ℝ)) ^ 2 ≤
+      ((candidates.filter (fun n => 0 < (count n : ℝ))).card : ℝ) *
+        ∑ n ∈ candidates, (count n : ℝ) ^ 2 :=
+  FiniteCoverage.positive_coverage_bound candidates (fun n => (count n : ℝ))
+    (fun n _ => Nat.cast_nonneg (count n))
 
 end GoldbachCircleToolkitExamples
 
