@@ -60,6 +60,10 @@ def main() -> int:
     ap.add_argument("--cache-lean-path", type=Path, default=None, help="Optional cached LEAN_PATH file")
     ap.add_argument("--elan-home", type=Path, default=Path(os.environ["ELAN_HOME"]) if "ELAN_HOME" in os.environ else None)
     ap.add_argument("--inject-mathlib", action="store_true", help="Insert `import Mathlib` after `import Main` if not already present")
+    # Note (#165): Tier-1 pure-Mathlib modules (`verify.py`) allow ONLY
+    # `propext,Classical.choice,Quot.sound`. Tier-2 conditional GRH modules
+    # (`lean/TwistedPrimeSumGRH/`) and upstream GRH desk proofs additionally allow
+    # `LFunction_eq_zero_re` from the upstream GRH closure.
     ap.add_argument("--allowed-axioms", default="propext,Classical.choice,Quot.sound,LFunction_eq_zero_re",
                     help="Comma-separated allowlist of axioms (use propext,Classical.choice,Quot.sound for pure Mathlib)")
     args = ap.parse_args()

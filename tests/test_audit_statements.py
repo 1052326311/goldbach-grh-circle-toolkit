@@ -174,6 +174,29 @@ class NatSubtractionTests(unittest.TestCase):
         self.assertNotIn("J6", rules("∀ (f : ℕ → ℝ) (n : ℕ), ↑((1 : ℝ) - f n) ≤ (2 : ℂ)"))
         self.assertNotIn("J6", rules("∀ (f : ℕ → ℝ) (n : ℕ), ↑(f n - if n ≤ 3 then f n else (0 : ℝ)) = (0 : ℂ)"))
 
+    def test_guarded_nat_subtraction_is_not_flagged(self):
+        secant = (
+            "theorem log_ge_secant (a b : ℕ) (ha : 1 ≤ a) (hab : a ≤ b) : "
+            "Real.log a + ((b - a : ℕ) : ℝ) / (b : ℝ) ≤ Real.log b"
+        )
+        self.assertNotIn("J6", rules(secant))
+        const_sub = "theorem psum (n : ℕ) (hn : 2 ≤ n) : ((n - 1 : ℕ) : ℝ) + 1 = (n : ℝ)"
+        self.assertNotIn("J6", rules(const_sub))
+        unguarded_const_sub = "theorem bad_psum (n : ℕ) : ((n - 2 : ℕ) : ℝ) ≤ (n : ℝ)"
+        self.assertIn("J6", rules(unguarded_const_sub))
+
+    def test_repo_mode_rejects_non_upstream_root_and_toolkit_subcommand_scans(self):
+        with self.assertRaises(SystemExit) as ctx:
+            with contextlib.redirect_stderr(io.StringIO()):
+                A.main(["repo", str(ROOT)])
+        self.assertEqual(ctx.exception.code, 2)
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = A.main(["toolkit", str(ROOT), "--fail-on", "high"])
+        self.assertEqual(rc, 0)
+        self.assertIn("Toolkit statements scanned:", buf.getvalue())
+
 
 class VacuousRangeTests(unittest.TestCase):
     def test_const_value_folds_casts_and_powers(self):

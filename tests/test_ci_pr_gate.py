@@ -73,7 +73,23 @@ def _make_minimal_repo(root: Path) -> None:
                 "path": "lean/GoldbachCircleToolkit/BaseSampleKit.lean",
                 "import": "GoldbachCircleToolkit.BaseSampleKit",
                 "imports": ["Mathlib"],
-            }
+            },
+            *[
+                {
+                    "id": sid,
+                    "kind": "library",
+                    "stage": "verify",
+                    "summary": f"Synthetic helper {sid}",
+                    "path": f"scripts/{sid}.py",
+                }
+                for sid in (
+                    "check_tool_catalog",
+                    "check_links",
+                    "audit_statements",
+                    "lemma_index",
+                    "decentralized_verifier",
+                )
+            ],
         ],
     }
     (root / "docs" / "tool_catalog.json").write_text(
@@ -131,10 +147,70 @@ class CiPrGateTest(unittest.TestCase):
                 encoding="utf-8",
                 newline="\n",
             )
+            (pr / "docs" / "catalog.d" / "helper_tool.json").write_text(
+                json.dumps(
+                    {
+                        "id": "helper_tool",
+                        "kind": "cli",
+                        "stage": "verify",
+                        "summary": "Helper CLI",
+                        "path": "scripts/helper_tool.py",
+                        "argv": ["python", "scripts/helper_tool.py"],
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+                newline="\n",
+            )
             rep = G.evaluate_pr_trees(base, pr, skip_tests=True)
             self.assertEqual(rep["lane"], G.LANE_INFRA)
             self.assertEqual(rep["final_decision"], G.VERDICT_ESCALATE)
             self.assertFalse(rep["weak_model_can_approve_and_merge"])
+
+    def test_blocks_cross_module_declaration_name_collision(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td) / "base"
+            pr = Path(td) / "pr"
+            _make_minimal_repo(base)
+            shutil.copytree(base, pr)
+
+            # Collides with `GoldbachCircleToolkit.BaseSample.sum_sq_nonneg_demo` (with distinct statement)
+            colliding = (
+                "import Mathlib\n\n"
+                "namespace GoldbachCircleToolkit.BaseSample\n\n"
+                "theorem sum_sq_nonneg_demo (k : ℕ) : k ≤ k + 1 := Nat.le_succ k\n\n"
+                "end GoldbachCircleToolkit.BaseSample\n"
+            )
+            (pr / "lean" / "GoldbachCircleToolkit" / "CollidingKit.lean").write_text(
+                colliding, encoding="utf-8", newline="\n"
+            )
+            (pr / "lean" / "Examples" / "CollidingDemo.lean").write_text(
+                "import GoldbachCircleToolkit.CollidingKit\n"
+                "theorem c_demo : 1 ≤ 2 := GoldbachCircleToolkit.BaseSample.sum_sq_nonneg_demo 1\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            (pr / "docs" / "catalog.d" / "CollidingKit.json").write_text(
+                json.dumps(
+                    {
+                        "id": "CollidingKit",
+                        "kind": "lean",
+                        "stage": "prove",
+                        "summary": "Colliding declaration test",
+                        "path": "lean/GoldbachCircleToolkit/CollidingKit.lean",
+                        "import": "GoldbachCircleToolkit.CollidingKit",
+                        "imports": ["Mathlib"],
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+            rep = G.evaluate_pr_trees(base, pr, skip_tests=True)
+            self.assertEqual(rep["final_decision"], G.VERDICT_BLOCKED)
+            self.assertIn("[CROSS_MODULE_NAME_COLLISION]", "\n".join(rep["problems"]))
 
     def test_blocks_trojan_unicode_and_command_elab_spoofing(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -289,6 +365,22 @@ class CiPrGateTest(unittest.TestCase):
             # Meanwhile main advances with a new privileged script
             subprocess.run([git_exe, "-C", str(repo), "checkout", "main"], check=True, env=env, capture_output=True)
             (repo / "scripts" / "later_infra.py").write_text("print(1)\n", encoding="utf-8", newline="\n")
+            (repo / "docs" / "catalog.d" / "later_infra.json").write_text(
+                json.dumps(
+                    {
+                        "id": "later_infra",
+                        "kind": "cli",
+                        "stage": "verify",
+                        "summary": "Later infra script",
+                        "path": "scripts/later_infra.py",
+                        "argv": ["python", "scripts/later_infra.py"],
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+                newline="\n",
+            )
             subprocess.run([git_exe, "-C", str(repo), "add", "."], check=True, env=env)
             subprocess.run([git_exe, "-C", str(repo), "commit", "-m", "infra"], check=True, env=env, capture_output=True)
             main_head = subprocess.check_output([git_exe, "-C", str(repo), "rev-parse", "HEAD"], text=True, env=env).strip()

@@ -300,7 +300,8 @@ def scan_statement(stmt):
         if re.search(r":\s*[ℝℂℤℚ]", inner):
             continue  # an explicit ℝ/ℂ/ℤ/ℚ term inside: the subtraction is not in ℕ
         if re.search(r"\s-\s", "".join(c if d == 0 else " " for d, c in _depth_map(inner))):
-            add("J6", MEDIUM, m.start())
+            if not _j6_subtraction_is_guarded(flat, inner):
+                add("J6", MEDIUM, m.start())
         elif re.search(r"\s/\s", "".join(c if d == 0 else " " for d, c in _depth_map(inner))):
             add("J7", LOW, m.start())
     for m in re.finditer(r":\s*ℕ\s*\)\s*:\s*[ℝℂℤ]", flat):
@@ -313,7 +314,8 @@ def scan_statement(stmt):
         end = k + 1
         while k >= 0 and flat[k] not in "():":
             k -= 1
-        if k < 0 or flat[k] != "(" or " - " not in flat[k + 1:end]:
+        sub_expr = flat[k + 1:end] if k >= 0 else ""
+        if k < 0 or flat[k] != "(" or " - " not in sub_expr:
             continue
         if wrapped:
             j = k - 1
@@ -322,7 +324,8 @@ def scan_statement(stmt):
             if j < 0 or flat[j] != "(":
                 continue
             k = j
-        add("J6", MEDIUM, k)
+        if not _j6_subtraction_is_guarded(flat, sub_expr):
+            add("J6", MEDIUM, k)
 
     for m in re.finditer(r"(?:/|⁻¹)", flat):
         if m.group(0) == "/":
@@ -348,6 +351,51 @@ def scan_statement(stmt):
         add("J13", LOW, m.start())
     findings += scan_ranges(flat)
     return findings
+
+
+def _strip_nat_cast_annot(expr):
+    s = _unwrap(expr.strip())
+    s = re.sub(r":\s*ℕ\s*$", "", s).strip()
+    return _unwrap(s)
+
+
+def _j6_subtraction_is_guarded(flat, sub_inner):
+    """Return True if a natural subtraction `b - a` inside `flat` is explicitly guarded
+    by `a ≤ b` / `a < b` / `b ≥ a` / `b > a` (or `C ≤ b` with constant `C >= a` for `b - const`).
+    """
+    parts = _top_split(_strip_nat_cast_annot(sub_inner), "-")
+    if len(parts) != 2:
+        return False
+    lhs = _strip_nat_cast_annot(parts[0])
+    rhs = _strip_nat_cast_annot(parts[1])
+    ident_re = re.compile(r"[A-Za-z_][\w'₀-₉]*")
+    if not ident_re.fullmatch(lhs):
+        return False
+
+    # Case 1: variable-minus-variable `b - a` guarded by `a ≤ b`, `a < b`, `b ≥ a`, `b > a`, or `a + k ≤ b`
+    if ident_re.fullmatch(rhs):
+        b_esc, a_esc = re.escape(lhs), re.escape(rhs)
+        direct_guard = re.compile(
+            rf"(?<![\w']){a_esc}\s*(?:\+\s*\d+\s*)?(?:≤|<)\s*{b_esc}(?![\w'])(?!\s*[+\-*/^])"
+            rf"|(?<![\w']){b_esc}\s*(?:≥|>)\s*{a_esc}(?![\w'])(?!\s*[+\-*/^])"
+        )
+        return bool(direct_guard.search(flat))
+
+    # Case 2: variable-minus-constant `b - c` guarded by `C ≤ b` / `C < b` / `b ≥ C` / `b > C`
+    c_val = const_value(rhs, nat=True)
+    if c_val is not None:
+        b_esc = re.escape(lhs)
+        for gm in re.finditer(
+            rf"(\d+)\s*(≤|<)\s*{b_esc}(?![\w'])|(?<![\w']){b_esc}\s*(≥|>)\s*(\d+)",
+            flat,
+        ):
+            if gm.group(1) is not None:
+                bound = int(gm.group(1)) + (1 if gm.group(2) == "<" else 0)
+            else:
+                bound = int(gm.group(4)) + (1 if gm.group(3) == ">" else 0)
+            if bound >= c_val:
+                return True
+    return False
 
 
 def _depth_map(text):
@@ -893,8 +941,53 @@ def cmd_fetch(args):
     return []
 
 
+def cmd_toolkit(args):
+    root = Path(args.root)
+    lean_files = []
+    for sub in ("lean/GoldbachCircleToolkit", "lean/TwistedPrimeSumGRH", "lean/Examples"):
+        d = root / sub
+        if d.is_dir():
+            lean_files.extend(sorted(p for p in d.glob("*.lean") if p.is_file()))
+    ex_main = root / "lean" / "Examples.lean"
+    if ex_main.is_file():
+        lean_files.append(ex_main)
+    if not lean_files:
+        print(f"ERROR: no toolkit Lean files found under {root / 'lean'}", file=sys.stderr)
+        raise SystemExit(2)
+
+    allf = []
+    total_stmts = 0
+    for p in lean_files:
+        rel = p.relative_to(root).as_posix()
+        src = p.read_text(encoding="utf-8", errors="replace")
+        for name, stmt in statements_in_file(src):
+            total_stmts += 1
+            fs = scan_statement(stmt)
+            for f in fs:
+                print(f"{rel}:{name}: [{f['severity']}] {f['rule']} … {f['excerpt']}")
+            allf += fs
+    sev_counts = Counter(f["severity"] for f in allf)
+    print(
+        f"Toolkit statements scanned: {total_stmts} across {len(lean_files)} files "
+        f"(HIGH={sev_counts.get(HIGH, 0)}, MEDIUM={sev_counts.get(MEDIUM, 0)}, LOW={sev_counts.get(LOW, 0)})."
+    )
+    return allf
+
+
 def cmd_repo(args):
     root = Path(args.root)
+    if (
+        not (root / "research" / "gaps.json").is_file()
+        and not (root / "lean" / "Conjectures").is_dir()
+        and not args.details
+    ):
+        print(
+            f"ERROR: `repo` mode expects an upstream goldbach-proofs checkout "
+            f"(missing research/gaps.json and lean/Conjectures/ under {root}). "
+            f"To audit this toolkit repository, run: python scripts/audit_statements.py toolkit {args.root}",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
     open_ids, plain_to_ids, plain_of = None, defaultdict(list), {}
     if args.tasks:
         data = json.loads(Path(args.tasks).read_text(encoding="utf-8"))
@@ -1062,11 +1155,13 @@ def main(argv=None):
     r = sub.add_parser("repo", parents=[gate]); r.add_argument("root")
     r.add_argument("--tasks"); r.add_argument("--catalogue"); r.add_argument("--json"); r.add_argument("--md")
     r.add_argument("--details", help="directory of task records saved by `fetch`")
+    tk = sub.add_parser("toolkit", parents=[gate])
+    tk.add_argument("root", nargs="?", default=".", help="toolkit repository root (default: .)")
     g = sub.add_parser("fetch"); g.add_argument("--tasks", required=True); g.add_argument("--out", required=True)
     g.add_argument("--site", default=DEFAULT_SITE); g.add_argument("--delay", type=float, default=1.0)
     args = ap.parse_args(argv)
     res = {"text": cmd_text, "file": cmd_file, "proofs": cmd_proofs, "repo": cmd_repo,
-           "fetch": cmd_fetch}[args.cmd](args)
+           "toolkit": cmd_toolkit, "fetch": cmd_fetch}[args.cmd](args)
     if args.fail_on and args.cmd != "proofs":
         bad = {HIGH} if args.fail_on == "high" else {HIGH, MEDIUM}
         if any(x.get("severity") in bad for x in res):

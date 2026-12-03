@@ -596,6 +596,42 @@ def detect_structural_tautology(stmt: str, audit_mod: Any, lemma_mod: Any) -> st
     return None
 
 
+def scan_public_decl_names(raw_src: str, lemma_mod: Any) -> list[tuple[str, int]]:
+    """Return `[(qualified_name, line_no)]` for every non-private declaration (`def`, `abbrev`,
+    `theorem`, `lemma`, `structure`, `inductive`, `class`, `opaque`) in `raw_src`.
+    Used to block cross-module declaration collisions (#162) such as duplicate `omega3`.
+    """
+    clean = lemma_mod.blank_comments(raw_src)
+    events = [(m.start(), "scope", m.group(1), m.group(2)) for m in lemma_mod.SCOPE.finditer(clean)]
+    events += [(m.start(), "decl", m) for m in lemma_mod.DECL.finditer(clean)]
+    events.sort(key=lambda e: e[0])
+    stack: list[tuple[str, str]] = []
+    out: list[tuple[str, int]] = []
+    line_starts = [0] + [i + 1 for i, c in enumerate(clean) if c == "\n"]
+
+    for ev in events:
+        if ev[1] == "scope":
+            kw, arg = ev[2], ev[3]
+            if kw == "namespace" and arg:
+                stack.append(("ns", arg))
+            elif kw == "section":
+                stack.append(("sec", arg))
+            elif kw == "end" and stack:
+                stack.pop()
+            continue
+        m = ev[2]
+        mods, kind, name = m.group(1), m.group(2), m.group(3)
+        if "private" in mods or kind == "instance":
+            continue
+        if name.startswith("_root_."):
+            full = name[len("_root_."):]
+        else:
+            full = ".".join([a for k, a in stack if k == "ns"] + [name])
+        line_no = 1 + sum(1 for ls in line_starts[1:] if ls <= m.start())
+        out.append((full, line_no))
+    return out
+
+
 def _load_all_catalog_paths(root: Path) -> set[str]:
     paths: set[str] = set()
     mono = root / "docs" / "tool_catalog.json"
@@ -719,6 +755,18 @@ def run_gate4_math_quality_and_dedup(
 
     catalog_paths = _load_all_catalog_paths(pr_root)
 
+    # Cross-module exported declaration collision check (#162): index all non-private
+    # declarations across unchanged `GoldbachCircleToolkit/*.lean` files in `pr_root`.
+    existing_decl_owners: dict[str, tuple[str, int]] = {}
+    pr_kit_dir = pr_root / "lean" / "GoldbachCircleToolkit"
+    if pr_kit_dir.is_dir():
+        for lf in sorted(pr_kit_dir.glob("*.lean")):
+            rel_lf = lf.relative_to(pr_root).as_posix()
+            if rel_lf in changed_rel_set:
+                continue
+            for qname, lno in scan_public_decl_names(lf.read_text(encoding="utf-8", errors="replace"), L):
+                existing_decl_owners.setdefault(qname, (rel_lf, lno))
+
     # 2. Inspect each added/modified kit in `pr_root`
     for item in changed_kits:
         rel = item["path"]
@@ -726,6 +774,16 @@ def run_gate4_math_quality_and_dedup(
         fpath = pr_root / rel
         mod_name = ".".join(fpath.relative_to(pr_root / "lean").with_suffix("").parts)
         raw = fpath.read_text(encoding="utf-8", errors="replace")
+
+        if rel.startswith("lean/GoldbachCircleToolkit/"):
+            for qname, lno in scan_public_decl_names(raw, L):
+                if qname in existing_decl_owners and existing_decl_owners[qname][0] != rel:
+                    prev_rel, prev_lno = existing_decl_owners[qname]
+                    problems.append(
+                        f"[CROSS_MODULE_NAME_COLLISION] {rel}:{lno} declares `{qname}`, colliding with {prev_rel}:{prev_lno} (#162)"
+                    )
+                else:
+                    existing_decl_owners[qname] = (rel, lno)
 
         decls, local_defs = L.scan_module(mod_name, raw)
         pub_decls = [d for d in decls if not d["private"]]
