@@ -160,7 +160,7 @@ def main() -> int:
     ap.add_argument(
         "--coexistence-check",
         action="store_true",
-        help="Run an explicit standalone simultaneous-import coexistence probe across all discovered modules (#162; increases peak RSS on <12 GiB hosts)",
+        help="Run an extra standalone simultaneous-import probe across all discovered modules before `_AxiomAudit.lean` (#162; omitted by default to avoid a second multi-module import pass)",
     )
     args = ap.parse_args()
 

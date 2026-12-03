@@ -313,15 +313,83 @@ class CiPrGateTest(unittest.TestCase):
             self.assertIn("GoldbachCircleToolkitExamples.shared_demo", problems)
 
     def test_verify_py_creates_examples_olean_parent_and_exposes_coexistence_flag(self) -> None:
+        import importlib.util
         import subprocess
         import sys
+        from unittest import mock
 
         help_out = subprocess.check_output(
             [sys.executable, str(REPO_ROOT / "verify.py"), "--help"], text=True
         )
         self.assertIn("--coexistence-check", help_out)
-        verify_src = (REPO_ROOT / "verify.py").read_text(encoding="utf-8")
-        self.assertIn("out_olean.parent.mkdir(parents=True, exist_ok=True)", verify_src)
+
+        # Behavioral fixture test: execute `verify.main()` against a synthetic repo containing
+        # `lean/GoldbachCircleToolkit/FixtureKit.lean` AND `lean/Examples/FixtureDemo.lean`,
+        # asserting `out_olean.parent` (`build_dir/Examples`) exists BEFORE `lean -o` runs.
+        with tempfile.TemporaryDirectory() as td:
+            fake_repo = Path(td) / "repo"
+            fake_proj = Path(td) / "lean_proj"
+            (fake_repo / "lean" / "GoldbachCircleToolkit").mkdir(parents=True)
+            (fake_repo / "lean" / "Examples").mkdir(parents=True)
+            fake_proj.mkdir(parents=True)
+            (fake_proj / "lean-toolchain").write_text("leanprover/lean4:v4.36.0\n", encoding="utf-8", newline="\n")
+            (fake_repo / "verify.py").write_bytes((REPO_ROOT / "verify.py").read_bytes())
+            (fake_repo / "lean" / "GoldbachCircleToolkit" / "FixtureKit.lean").write_text(
+                "import Mathlib\ntheorem fk : True := trivial\n", encoding="utf-8", newline="\n"
+            )
+            (fake_repo / "lean" / "Examples" / "FixtureDemo.lean").write_text(
+                "import GoldbachCircleToolkit.FixtureKit\ntheorem fd : True := fk\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+
+            spec = importlib.util.spec_from_file_location("_fake_verify", fake_repo / "verify.py")
+            assert spec and spec.loader
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+
+            for extra_args, expect_coexist in (([], False), (["--coexistence-check"], True)):
+                seen_coexist = False
+                built_oleans: list[Path] = []
+
+                def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+                    nonlocal seen_coexist
+                    if "-o" in cmd:
+                        out_o = Path(cmd[cmd.index("-o") + 1])
+                        self.assertTrue(
+                            out_o.parent.is_dir(),
+                            f"olean parent directory must exist before lean -o runs: {out_o}",
+                        )
+                        out_o.write_bytes(b"olean")
+                        built_oleans.append(out_o)
+                        return subprocess.CompletedProcess(cmd, 0, "", "")
+                    target = str(cmd[-1])
+                    if target.endswith("_AllToolkitCoexistence.lean"):
+                        seen_coexist = True
+                        co_txt = Path(target).read_text(encoding="utf-8")
+                        self.assertIn("import Examples.FixtureDemo", co_txt)
+                        return subprocess.CompletedProcess(cmd, 0, "", "")
+                    if target.endswith("_AxiomAudit.lean"):
+                        return subprocess.CompletedProcess(
+                            cmd,
+                            0,
+                            "AXIOMS\tGoldbachCircleToolkit.FixtureKit\tpublic\tfk\tpropext\n"
+                            "AXIOMS\tExamples.FixtureDemo\tpublic\tfd\tpropext\n"
+                            "AUDIT\tdeclarations=2\tmodules=2\n",
+                            "",
+                        )
+                    raise AssertionError(f"Unexpected subprocess.run call: {cmd}")
+
+                argv = ["verify.py", "--project", str(fake_proj), *extra_args]
+                with (
+                    mock.patch.object(sys, "argv", argv),
+                    mock.patch.object(mod.subprocess, "check_output", return_value="fake_lean_path\n"),
+                    mock.patch.object(mod.subprocess, "run", side_effect=fake_run),
+                ):
+                    rc = mod.main()
+                self.assertEqual(rc, 0)
+                self.assertEqual(seen_coexist, expect_coexist)
+                self.assertTrue(any(p.parent.name == "Examples" for p in built_oleans))
 
     def test_blocks_trojan_unicode_and_command_elab_spoofing(self) -> None:
         with tempfile.TemporaryDirectory() as td:
