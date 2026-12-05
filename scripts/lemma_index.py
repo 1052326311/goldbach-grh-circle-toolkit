@@ -33,6 +33,9 @@ Usage:
   lemma_index.py related INDEX (--statement TEXT | --name NAME | --file DRAFT.lean | --keys NAME ...)
                                [--defs] [--limit N] [--min-score X] [--exclude REGEX] [--json]
       existing theorems that use the same concepts as a draft, however it is phrased
+  lemma_index.py dupcheck BASE HEAD [PATH ...] [--flag X] [--json | --md]
+      for each public theorem HEAD adds to a toolkit module, the closest theorems already
+      in BASE (the report pr-auto-gate prints; see docs/tooling/RELATED_DUPLICATE_CHECK.md)
   lemma_index.py canonical INDEX (--name FULLNAME | --statement TEXT)
       every copy of one statement, cheapest public copy first
   lemma_index.py stats INDEX
@@ -776,6 +779,12 @@ UNFOLD_FACTOR, UNFOLD_DEPTH = 0.5, 2
 WORD_SHARE = 0.25
 SAME_NAME_BONUS = 0.5  # an equal short name closes half the gap to 1
 RANGE_FACTOR = 0.9  # a finite-range certificate is a weaker match for an unbounded draft
+# A fingerprint (see `fingerprints`) shared with a candidate counts FP_RARE / (number of
+# indexed theorems with that fingerprint), at most 1, times its role weight; together the
+# shared fingerprints close up to FP_SHARE of the gap between the concept score and 1.
+FP_RARE = 3
+FP_SHARE = 0.5
+FP_FULL_SIZE = 6  # a shorter fingerprint (`‖ _ ‖ ≤ 1`) counts size / FP_FULL_SIZE of its share
 
 _SIMPLE = re.compile(r"[^\W\d][\w'₀-₉]*")
 _TOKEN = re.compile(r"[^\W\d][\w'.₀-₉]*[\w'₀-₉]|[^\W\d]")
@@ -895,6 +904,207 @@ def shape_features(text):
     return {f"~{a}{b}" for a, b in zip(syms, syms[1:])}
 
 
+# ---------------------------------------------------------------------------
+# Fingerprints: the shape of a statement with its names abstracted
+#
+# Two kits that prove the same fact seldom use the same constants: one counts
+# `(dyadicQuadDiag L).card`, the other `zeroShiftCount (Finset.Icc 1 L)`. What they
+# share is the shape of the conclusion, here `= 2 * L ^ 2 - L`. A fingerprint is a
+# piece of a statement written as tokens, in which variables and the project's own
+# definitions become `_` (a project function applied to arguments is one `_`),
+# Mathlib names keep their last component, casts and type ascriptions are dropped,
+# and numerals are kept. The pieces are the whole conclusion (`C:`), each conjunct of
+# it (`R:`), each side of a relation in it (`S:`) and each hypothesis (`H:`).
+
+_FP_TOKEN = re.compile(r"⁻¹|\d+(?:\.\d+)?|[^\W\d][\w'.₀-₉!?]*[\w'₀-₉!?]|[^\W\d]|\.\.|:=|=>|[^\s\w]")
+_FP_BINDER_HEAD = re.compile(r"[∀∃∫∑∏⨆⨅⋃⋂λ]|(?<![\w'.])fun(?![\w'])")
+_FP_QUANT = re.compile(r"(?<![\w'.])(∀|∃!?)\s[^,]*,")
+_FP_BIG = {"∑", "∏", "∑'", "∏'", "∫", "∫⁻", "⨆", "⨅", "⋃", "⋂"}
+_FP_OPEN, _FP_CLOSE = ("(", "[", "{", "⟨"), (")", "]", "}", "⟩")
+_FP_RELATIONS = ("=", "≠", "≤", "<", "≥", ">", "↔", "∣")
+FP_MIN_TOKENS = 3  # a fingerprint needs this many tokens besides `_` and brackets
+# Tokens that say nothing about the mathematics on their own: a fingerprint made only
+# of these and `_` (`_ ≤ _ ∧ _ ≤ _`) is skipped, and a hypothesis must contain one of
+# the relations or connectives (a data binder such as `Fin 4 → ℤ` is not a hypothesis).
+_FP_PLAIN = {"_", ",", "=", "≠", "≤", "<", "≥", ">", "↔", "∧", "∨", "¬", "→", "∀", "∃", "∃!",
+             "+", "-", "*", "/", "^", "•", "∘", ":=", "=>", "↦", "fun", "in", ".."}
+_FP_PROP = {"=", "≠", "≤", "<", "≥", ">", "↔", "∣", "∈", "∉", "⊆", "⊂", "¬", "∧", "∨", "∀", "∃", "∃!"}
+FP_ROLES = {"C": 1.0, "R": 1.0, "S": 1.0, "H": 0.5}
+
+
+def _drop_ascriptions(s):
+    """`(e : T)` becomes `(e)` at every depth; a group that starts a binder
+    (`(∫ t : ℝ in a..b, f t)`, `(∀ x : ℕ, P x)`) is kept whole."""
+    out, i = [], 0
+    while i < len(s):
+        if s[i] != "(":
+            out.append(s[i])
+            i += 1
+            continue
+        e = A._close_of(s, i)
+        if e < 0:
+            out.append(s[i:])
+            break
+        inner, depth = s[i + 1:e], 0
+        for k, ch in enumerate(inner):
+            if ch in A.OPEN:
+                depth += 1
+            elif ch in A.CLOSE:
+                depth -= 1
+            elif ch == ":" and depth == 0 and inner[k + 1:k + 2] != "=" and inner[k - 1:k] != ":":
+                if not _FP_BINDER_HEAD.search(inner[:k]):
+                    inner = inner[:k]
+                break
+        out.append("(" + _drop_ascriptions(inner) + ")")
+        i = e + 1
+    return "".join(out)
+
+
+def _match_back(toks, end):
+    """Index of the bracket that opens the group closed at `toks[end]`."""
+    depth = 0
+    for k in range(end, -1, -1):
+        if toks[k] in _FP_CLOSE:
+            depth += 1
+        elif toks[k] in _FP_OPEN:
+            depth -= 1
+            if depth == 0:
+                return k
+    return -1
+
+
+def _fp_unwrap(toks):
+    """`toks` without brackets around the whole of it."""
+    while len(toks) >= 2 and toks[-1] in _FP_CLOSE and _match_back(toks, len(toks) - 1) == 0:
+        toks = toks[1:-1]
+    return toks
+
+
+def _fp_tokens(text, bound, project):
+    """`text` as fingerprint tokens (see above)."""
+    text = _FP_QUANT.sub(lambda m: m.group(1) + " ,", _drop_ascriptions(text.replace("↑", " ")))
+    toks = []
+    for m in _FP_TOKEN.finditer(text):
+        t = m.group(0)
+        if t == "ˣ" or t == "⁻¹" or t[0].isdigit():
+            toks.append(t)
+        elif t[0].isalpha() or t[0] == "_":
+            parts = [p for p in t.split(".") if p]
+            if not parts:
+                continue
+            if text[m.start() - 1:m.start()] == ".":  # a field: `(s.filter p).card`
+                toks.append("." + parts[-1])
+            elif (parts[0] in bound or parts[0][:1].islower() and len(parts) > 1
+                  or len(parts) == 1 and (_HYP_NAME.fullmatch(t) or len(t) == 1 and t not in LETTER_FEATURES)):
+                toks.append("_")  # a variable, possibly with dot notation: `P.card`
+                toks.extend("." + p for p in parts[1:])
+            elif parts[-1] in project:
+                toks.append("_")
+            else:
+                toks.append(FEATURE_ALIASES.get(parts[-1].lower(), parts[-1]))
+        elif t != ".":
+            toks.append(t)
+    out, i = [], 0  # big operators lose their binders, integrals keep their interval
+    while i < len(toks):
+        t = toks[i]
+        if t in _FP_BIG:
+            depth, j = 0, i + 1
+            while j < len(toks) and not (toks[j] == "," and depth == 0):
+                depth += (toks[j] in _FP_OPEN) - (toks[j] in _FP_CLOSE)
+                j += 1
+            if j < len(toks):
+                seg = toks[i + 1:j]
+                out.append(t)
+                if t.startswith("∫") and "in" in seg:
+                    out.extend(seg[seg.index("in"):] + [","])
+                i = j + 1
+                continue
+        out.append(t)
+        i += 1
+    changed = True
+    while changed:  # `_ _` and `_ (…)` are one `_`; `(x)` and `((…))` lose a bracket pair
+        changed, toks, out = False, out, []
+        for t in toks:
+            if t == "_" and out and out[-1] == "_":
+                changed = True
+                continue
+            if t.startswith(".") and len(t) > 1 and out and out[-1].startswith("_"):
+                out[-1] += t
+                changed = True
+                continue
+            out.append(t)
+            if t in _FP_CLOSE:
+                k = _match_back(out, len(out) - 1)
+                if k >= 1 and out[k - 1] == "_":
+                    del out[k:]
+                    changed = True
+                elif k >= 0 and len(out) - k == 3:
+                    out[k:] = [out[k + 1]]
+                    changed = True
+                elif k >= 1 and out[k - 1] == "¬" and len(_fp_split(out[k + 1:-1], ("∧", "∨", "→", "↔"))) == 1:
+                    out[k:] = out[k + 1:-1]  # `¬ (a ∣ b)` is `¬ a ∣ b`
+                    changed = True
+                elif k >= 0 and out[k + 1] in _FP_OPEN and _match_back(out, len(out) - 2) == k + 1:
+                    out[k:] = out[k + 1:-1]
+                    changed = True
+    return out
+
+
+def _fp_split(toks, seps):
+    """`toks` cut at its depth-0 tokens in `seps`."""
+    depth, parts, cur = 0, [], []
+    for t in toks:
+        depth += (t in _FP_OPEN or t == "if") - (t in _FP_CLOSE or t == "then")  # `if a = b then`
+        if depth == 0 and t in seps:
+            parts.append(cur)
+            cur = []
+        else:
+            cur.append(t)
+    parts.append(cur)
+    return parts
+
+
+def _fp_size(toks):
+    return sum(1 for t in toks if t not in ("_", ",") and t not in _FP_OPEN and t not in _FP_CLOSE)
+
+
+def fingerprints(stmt, project=frozenset()):
+    """{fingerprint: role weight} of a statement; `project` holds the short names of
+    the project's definitions (they are abstracted like variables)."""
+    concl, premises = split_statement(stmt)
+    bound = bound_names(stmt)
+    out = {}
+
+    def add(tag, toks):
+        toks = _fp_unwrap(toks)
+        if (_fp_size(toks) >= FP_MIN_TOKENS
+                and any(t not in _FP_PLAIN and t not in _FP_OPEN and t not in _FP_CLOSE for t in toks)
+                and (tag != "H" or any(t in _FP_PROP for t in toks))):
+            out.setdefault(f"{tag}:{' '.join(toks)}", FP_ROLES[tag])
+
+    c = _fp_unwrap(_fp_tokens(stmt[concl:], bound, project))
+    while len(c) >= 2 and c[0] in ("∀", "∃", "∃!") and c[1] == ",":
+        c = _fp_unwrap(c[2:])
+    parts = []
+    for conj in _fp_split(c, ("∧",)):
+        conj = _fp_unwrap(conj)
+        sides = _fp_split(conj, _FP_RELATIONS)
+        if len(sides) == 2:  # brackets around a whole side are optional: `(∑ …) = x` is `∑ … = x`
+            rel = conj[len(sides[0])]
+            sides = [_fp_unwrap(x) for x in sides]
+            conj = sides[0] + [rel] + sides[1]
+            for side in sides:
+                add("S", side)
+        parts.append(conj)
+    if len(parts) > 1:
+        for conj in parts:
+            add("R", conj)
+    add("C", [t for k, conj in enumerate(parts) for t in (["∧"] if k else []) + conj])
+    for p in premises:
+        add("H", _fp_tokens(p, bound, project))
+    return out
+
+
 def statement_features(stmt, concl=None):
     """[conclusion features, features found only in the hypotheses, the features that
     may name a project definition] of a statement. The conclusion also carries its
@@ -998,6 +1208,24 @@ class Related:
             wdf.update(ws)
         self.postings = {f: (ids[f], weights[f]) for f in ids}
         self._widf = {w: math.log((n + 1) / (k + 1)) + 1.0 for w, k in wdf.items()}
+        self.project = frozenset(d["name"].split(".")[-1] for d in index["defs"])
+        self.fps, self.fp_postings = [], defaultdict(list)
+        if not defs:
+            for ci, c in enumerate(self.cands):
+                fp = fingerprints(c["statement"], self.project)
+                self.fps.append(fp)
+                for f in fp:
+                    self.fp_postings[f].append(ci)
+        self._position = {id(c): ci for ci, c in enumerate(self.cands)}
+
+    def fingerprints_of(self, stmt=None, extra_project=(), candidate=None):
+        """Fingerprints of a draft statement (whose file defines `extra_project`), or of
+        an indexed candidate."""
+        if candidate is not None and id(candidate) in self._position and self.fps:
+            return self.fps[self._position[id(candidate)]]
+        if stmt is None:
+            return {}
+        return fingerprints(stmt, self.project | set(extra_project))
 
     def _base(self, c):
         """(conclusion features, hypothesis features, unfoldable features) of a candidate."""
@@ -1086,11 +1314,12 @@ class Related:
         return {f: r * self.idf(f) for f, r in roles.items()}, concepts
 
     def rank(self, concl, hyps, unfold, look, name="", exclude=None, limit=10, min_score=0.0, keys=False,
-             bounded=True):
+             bounded=True, fps=None):
         """[(score, candidate, shared features)] best first; the score is in [0, 1].
         With `keys` the query is a handful of names, and the score is mostly how much
         of their weight a candidate contains (Jaccard only breaks ties). When the query
-        is not `bounded`, finite-range certificates are scaled by RANGE_FACTOR."""
+        is not `bounded`, finite-range certificates are scaled by RANGE_FACTOR. `fps` are
+        the query's fingerprints; shared ones raise the score (FP_RARE, FP_SHARE)."""
         qv, concepts = self.vector(concl, hyps, unfold, look)
         # Weighted Jaccard: shared weight / total weight. Features no indexed statement
         # uses (typically the draft's own definition names, already unfolded above)
@@ -1107,8 +1336,17 @@ class Related:
         qw = {w: self._widf.get(w, self._idf_unseen) for w in qwords}
         qwn = math.sqrt(sum(v * v for v in qw.values())) or 1.0
         qshort = name.lower() if meaningful_name(name) else None
+        misses, fp_hits = {}, defaultdict(list)  # per candidate: product of (1 - share), shared fingerprints
+        for f, role in (fps or {}).items():
+            post = self.fp_postings.get(f)
+            if post:
+                share = role * min(1.0, FP_RARE / len(post)) * min(1.0, _fp_size(f[2:].split()) / FP_FULL_SIZE)
+                for ci in post:
+                    misses[ci] = misses.get(ci, 1.0) * (1.0 - share)
+                    fp_hits[ci].append((share, f))
         scored = []
-        for ci, shared in mins.items():
+        for ci in set(mins) | set(misses):
+            shared = mins.get(ci, 0.0)
             c = self.cands[ci]
             if exclude and exclude(c):
                 continue
@@ -1119,6 +1357,8 @@ class Related:
                 cws = self.words[ci]
                 cwn = math.sqrt(sum(self._widf[w] ** 2 for w in cws)) or 1.0
                 s = (1 - WORD_SHARE) * s + WORD_SHARE * sum(qw[w] * self._widf[w] for w in qw if w in cws) / (qwn * cwn)
+            if ci in misses:
+                s += FP_SHARE * (1.0 - misses[ci]) * (1 - s)
             same = qshort is not None and c["name"].split(".")[-1].lower() == qshort
             if same:
                 s += SAME_NAME_BONUS * (1 - s)
@@ -1132,7 +1372,8 @@ class Related:
             c = self.cands[ci]
             cv, _ = self.vector(*self._base(c), self.lookup_in_module(c["module"]))
             shared = sorted((f for f in qv if f in cv), key=lambda f: -qv[f] * cv[f])[:8]
-            out.append((round(s, 3), c, (["same name"] if same else []) + shared))
+            shapes = [f"shape {f[2:]}" for _, f in sorted(fp_hits.get(ci, ()), key=lambda t: (-t[0], t[1]))[:2]]
+            out.append((round(s, 3), c, (["same name"] if same else []) + shapes + shared))
         return out
 
 
@@ -1193,7 +1434,8 @@ def related(index, statement=None, name=None, path=None, keys=None, defs=False, 
             fc, fh, fu = statement_features(d["statement"])
             hits = e.rank(fc, fh, fu, e.lookup_for_draft(file_defs, imports), name=d["name"].split(".")[-1],
                           exclude=excluder(skip_modules=own), limit=limit, min_score=min_score,
-                          bounded=bool(bounded_ranges(d["statement"])))
+                          bounded=bool(bounded_ranges(d["statement"])),
+                          fps=e.fingerprints_of(d["statement"], {x["name"].split(".")[-1] for x in dfs}))
             groups.append({"query": d["name"], "line": d["line"], "kind": "theorem", "hits": hits})
         if defs:
             for d in dfs:
@@ -1214,17 +1456,20 @@ def related(index, statement=None, name=None, path=None, keys=None, defs=False, 
                              "(give the full name, or a suffix that is unique)")
         hits = e.rank(*e._base(target), e.lookup_in_module(target["module"]), name=target["name"].split(".")[-1],
                       exclude=excluder(skip=target), limit=limit, min_score=min_score,
-                      bounded=bool(target.get("ranges")))
+                      bounded=bool(target.get("ranges")),
+                      fps=None if defs else e.fingerprints_of(target["statement"], candidate=target))
         return [{"query": target["name"], "line": target["line"], "kind": "def" if defs else "theorem", "hits": hits}]
     if statement is not None:
         stmt = normalize_statement(statement)
         fc, fh, fu = statement_features(stmt)
         label, bounded = statement, bool(bounded_ranges(stmt))
+        fps = None if defs else e.fingerprints_of(stmt)
     else:
         fc, label = sorted(text_features(" ".join(keys or []))), " ".join(keys or [])
         fh, fu, bounded = [], fc, True  # the user named these keys: look each one up
+        fps = None
     hits = e.rank(fc, fh, fu, e.lookup_for_draft(), exclude=excluder(), limit=limit, min_score=min_score,
-                  keys=statement is None, bounded=bounded)
+                  keys=statement is None, bounded=bounded, fps=fps)
     return [{"query": label, "line": None, "kind": "def" if defs else "theorem", "hits": hits}]
 
 
@@ -1252,6 +1497,243 @@ def describe_related(index, score, c, shared, width=200):
             f"      {stmt}\n"
             f"      shared: {', '.join(shared) if shared else '-'}\n"
             f"      {permalink(index, m, c['line'])}")
+
+
+# ---------------------------------------------------------------------------
+# Duplicate check for a pull request
+#
+# For every public theorem that a pull request adds to a toolkit module, or whose
+# statement it changes, `duplicate_check` lists the DUP_TOP theorems already on the
+# base branch that `related` ranks highest, outside the theorem's own module and
+# outside Examples. A theorem is flagged when its best neighbour scores at least
+# DUP_FLAG. The cutoff was calibrated on pull requests that restated results already
+# on main (see docs/tooling/RELATED_DUPLICATE_CHECK.md). A flag means "read these two
+# side by side", not "duplicate". `lean_confirmation_source` writes a Lean file that
+# tries to prove each flagged theorem from its neighbour with a few cheap tactics; a
+# proof is evidence of a restatement, a failure is no evidence of anything.
+
+DUP_FLAG = 0.45
+DUP_TOP = 3
+DUP_ROOTS = ("lean/GoldbachCircleToolkit/", "lean/TwistedPrimeSumGRH/")
+DUP_INCLUDE = ("GoldbachCircleToolkit.", "TwistedPrimeSumGRH.")
+DUP_CONFIRM_MAX = 6  # flagged pairs sent to Lean per pull request
+DUP_CONFIRM_HEARTBEATS = 200000  # per attempt
+DUP_CONFIRM_ATTEMPTS = ("exact", "simpa", "simpa-unfold", "exact?")
+
+
+def _defs_in(stmt, by_short):
+    """Full names of the definitions (from `by_short`, short name -> full name) that
+    `stmt` mentions; bound variables and hypothesis names are not definitions."""
+    out, bound = [], bound_names(stmt)
+    for tok in _TOKEN.findall(stmt):
+        if tok in bound or tok.split(".")[0] in bound or _HYP_NAME.fullmatch(tok):
+            continue
+        full = by_short.get(tok.split(".")[-1])
+        if full and full not in out:
+            out.append(full)
+    return out
+
+
+def module_of_path(rel):
+    """`lean/GoldbachCircleToolkit/Foo.lean` -> `GoldbachCircleToolkit.Foo`."""
+    parts = Path(rel).with_suffix("").parts
+    return ".".join(parts[1:] if parts and parts[0] == "lean" else parts)
+
+
+def changed_theorems(base_src, pr_src, mod="M"):
+    """Public theorems of `pr_src` that `base_src` does not have with the same statement
+    (a new name, or an old name whose statement changed)."""
+    old = {d["name"]: d["statement"] for d in scan_module(mod, base_src or "")[0] if not d["private"]}
+    return [d for d in scan_module(mod, pr_src)[0]
+            if not d["private"] and old.get(d["name"]) != d["statement"]]
+
+
+def duplicate_check(base_root, pr_root, paths, index=None, flag=DUP_FLAG, top=DUP_TOP):
+    """Related-results report for the toolkit modules `paths` (relative to the roots)
+    of a pull request. Returns [{path, module, name, line, statement, flagged, hits}],
+    one record per new or changed public theorem, where `hits` are `related_record`s.
+    `index` defaults to a fresh index of `base_root`'s toolkit modules."""
+    base_root, pr_root = Path(base_root), Path(pr_root)
+    paths = [p for p in paths if p.startswith(DUP_ROOTS) and p.endswith(".lean") and (pr_root / p).is_file()]
+    if not paths:
+        return []
+    if index is None:
+        index = build(base_root, include=DUP_INCLUDE, commit=git_commit(base_root) or "main", profile="toolkit")
+    pr_defs = {}  # definitions of every changed file, so a new kit that imports another new kit unfolds it
+    for p in paths:
+        for d in scan_module_defs(module_of_path(p), (pr_root / p).read_text(encoding="utf-8", errors="replace"))[2]:
+            feats, unfold = def_features(d["text"], d["name"])
+            pr_defs.setdefault(d["name"].split(".")[-1].lower(), {"name": d["name"], "feats": feats, "unfold": unfold})
+    engine = Related(index)
+    names = {m["name"]: i for i, m in enumerate(index["modules"])}
+    index_defs = defaultdict(list)
+    for d in index["defs"]:
+        index_defs[d["name"].split(".")[-1]].append(d)
+
+    def defs_of_module(mi, stmt):
+        vis = {mi} | engine.closure(mi)
+        by_short = {k: next((d["name"] for d in v if d["module"] == mi), None)
+                    or next((d["name"] for d in v if d["module"] in vis), None) for k, v in index_defs.items()}
+        return _defs_in(stmt, {k: v for k, v in by_short.items() if v})
+    out = []
+    for p in paths:
+        mod = module_of_path(p)
+        src = (pr_root / p).read_text(encoding="utf-8", errors="replace")
+        base_file = base_root / p
+        base_src = base_file.read_text(encoding="utf-8", errors="replace") if base_file.is_file() else ""
+        own = names.get(mod)
+        _, _, dfs = scan_module_defs(mod, src)
+        file_defs = dict(pr_defs)
+        for d in dfs:
+            feats, unfold = def_features(d["text"], d["name"])
+            file_defs[d["name"].split(".")[-1].lower()] = {"name": d["name"], "feats": feats, "unfold": unfold}
+        look = engine.lookup_for_draft(file_defs, IMPORT.findall(A.strip_comments(src)))
+        local = {x["name"].split(".")[-1] for x in dfs} | {v["name"].split(".")[-1] for v in pr_defs.values()}
+        new_short = {d["name"].split(".")[-1]: d["name"] for d in index["defs"]}
+        new_short.update({v["name"].split(".")[-1]: v["name"] for v in pr_defs.values()})
+        new_short.update({x["name"].split(".")[-1]: x["name"] for x in dfs})
+        for d in changed_theorems(base_src, src, mod):
+            stmt = d["statement"]
+            fc, fh, fu = statement_features(stmt)
+            hits = engine.rank(fc, fh, fu, look, name=d["name"].split(".")[-1], limit=top,
+                               exclude=lambda c: c["module"] == own
+                               or index["modules"][c["module"]]["name"].startswith("Examples"),
+                               bounded=bool(bounded_ranges(stmt)), fps=engine.fingerprints_of(stmt, local))
+            recs = [dict(related_record(index, *h), defs=defs_of_module(h[1]["module"], h[1]["statement"]))
+                    for h in hits]
+            out.append({"path": p, "module": mod, "name": d["name"], "line": d["line"], "statement": stmt,
+                        "defs": _defs_in(stmt, new_short),
+                        "flagged": bool(recs) and recs[0]["score"] >= flag, "hits": recs})
+    return out
+
+
+def changed_toolkit_files(base_root, pr_root):
+    """Toolkit `.lean` files (under DUP_ROOTS) that are new in `pr_root` or differ from `base_root`."""
+    out = []
+    for root in DUP_ROOTS:
+        d = Path(pr_root) / root
+        for f in sorted(d.glob("*.lean")) if d.is_dir() else ():
+            rel = (root + f.name)
+            old = Path(base_root) / rel
+            if not old.is_file() or old.read_bytes() != f.read_bytes():
+                out.append(rel)
+    return out
+
+
+# A plain dotted Lean name. Names read from a pull request go into a generated Lean file,
+# so anything else (guillemets, spaces, `;`, newlines) keeps a pair out of the Lean step.
+_LEAN_NAME = re.compile(r"[^\W\d][\w'!?₀-₉]*(?:\.[^\W\d][\w'!?₀-₉]*)*")
+
+
+def confirmation_pairs(report, limit=DUP_CONFIRM_MAX, roots=("GoldbachCircleToolkit.",)):
+    """The flagged (new theorem, best neighbour) pairs to send to Lean, best first:
+    [{new, new_module, old, old_module, score, unfold}], where `unfold` holds the project
+    definitions the two statements use (for `simpa [..]`). Only modules under `roots`
+    (the ones the gate compiles) and plain Lean names qualify."""
+    pairs = []
+    for rec in sorted((r for r in report if r["flagged"]), key=lambda r: -r["hits"][0]["score"]):
+        top = rec["hits"][0]
+        if not (rec["module"].startswith(roots) and top["module"].startswith(roots)):
+            continue
+        names = (rec["name"], rec["module"], top["name"], top["module"])
+        if not all(_LEAN_NAME.fullmatch(n) for n in names):
+            continue
+        unfold = [d for d in dict.fromkeys(rec.get("defs", []) + top.get("defs", [])) if _LEAN_NAME.fullmatch(d)]
+        pairs.append({"new": rec["name"], "new_module": rec["module"], "old": top["name"],
+                      "old_module": top["module"], "score": top["score"], "unfold": unfold})
+    return pairs[:limit]
+
+
+def lean_confirmation_source(pairs, heartbeats=DUP_CONFIRM_HEARTBEATS):
+    """(Lean source, layout) trying to prove each new theorem from its neighbour. Every
+    attempt is its own `example` with its own heartbeat limit, so one slow attempt does
+    not stop the others. The cheap attempts of all pairs come before any `exact?`, and
+    each block ends in `#print "related-check k"`, so the output of a run cut short by a
+    timeout still says which blocks Lean finished. `layout[k]` = (first line, last line,
+    pair index, attempt) of block k."""
+    imports = sorted({p[k] for p in pairs for k in ("new_module", "old_module")})
+    lines = [f"import {m}" for m in imports] + [""]
+    layout = []
+    for attempt in DUP_CONFIRM_ATTEMPTS:
+        for i, p in enumerate(pairs):
+            old = "@" + p["old"]
+            unfold = ", ".join(p.get("unfold") or ())
+            tac = {"exact": f"exact {old}", "simpa": f"simpa using {old}",
+                   "simpa-unfold": f"simpa [{unfold}] using {old}" if unfold else None,
+                   # `using h`: the proof must use the old theorem (the new one is imported too)
+                   "exact?": f"intros; have h := {old}; exact? using h"}[attempt]
+            if tac is None:
+                continue
+            start = len(lines) + 1
+            lines += [f"set_option maxHeartbeats {heartbeats} in",
+                      f"example : type_of% @{p['new']} := by", f"  {tac}",
+                      f'#print "related-check {len(layout)}"', ""]
+            layout.append((start, len(lines), i, attempt))
+    return "\n".join(lines) + "\n", layout
+
+
+def parse_confirmation(messages, layout, npairs):
+    """Per pair, the first attempt that proved it: {"attempt", "detail"} or None.
+    `messages` are Lean's `--json` diagnostics (dicts with severity, pos, data), possibly
+    from a run cut short: a block counts only if its `related-check` marker was printed
+    and it has no error."""
+    errors, infos = defaultdict(list), defaultdict(list)
+    for msg in messages:
+        line = (msg.get("pos") or {}).get("line")
+        for k, (start, end, i, attempt) in enumerate(layout):
+            if line is not None and start <= line <= end:
+                (errors if msg.get("severity") == "error" else infos)[k].append(str(msg.get("data", "")))
+    out = [None] * npairs
+    for k, (start, end, i, attempt) in enumerate(layout):
+        if out[i] is not None or errors.get(k) or f"related-check {k}" not in [t.strip() for t in infos.get(k, ())]:
+            continue
+        detail = ""
+        for text in infos.get(k, ()):
+            m = re.search(r"Try this:\s*(.+)", text)
+            if m:
+                detail = " ".join(m.group(1).split())[:300]
+        if attempt == "exact?" and not detail:
+            continue  # `exact?` closes nothing without a suggestion
+        out[i] = {"attempt": attempt, "detail": detail}
+    return out
+
+
+def _md_code(text):
+    """`text` as inline code inside a Markdown table cell (names come from pull requests)."""
+    return "`" + str(text).replace("`", "'").replace("|", "\\|").replace("\n", " ") + "`"
+
+
+def render_duplicate_markdown(report, confirmations=None, flag=DUP_FLAG):
+    """A Markdown section for the gate's job summary."""
+    if not report:
+        return ""
+    conf = {(c["new"], c["old"]): c for c in (confirmations or []) if c.get("result")}
+    # Lean-confirmed first, then by score, so a long table starts with what to read first
+    flagged = sorted((r for r in report if r["flagged"]),
+                     key=lambda r: ((r["name"], r["hits"][0]["name"]) not in conf, -r["hits"][0]["score"]))
+    lines = ["### Related results already on main (advisory, never blocks)", "",
+             f"{len(report)} new or changed public theorem(s); {len(flagged)} with an existing theorem "
+             f"scoring ≥ {flag:.2f} outside their module. A high score means: read the two side by side. "
+             "A Lean proof of the new statement from the old one is strong evidence of a restatement; "
+             "no proof is no evidence either way.", ""]
+    if flagged:
+        lines += ["| New theorem | Closest existing theorems | Lean |", "| :--- | :--- | :--- |"]
+        for r in flagged:
+            near = "<br>".join(f"{h['score']:.2f} [{_md_code(h['name'])}]({h['permalink']})" for h in r["hits"])
+            c = conf.get((r["name"], r["hits"][0]["name"]))
+            lean = f"proved from the first by `{c['result']['attempt']}`" if c else "-"
+            if c and c["result"].get("detail"):
+                lean += f": {_md_code(c['result']['detail'])}"
+            loc = _md_code(f"{r['path']}:{r['line']}")
+            lines.append(f"| {_md_code(r['name'])} ({loc}) | {near} | {lean} |")
+    rest = [r for r in report if not r["flagged"]]
+    if rest:
+        lines += ["", "<details><summary>Theorems below the cutoff</summary>", ""]
+        for r in rest:
+            best = r["hits"][0] if r["hits"] else None
+            lines.append(f"- {_md_code(r['name'])}: " + (f"{best['score']:.2f} {_md_code(best['name'])}" if best else "no neighbour"))
+        lines += ["", "</details>"]
+    return "\n".join(lines) + "\n"
 
 
 # ---------------------------------------------------------------------------
@@ -1299,6 +1781,14 @@ def main(argv=None):
     r.add_argument("--limit", type=int, help="hits per query (default 10; 3 with --file)")
     r.add_argument("--min-score", type=float, help="hide hits below this score (default 0; 0.45 with --file)")
     r.add_argument("--json", action="store_true")
+    k = sub.add_parser("dupcheck", help="related results for the theorems a branch adds (the CI report)")
+    k.add_argument("base", help="checkout of the base branch, e.g. a worktree of upstream/main")
+    k.add_argument("head", help="checkout of the branch to check")
+    k.add_argument("paths", nargs="*",
+                   help="changed modules (default: every toolkit .lean file that differs between the two)")
+    k.add_argument("--flag", type=float, default=DUP_FLAG, help=f"cutoff for a flag (default {DUP_FLAG})")
+    k.add_argument("--json", action="store_true")
+    k.add_argument("--md", action="store_true", help="print the Markdown table the CI job summary shows")
     c = sub.add_parser("canonical", help="every copy of one statement")
     c.add_argument("index")
     g = c.add_mutually_exclusive_group(required=True)
@@ -1320,6 +1810,26 @@ def main(argv=None):
         print(f"indexed {len(index['modules'])} modules ({profile}: {', '.join(include)}), {pub} public and "
               f"{len(index['decls']) - pub} private theorems, {len(index['defs'])} definitions "
               f"at {index['commit']} into {args.out}")
+        return 0
+    if args.cmd == "dupcheck":
+        base, head = Path(args.base), Path(args.head)
+        paths = args.paths or changed_toolkit_files(base, head)
+        report = duplicate_check(base, head, paths, flag=args.flag)
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=1))
+        elif args.md:
+            print(render_duplicate_markdown(report, flag=args.flag), end="")
+        else:
+            flagged = [r for r in report if r["flagged"]]
+            print(f"{len(report)} new or changed public theorems in {len(paths)} module(s); "
+                  f"{len(flagged)} with an existing theorem scoring ≥ {args.flag:g}")
+            for r in report:
+                if not r["flagged"]:
+                    continue
+                print(f"\n== {r['name']} ({r['path']}:{r['line']})")
+                for h in r["hits"]:
+                    print(f"  {h['score']:.2f}  {h['name']}  ({h['module']}:{h['line']})\n"
+                          f"        shared: {', '.join(h['shared']) or '-'}\n        {h['permalink']}")
         return 0
     index = load(args.index)
     if args.cmd == "related":

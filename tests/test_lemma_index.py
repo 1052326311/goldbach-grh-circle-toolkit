@@ -588,5 +588,218 @@ class RelatedOnThisCheckoutTests(unittest.TestCase):
                     self.assertIn(present[0], top, f"{theorem}: {present[0]} not in top 3 {top}")
 
 
+# ---------------------------------------------------------------------------
+# Fingerprints and the pull-request duplicate check
+
+def fp(stmt, project=()):
+    return L.fingerprints(stmt, frozenset(project))
+
+
+class FingerprintTests(unittest.TestCase):
+    def test_two_counts_share_their_right_hand_side(self):
+        # #294 and LinnikMechanism2Mod3Kit: the same count under two definitions
+        a = fp("(L : ℕ) : zeroShiftCount (Finset.Icc 1 L) = 2 * L ^ 2 - L", {"zeroShiftCount"})
+        b = fp("(L : ℕ) : (dyadicQuadDiag L).card = 2 * L ^ 2 - L", {"dyadicQuadDiag"})
+        self.assertIn("S:2 * _ ^ 2 - _", a)
+        self.assertEqual(set(a) & set(b), {"S:2 * _ ^ 2 - _"})
+        self.assertIn("C:_.card = 2 * _ ^ 2 - _", b)
+        c = fp("(L : ℕ) : (dyadicQuadDiag L).card = 3 * L ^ 2 - L", {"dyadicQuadDiag"})
+        self.assertFalse(set(b) & set(c) - {"S:_.card"})  # numerals are kept
+
+    def test_casts_ascriptions_and_binder_ranges_are_dropped(self):
+        # #294 against ExplicitChebyshevMertensKit: `∃ a : ZMod d, a ≠ 0 ∧ …` and `∃ h ∈ Ico 1 d, …`
+        a = fp("(d : ℕ) [NeZero d] (hd : 2 ≤ d) (P : Finset ℕ) (hP : ∀ p ∈ P, ¬ d ∣ p) : "
+               "∃ a : ZMod d, a ≠ 0 ∧ (P.card : ℝ)/((d : ℝ)-1) ≤ ‖primeWave P (a.val/(d : ℝ))‖", {"primeWave"})
+        b = fp("{d : ℕ} (hd : 2 ≤ d) (P : Finset ℕ) (hmiss : ∀ n ∈ P, ¬ (d ∣ n)) : ∃ h ∈ Finset.Ico 1 d, "
+               "(P.card : ℝ) / ((d - 1 : ℕ) : ℝ) ≤ ‖∑ n ∈ P, rationalPhase d (h : ℤ) (n : ℤ)‖", {"rationalPhase"})
+        self.assertIn("S:_.card / ( _ - 1 )", set(a) & set(b))
+        self.assertIn("H:∀ , ¬ _ ∣ _", set(a) & set(b))
+        self.assertIn("R:_.card / ( _ - 1 ) ≤ ‖ _ ‖", a)
+
+    def test_integrals_keep_their_interval_and_project_functions_are_opaque(self):
+        # #299 against ContinuousParsevalTrigKit
+        a = fp("(h : ℤ) : (∫ x in (0 : ℝ)..1, mode h x) = if h = 0 then 1 else 0", {"mode"})
+        b = fp("(k : ℤ) : (∫ t : ℝ in (0 : ℝ)..1, eChar ((k : ℝ) * t)) = if k = 0 then 1 else 0", {"eChar"})
+        self.assertEqual(set(a), set(b))
+        self.assertIn("C:∫ in 0 .. 1 , _ = if _ = 0 then 1 else 0", a)
+        c = fp("(a : ℝ) (k : ℤ) : (∫ t : ℝ in a..(a + 1), eChar ((k : ℝ) * t)) = if k = 0 then 1 else 0",
+               {"eChar"})
+        self.assertNotEqual(set(a), set(c))
+
+    def test_big_operators_lose_their_binders(self):
+        # #291 against FiberGaussCircleKit
+        a = fp("(z : (ZMod q)ˣ → ℂ) : ∑ χ, ‖coeff z χ‖ ^ 2 = (q.totient : ℝ) * ∑ a, ‖z a‖ ^ 2", {"coeff"})
+        b = fp("{D : ℕ} [NeZero D] (s : Finset (ZMod D)ˣ) (f : (ZMod D)ˣ → ℂ) : "
+               "(∑ χ : DirichletCharacter ℂ D, ‖∑ x ∈ s, star (χ (x : ZMod D)) * f x‖ ^ 2) = "
+               "(D.totient : ℝ) * ∑ x ∈ s, ‖f x‖ ^ 2")
+        self.assertIn("S:_.totient * ∑ ‖ _ ‖ ^ 2", set(a) & set(b))
+        whole = next(k for k in b if k.startswith("C:"))
+        self.assertEqual(whole, "C:∑ ‖ ∑ star _ * _ ‖ ^ 2 = _.totient * ∑ ‖ _ ‖ ^ 2")
+
+    def test_shapes_without_content_and_data_binders_are_skipped(self):
+        f = fp("(a b c d : ℝ) (w : Fin 4 → ℤ) (h : a ≤ b) : a - c ≤ b * d ∧ c ≤ d")
+        self.assertEqual(f, {})
+        g = fp("(n : ℕ) (hn : 3 ≤ n) (hm : ∀ m < n, 0 < f m) : Nat.choose n 2 ≤ n ^ 2")
+        self.assertIn("H:∀ , 0 < _", g)
+        self.assertEqual(g["H:∀ , 0 < _"], L.FP_ROLES["H"])
+
+    def test_shared_shapes_raise_the_score(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "lean/GoldbachCircleToolkit").mkdir(parents=True)
+            (root / "lean/GoldbachCircleToolkit/CountKit.lean").write_text(
+                "import Mathlib\n\nnamespace GoldbachCircleToolkit\n\n"
+                "def quadDiag (L : ℕ) : Finset (ℕ × ℕ) := (Finset.range L ×ˢ Finset.range L).filter (fun t => t.1 = t.2)\n\n"
+                "theorem quadDiag_card (L : ℕ) : (quadDiag L).card = 2 * L ^ 2 - L := by\n  sorry\n\n"
+                "theorem quadDiag_card_le (L : ℕ) : (quadDiag L).card ≤ 2 * L ^ 2 := by\n  sorry\n\n"
+                "end GoldbachCircleToolkit\n", encoding="utf-8")
+            index = L.build(root, commit=COMMIT)
+            e = L.Related(index)
+            stmt = "(L : ℕ) : zeroShift (Finset.Icc 1 L) = 2 * L ^ 2 - L"
+            fc, fh, fu = L.statement_features(stmt)
+            plain = e.rank(fc, fh, fu, e.lookup_for_draft(), limit=5)
+            boosted = e.rank(fc, fh, fu, e.lookup_for_draft(), limit=5, fps=e.fingerprints_of(stmt, {"zeroShift"}))
+            score = lambda hits: {c["name"].split(".")[-1]: s for s, c, _ in hits}  # noqa: E731
+            self.assertGreater(score(boosted)["quadDiag_card"], score(plain)["quadDiag_card"])
+            self.assertEqual(boosted[0][1]["name"], "GoldbachCircleToolkit.quadDiag_card")
+            self.assertIn("shape 2 * _ ^ 2 - _", boosted[0][2])
+
+
+NEW_KIT = (
+    "import Mathlib\n\nnamespace GoldbachCircleToolkit.FoldedLags\n\n"
+    "noncomputable def e (x : ℝ) : ℂ := Complex.exp (2 * Real.pi * Complex.I * x)\n\n"
+    "noncomputable def mode (h : ℤ) (x : ℝ) : ℂ := e (h * x)\n\n"
+    "/-- Whole-circle orthogonality for an integer mode. -/\n"
+    "theorem integral_mode (h : ℤ) : (∫ x in (0 : ℝ)..1, mode h x) = if h = 0 then 1 else 0 := by\n  sorry\n\n"
+    "theorem choose_two_mul (n : ℕ) : n.choose 2 * 2 = n * (n - 1) := by\n  sorry\n\n"
+    "private theorem helper (n : ℕ) : n ≤ n + 1 := by omega\n\n"
+    "end GoldbachCircleToolkit.FoldedLags\n")
+
+
+class DuplicateCheckTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.base = Path(cls.tmp.name) / "base"
+        cls.head = Path(cls.tmp.name) / "head"
+        for root in (cls.base, cls.head):
+            for rel, text in TOOLKIT_FILES.items():
+                p = root / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(text, encoding="utf-8")
+        (cls.head / "lean/GoldbachCircleToolkit/FoldedLagsKit.lean").write_text(NEW_KIT, encoding="utf-8")
+        tricks = cls.head / "lean/GoldbachCircleToolkit/AnalyticTricksKit.lean"
+        tricks.write_text(tricks.read_text(encoding="utf-8").replace("(h2 : x ≤ 100)", "(h2 : x ≤ 1000)"),
+                          encoding="utf-8")
+        cls.paths = L.changed_toolkit_files(cls.base, cls.head)
+        cls.report = L.duplicate_check(cls.base, cls.head, cls.paths)
+        cls.by_name = {r["name"].split(".")[-1]: r for r in cls.report}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_only_new_or_changed_public_theorems_are_checked(self):
+        self.assertEqual(self.paths, ["lean/GoldbachCircleToolkit/AnalyticTricksKit.lean",
+                                      "lean/GoldbachCircleToolkit/FoldedLagsKit.lean"])
+        self.assertEqual(set(self.by_name), {"integral_mode", "choose_two_mul", "log_le_sub_one_small"})
+
+    def test_a_restatement_is_flagged_with_its_original_first(self):
+        r = self.by_name["integral_mode"]
+        self.assertTrue(r["flagged"])
+        top = r["hits"][0]
+        self.assertEqual(top["name"], "GoldbachCircleToolkit.integral_phase_int")
+        self.assertGreaterEqual(top["score"], L.DUP_FLAG)
+        self.assertTrue(any(s.startswith("shape ") for s in top["shared"]), top["shared"])
+        self.assertEqual(r["defs"], ["GoldbachCircleToolkit.FoldedLags.mode"])
+        self.assertEqual(top["defs"], ["GoldbachCircleToolkit.phase"])
+        self.assertEqual(r["line"], 10)
+
+    def test_unrelated_theorems_are_listed_but_not_flagged(self):
+        self.assertFalse(self.by_name["choose_two_mul"]["flagged"])
+        self.assertLessEqual(len(self.by_name["choose_two_mul"]["hits"]), L.DUP_TOP)
+
+    def test_own_module_and_examples_are_never_neighbours(self):
+        for r in self.report:
+            for h in r["hits"]:
+                self.assertNotEqual(h["module"], r["module"])
+                self.assertFalse(h["module"].startswith("Examples"))
+
+    def test_confirmation_pairs_and_lean_source(self):
+        pairs = L.confirmation_pairs(self.report)
+        self.assertEqual([(p["new"], p["old"]) for p in pairs],
+                         [("GoldbachCircleToolkit.FoldedLags.integral_mode", "GoldbachCircleToolkit.integral_phase_int")])
+        self.assertEqual(pairs[0]["unfold"], ["GoldbachCircleToolkit.FoldedLags.mode", "GoldbachCircleToolkit.phase"])
+        src, layout = L.lean_confirmation_source(pairs)
+        lines = src.splitlines()
+        self.assertEqual(lines[:2], ["import GoldbachCircleToolkit.FareySobolevKit",
+                                     "import GoldbachCircleToolkit.FoldedLagsKit"])
+        self.assertEqual([a for *_, a in layout], list(L.DUP_CONFIRM_ATTEMPTS))
+        for k, (start, end, i, attempt) in enumerate(layout):
+            block = "\n".join(lines[start - 1:end])
+            self.assertIn("example : type_of% @GoldbachCircleToolkit.FoldedLags.integral_mode := by", block)
+            self.assertIn(f"maxHeartbeats {L.DUP_CONFIRM_HEARTBEATS}", block)
+            self.assertIn(f'#print "related-check {k}"', block)
+        # cheap attempts of every pair before any `exact?`
+        two = pairs + [dict(pairs[0], new="GoldbachCircleToolkit.FoldedLags.other", unfold=[])]
+        self.assertEqual([(i, a) for *_, i, a in L.lean_confirmation_source(two)[1]],
+                         [(0, "exact"), (1, "exact"), (0, "simpa"), (1, "simpa"), (0, "simpa-unfold"),
+                          (0, "exact?"), (1, "exact?")])
+        self.assertIn("simpa [GoldbachCircleToolkit.FoldedLags.mode, GoldbachCircleToolkit.phase] using "
+                      "@GoldbachCircleToolkit.integral_phase_int", src)
+        self.assertIn("exact? using h", src)
+        self.assertEqual(L.confirmation_pairs(self.report, roots=("Other.",)), [])
+
+    def test_confirmation_pairs_need_plain_names(self):
+        # names read from a pull request end up in a generated Lean file
+        flagged = next(r for r in self.report if r["flagged"])
+        for bad in ("GoldbachCircleToolkit.«a b»", "GoldbachCircleToolkit.x := by sorry\nexample",
+                    "GoldbachCircleToolkit.x; #eval 1"):
+            rec = dict(flagged, name=bad)
+            self.assertEqual(L.confirmation_pairs([rec]), [])
+        rec = dict(flagged, defs=flagged["defs"] + ["GoldbachCircleToolkit.«weird»"])
+        self.assertNotIn("GoldbachCircleToolkit.«weird»", L.confirmation_pairs([rec])[0]["unfold"])
+
+    def test_parse_confirmation(self):
+        layout = [(3, 7, 0, "exact"), (8, 12, 0, "simpa"), (13, 17, 1, "exact"), (18, 22, 1, "exact?"),
+                  (23, 27, 2, "exact?"), (28, 32, 3, "exact")]
+
+        def mark(k, line):
+            return {"severity": "information", "pos": {"line": line}, "data": f"related-check {k}\n"}
+
+        msgs = [{"severity": "error", "pos": {"line": 5}, "data": "type mismatch"}, mark(0, 6), mark(1, 11),
+                {"severity": "error", "pos": {"line": 15}, "data": "type mismatch"}, mark(2, 16),
+                {"severity": "information", "pos": {"line": 20}, "data": "Try this: exact h n (by omega)"},
+                mark(3, 21), {"severity": "information", "pos": {"line": 25}, "data": "no suggestion"}, mark(4, 26)]
+        out = L.parse_confirmation(msgs, layout, 4)
+        self.assertEqual(out[0], {"attempt": "simpa", "detail": ""})
+        self.assertEqual(out[1], {"attempt": "exact?", "detail": "exact h n (by omega)"})
+        self.assertIsNone(out[2])
+        # block 5 has no marker: Lean never got there (a run cut short), so no claim
+        self.assertIsNone(out[3])
+        # without markers nothing counts, even with no errors
+        self.assertEqual(L.parse_confirmation([], layout, 4), [None] * 4)
+
+    def test_markdown_and_cli(self):
+        md = L.render_duplicate_markdown(self.report, [{"new": "GoldbachCircleToolkit.FoldedLags.integral_mode",
+                                                        "old": "GoldbachCircleToolkit.integral_phase_int",
+                                                        "result": {"attempt": "simpa", "detail": ""}}])
+        self.assertIn("### Related results already on main (advisory, never blocks)", md)
+        self.assertIn("`GoldbachCircleToolkit.FoldedLags.integral_mode` "
+                      "(`lean/GoldbachCircleToolkit/FoldedLagsKit.lean:10`)", md)
+        self.assertIn("proved from the first by `simpa`", md)
+        # names come from pull requests: a `|` must not break the table, a backtick the code span
+        odd = [dict(r, name=r["name"] + "|x`y") if r["flagged"] else r for r in self.report]
+        self.assertIn("`GoldbachCircleToolkit.FoldedLags.integral_mode\\|x'y`", L.render_duplicate_markdown(odd))
+        self.assertIn("<details><summary>Theorems below the cutoff</summary>", md)
+        self.assertEqual(L.render_duplicate_markdown([]), "")
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            self.assertEqual(L.main(["dupcheck", str(self.base), str(self.head), "--json"]), 0)
+        self.assertEqual({r["name"] for r in json.loads(buf.getvalue())}, {r["name"] for r in self.report})
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            L.main(["dupcheck", str(self.base), str(self.head)])
+        self.assertIn("3 new or changed public theorems in 2 module(s); 1 with", buf.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

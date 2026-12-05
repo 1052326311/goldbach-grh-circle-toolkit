@@ -1,0 +1,13 @@
+{
+  "id": "RELATED_DUPLICATE_CHECK",
+  "kind": "document",
+  "stage": "verify",
+  "summary": "pr-auto-gate 的已有结果查重：G4 按概念与结论形状（指纹）为 PR 新增定理列出主线上最接近的已有定理（只告警），G5 用短时限 Lean 尝试从旧定理证出新定理；含评分说明、阈值校准与局限",
+  "path": "docs/tooling/RELATED_DUPLICATE_CHECK.md",
+  "references": [
+    "scripts/lemma_index.py",
+    "scripts/ci_pr_gate.py",
+    "docs/tooling/PR_AUTO_GATE.md",
+    "docs/attribution.d/lemma_index_dupcheck.md"
+  ]
+}

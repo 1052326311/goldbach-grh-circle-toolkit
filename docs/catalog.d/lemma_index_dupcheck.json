@@ -1,0 +1,22 @@
+{
+  "id": "lemma_index_dupcheck",
+  "kind": "cli",
+  "stage": "verify",
+  "summary": "PR 查重报告：对比主线检出与当前分支，对分支新增或改动的每条公开定理，按所用概念与结论形状（指纹）列出主线上本模块外最接近的 3 条已有定理，最高分 ≥ 0.45 时标出；pr-auto-gate 的 G4 用同一函数生成只告警的摘要表，G5 再尝试用 Lean 从旧定理证出新定理",
+  "path": "scripts/lemma_index.py",
+  "argv": [
+    "python",
+    "scripts/lemma_index.py",
+    "dupcheck",
+    "../toolkit-main",
+    ".",
+    "--md"
+  ],
+  "requires": "Python 3.9+; 一个主线检出（例如 git worktree add ../toolkit-main upstream/main），不需要预建索引",
+  "output": "per new or changed theorem: up to 3 existing theorems with score, shared constants and shapes, permalink; --md prints the CI table, --json the records",
+  "references": [
+    "docs/tooling/RELATED_DUPLICATE_CHECK.md",
+    "docs/LEMMA_INDEX.md",
+    "docs/attribution.d/lemma_index_dupcheck.md"
+  ]
+}

@@ -150,10 +150,17 @@ Each hit gives its score, name, `import` line, statement, the shared constants t
 8. Name words add a quarter of the score: the words of the theorem name and of the definitions it uses (`trig`, `poly`, `parseval`).
 9. An equal, non-generic short name closes half the gap to 1, since the same name for the same object is itself a duplicate (cf. #162). With `--keys` the score is mostly how much of the named keys a candidate contains.
 10. For an unbounded draft, a finite-range certificate scores 0.9 times its overlap, and its range is shown among the tags.
+11. Fingerprints compare the shape of the statements. Variables and project definitions become `_` (a project function applied to arguments is one `_`), Mathlib names keep their last component, casts are dropped and numerals are kept. Both `zeroShiftCount (Icc 1 L) = 2 * L ^ 2 - L` and `(dyadicQuadDiag L).card = 2 * L ^ 2 - L` then end in `2 * _ ^ 2 - _`. The pieces compared are:
+    - the whole conclusion;
+    - each conjunct of the conclusion;
+    - each side of a relation;
+    - each hypothesis.
+
+    A piece shared with a candidate counts 3 / (number of indexed theorems with that piece), at most 1. Short pieces count less, and so does a hypothesis. Together the shared pieces close up to half the gap between the score and 1. Shared pieces are listed as `shape …` in the output. Details and measurements: [`tooling/RELATED_DUPLICATE_CHECK.md`](tooling/RELATED_DUPLICATE_CHECK.md).
 
 ### Measured on main 5489cb9
 
-The first commits of the three pull requests, run with `--file`:
+These numbers predate the fingerprints of item 11; the current ones, on more pull requests, are in [`tooling/RELATED_DUPLICATE_CHECK.md`](tooling/RELATED_DUPLICATE_CHECK.md). The first commits of the three pull requests, run with `--file`:
 
 | draft (PR) | main-side result | rank, score | next hit |
 |---|---|---|---|
@@ -176,6 +183,16 @@ Before claiming a backlog candidate, run `related --statement` on its statement.
 
 A score of 0.45 or more means "read this one", not "duplicate". The ranking is a heuristic and the decision stays with the reviewer.
 
+### In CI, and before you push
+
+`pr-auto-gate` runs the same check on every pull request that changes a toolkit module. For each new or changed public theorem, it lists the three closest theorems already on main. When Lean runs, it also tries to prove a flagged theorem from its closest match. The report never blocks a merge. To see it before you push, compare your branch with a checkout of main:
+
+```bash
+python3 scripts/lemma_index.py dupcheck ../toolkit-main . --md
+```
+
+See [`tooling/RELATED_DUPLICATE_CHECK.md`](tooling/RELATED_DUPLICATE_CHECK.md).
+
 ## What it is for
 
 - **Finding lemmas.** It answers "is there an importable result of this shape, and what does importing it cost?". It points to the general result and labels the narrow, conditional and vacuous ones.
@@ -186,7 +203,7 @@ A score of 0.45 or more means "read this one", not "duplicate". The ranking is a
 
 ## Limits
 
-- `search` and `canonical` match text and constants. `related` matches the concepts statements use, which catches renamed and reformulated results, but it proves nothing: equal concepts are not equal statements. Use `exact?` to confirm.
+- `search` and `canonical` match text and constants. `related` matches the concepts statements use, which catches renamed and reformulated results, but it proves nothing: equal concepts are not equal statements. Use `exact?` to confirm. The CI check tries a few such tactics on flagged pairs; a failed attempt proves nothing either.
 - `related` sees only indexed modules: a restatement of a Mathlib lemma (such as #180's log series) is out of its reach. Search Mathlib with `exact?`, `apply?` or Loogle.
 - Definitions are compared through two levels of unfolding and a short table of Mathlib equivalences. Objects built from unrelated constants (a character written through a Mathlib API missing from the table) can still be missed.
 - Statements that use file-local definitions are only comparable when the definitions agree; such results are labeled.

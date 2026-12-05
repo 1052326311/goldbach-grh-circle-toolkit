@@ -1009,5 +1009,170 @@ class CiPrGateTest(unittest.TestCase):
             )
 
 
+PHASE_KIT = (
+    "import Mathlib\n\nnamespace GoldbachCircleToolkit\n\n"
+    "noncomputable def phase (x : ℝ) : ℂ :=\n  Complex.exp (((2 * Real.pi * x : ℝ) : ℂ) * Complex.I)\n\n"
+    "theorem integral_phase_int (k : ℤ) :\n"
+    "    (∫ t in (0 : ℝ)..1, phase ((k : ℝ) * t)) = if k = 0 then 1 else 0 := by\n  sorry\n\n"
+    "theorem norm_phase (x : ℝ) : ‖phase x‖ = 1 := by\n  sorry\n\n"
+    "end GoldbachCircleToolkit\n"
+)
+MODE_KIT = (
+    "import Mathlib\n\nnamespace GoldbachCircleToolkit.FoldedLags\n\n"
+    "noncomputable def mode (h : ℤ) (x : ℝ) : ℂ := Complex.exp (2 * Real.pi * Complex.I * (h * x))\n\n"
+    "theorem integral_mode (h : ℤ) : (∫ x in (0 : ℝ)..1, mode h x) = if h = 0 then 1 else 0 := by\n  sorry\n\n"
+    "theorem choose_two_mul (n : ℕ) : n.choose 2 * 2 = n * (n - 1) := by\n  sorry\n\n"
+    "end GoldbachCircleToolkit.FoldedLags\n"
+)
+
+
+class RelatedResultsGateTest(unittest.TestCase):
+    """The advisory related-results report: G4 lists and flags, G5 confirms, nothing blocks."""
+
+    def _trees(self, td: str) -> tuple[Path, Path]:
+        base, pr = Path(td) / "base", Path(td) / "pr"
+        for root in (base, pr):
+            _make_minimal_repo(root)
+            (root / "lean" / "GoldbachCircleToolkit" / "PhaseKit.lean").write_text(PHASE_KIT, encoding="utf-8")
+        (pr / "lean" / "GoldbachCircleToolkit" / "FoldedLagsKit.lean").write_text(MODE_KIT, encoding="utf-8")
+        return base, pr
+
+    def test_gate4_reports_and_flags_without_blocking(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            base, pr = self._trees(td)
+            changes = G.diff_trees(base, pr)
+            g4 = G.run_gate4_math_quality_and_dedup(base, pr, changes)
+            names = {r["name"].split(".")[-1]: r for r in g4["related_report"]}
+            self.assertEqual(set(names), {"integral_mode", "choose_two_mul"})
+            self.assertTrue(names["integral_mode"]["flagged"])
+            self.assertEqual(names["integral_mode"]["hits"][0]["name"], "GoldbachCircleToolkit.integral_phase_int")
+            self.assertFalse(names["choose_two_mul"]["flagged"])
+            self.assertTrue(any(w.startswith("[RELATED_EXISTING:") and "integral_mode" in w for w in g4["warnings"]))
+            self.assertFalse(any("RELATED" in p for p in g4["problems"]))
+            self.assertEqual(
+                [(p["new"], p["old"]) for p in g4["related_pairs"]],
+                [("GoldbachCircleToolkit.FoldedLags.integral_mode", "GoldbachCircleToolkit.integral_phase_int")],
+            )
+            # past RELATED_WARN_MAX the flagged theorems are counted, not listed one by one
+            from unittest import mock
+
+            with mock.patch.object(G, "RELATED_WARN_MAX", 0):
+                g4_capped = G.run_gate4_math_quality_and_dedup(base, pr, changes)
+            related = [w for w in g4_capped["warnings"] if w.startswith("[RELATED_EXISTING")]
+            self.assertEqual(related, ["[RELATED_EXISTING] 1 more of 2 new theorems have a close existing "
+                                       "theorem; see the related-results table"])
+            # the same tree without the new kit has nothing to report
+            g4_none = G.run_gate4_math_quality_and_dedup(base, base, [])
+            self.assertNotIn("related_report", g4_none)
+
+    def test_gate5_confirms_flagged_pairs_in_its_build_directory(self) -> None:
+        import subprocess
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as td:
+            base, pr = self._trees(td)
+            lean_proj = Path(td) / "lean_proj"
+            lean_proj.mkdir()
+            (lean_proj / "lean-toolchain").write_text("leanprover/lean4:v4.36.0\n", encoding="utf-8")
+            changes = G.diff_trees(base, pr)
+            pairs = G.run_gate4_math_quality_and_dedup(base, pr, changes)["related_pairs"]
+            compiled: list[str] = []
+            confirm_sources: list[str] = []
+
+            def fake_lean_output(text: str, upto: int | None = None) -> str:
+                """Lean's --json lines for the confirmation file: the `exact` attempt fails,
+                every block prints its marker; `upto` cuts the run after that many lines."""
+                out = []
+                for no, ln in enumerate(text.splitlines()[:upto], 1):
+                    if ln.strip().startswith("exact @"):
+                        out.append({"severity": "error", "pos": {"line": no, "column": 2}, "data": "type mismatch"})
+                    if ln.startswith('#print "related-check'):
+                        out.append({"severity": "information", "pos": {"line": no, "column": 0},
+                                    "data": ln.split('"')[1] + "\n"})
+                return "".join(json.dumps(m) + "\n" for m in out)
+
+            def fake_run(cmd, **kwargs):
+                exe = Path(cmd[0]).name.lower()
+                if "leanchecker" in exe:
+                    return subprocess.CompletedProcess(cmd, 0, stdout="ok\n", stderr="")
+                if len(cmd) >= 2 and str(cmd[1]).endswith("_PureKernelAxiomGate.lean"):
+                    return subprocess.CompletedProcess(cmd, 0, stdout="PURE_KERNEL_VERIFIED_CONSTS=3\n", stderr="")
+                if "--json" in cmd and str(cmd[-1]).endswith("_RelatedConfirm.lean"):
+                    text = Path(cmd[-1]).read_text(encoding="utf-8")
+                    confirm_sources.append(text)
+                    return subprocess.CompletedProcess(cmd, 1, stdout=fake_lean_output(text), stderr="")
+                if "-o" in cmd:
+                    compiled.append(Path(cmd[-1]).stem)
+                return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+            with (
+                mock.patch.object(G.subprocess, "check_output", return_value=""),
+                mock.patch.object(G.subprocess, "run", side_effect=fake_run),
+            ):
+                g5 = G.run_gate5_lean_kernel_replay(pr, changes, lean_proj, related_pairs=pairs)
+
+            self.assertEqual(g5["status"], "PASS", g5["problems"])
+            # PhaseKit is not in G5's plan, so it is compiled for the confirmation only
+            self.assertIn("PhaseKit", compiled)
+            self.assertEqual(len(confirm_sources), 1)
+            self.assertIn("import GoldbachCircleToolkit.PhaseKit", confirm_sources[0])
+            conf = g5["related_confirmation"]
+            self.assertEqual(conf["status"], "DONE")
+            self.assertEqual(conf["results"][0]["result"], {"attempt": "simpa", "detail": ""})
+            self.assertTrue(any(w.startswith("[LEAN_CONFIRMED_RESTATEMENT]") for w in g5["warnings"]))
+
+            # a timeout never becomes a problem, and what Lean printed before it still counts
+            def fake_run_timeout(cmd, **kwargs):
+                if "--json" in cmd and str(cmd[-1]).endswith("_RelatedConfirm.lean"):
+                    text = Path(cmd[-1]).read_text(encoding="utf-8")
+                    out = fake_lean_output(text, cut_at[0]).encode("utf-8")
+                    raise subprocess.TimeoutExpired(cmd=cmd, timeout=1, output=out)
+                return fake_run(cmd, **kwargs)
+
+            text = confirm_sources[0].splitlines()
+            simpa_marker = next(no for no, ln in enumerate(text, 1)
+                                if ln.startswith('#print "related-check') and "simpa using" in text[no - 2])
+            cut_at = [simpa_marker]  # Lean finished the `simpa` block, then the time ran out
+
+            with (
+                mock.patch.object(G.subprocess, "check_output", return_value=""),
+                mock.patch.object(G.subprocess, "run", side_effect=fake_run_timeout),
+            ):
+                g5_to = G.run_gate5_lean_kernel_replay(pr, changes, lean_proj, related_pairs=pairs)
+            self.assertEqual(g5_to["status"], "PASS", g5_to["problems"])
+            self.assertEqual(g5_to["related_confirmation"]["results"][0]["result"], {"attempt": "simpa", "detail": ""})
+            self.assertTrue(any("exceeded" in n for n in g5_to["related_confirmation"]["notes"]))
+            cut_at[0] = simpa_marker - 1  # cut before the `simpa` marker: no claim
+            with (
+                mock.patch.object(G.subprocess, "check_output", return_value=""),
+                mock.patch.object(G.subprocess, "run", side_effect=fake_run_timeout),
+            ):
+                g5_cut = G.run_gate5_lean_kernel_replay(pr, changes, lean_proj, related_pairs=pairs)
+            self.assertEqual(g5_cut["related_confirmation"]["results"][0]["result"], None)
+
+            # a slow G5 leaves no time: the confirmation is skipped, nothing extra runs
+            confirm_sources.clear()
+            compiled.clear()
+            with (
+                mock.patch.object(G, "RELATED_GATE5_DEADLINE_S", 0),
+                mock.patch.object(G.subprocess, "check_output", return_value=""),
+                mock.patch.object(G.subprocess, "run", side_effect=fake_run),
+            ):
+                g5_late = G.run_gate5_lean_kernel_replay(pr, changes, lean_proj, related_pairs=pairs)
+            self.assertEqual(g5_late["status"], "PASS", g5_late["problems"])
+            self.assertEqual(g5_late["related_confirmation"]["status"], "SKIPPED")
+            self.assertEqual(confirm_sources, [])
+            self.assertNotIn("PhaseKit", compiled)
+
+    def test_verdict_markdown_carries_the_related_table(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            base, pr = self._trees(td)
+            rep = G.evaluate_pr_trees(base, pr, skip_tests=True)
+            md = G.render_verdict_markdown(rep)
+            self.assertIn("### Related results already on main (advisory, never blocks)", md)
+            self.assertIn("GoldbachCircleToolkit.integral_phase_int", md)
+            self.assertNotIn("RELATED", " ".join(rep["problems"]))
+
+
 if __name__ == "__main__":
     unittest.main()
