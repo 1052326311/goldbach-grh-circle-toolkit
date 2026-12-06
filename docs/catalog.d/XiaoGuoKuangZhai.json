@@ -1,0 +1,10 @@
+{
+  "id": "XiaoGuoKuangZhai",
+  "kind": "document",
+  "stage": "discover",
+  "summary": "第三方 Agent Skill 小果狂摘：数学与工程成果趣味初评、证据整理与复核分流的公开导航；非 Lean 验证器 / external research assessment tool",
+  "path": "docs/community-tools/XiaoGuoKuangZhai.md",
+  "references": [
+    "docs/attribution.d/XiaoGuoKuangZhai.md"
+  ]
+}
