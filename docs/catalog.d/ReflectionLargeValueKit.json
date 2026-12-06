@@ -1,0 +1,21 @@
+{
+  "id": "ReflectionLargeValueKit",
+  "kind": "lean",
+  "stage": "verify",
+  "summary": "Odd-modulus reflection pairs large values, counts the upper half exactly, and retains a factor two in second-moment bounds for real-weight finite exponential sums.",
+  "path": "lean/GoldbachCircleToolkit/ReflectionLargeValueKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.ReflectionLargeValue.largeResidues",
+    "GoldbachCircleToolkit.ReflectionLargeValue.upperLargeResidues",
+    "GoldbachCircleToolkit.ReflectionLargeValue.card_large_eq_two_mul_upper",
+    "GoldbachCircleToolkit.ReflectionLargeValue.two_le_card_of_mem",
+    "GoldbachCircleToolkit.ReflectionLargeValue.upper_card_energy",
+    "GoldbachCircleToolkit.ReflectionLargeValue.weightedExpSum",
+    "GoldbachCircleToolkit.ReflectionLargeValue.weightedExpSum_reflect",
+    "GoldbachCircleToolkit.ReflectionLargeValue.norm_weightedExpSum_residue_reflect",
+    "GoldbachCircleToolkit.ReflectionLargeValue.weightedExpSum_upper_card_energy"
+  ],
+  "references": ["docs/attribution.d/ReflectionLargeValueKit.md"],
+  "import": "GoldbachCircleToolkit.ReflectionLargeValueKit",
+  "imports": ["Mathlib"]
+}
