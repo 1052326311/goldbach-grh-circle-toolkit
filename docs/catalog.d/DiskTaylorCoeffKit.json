@@ -1,0 +1,18 @@
+{
+  "id": "DiskTaylorCoeffKit",
+  "kind": "lean",
+  "stage": "residue",
+  "summary": "开单位圆盘上有界全纯函数的 Taylor 系数界：仅由开盘有界推出 Cauchy 估计与系数均不超过 M 的幂级数",
+  "path": "lean/GoldbachCircleToolkit/DiskTaylorCoeffKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.DiskTaylorCoeff.exists_powerSeries_of_bounded_unitBall",
+    "GoldbachCircleToolkit.DiskTaylorCoeff.norm_iteratedDeriv_le_of_bounded_unitBall"
+  ],
+  "references": [
+    "docs/attribution.d/DiskTaylorCoeffKit.md"
+  ],
+  "import": "GoldbachCircleToolkit.DiskTaylorCoeffKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
