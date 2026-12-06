@@ -1,0 +1,19 @@
+{
+  "id": "EpsilonPowerBoundsKit",
+  "kind": "lean",
+  "stage": "verify",
+  "summary": "Absorb fixed coefficients and combine finite sums or unions of uniform eventual power bounds with arbitrary positive exponent loss; 有限项幂界合并与常数吸收",
+  "path": "lean/GoldbachCircleToolkit/EpsilonPowerBoundsKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.EpsilonPowerBounds.eventually_const_le_rpow",
+    "GoldbachCircleToolkit.EpsilonPowerBounds.eventually_mul_rpow_le",
+    "GoldbachCircleToolkit.EpsilonPowerBounds.eventually_uniform_sum_le_rpow",
+    "GoldbachCircleToolkit.EpsilonPowerBounds.eventually_uniform_add_le_rpow",
+    "GoldbachCircleToolkit.EpsilonPowerBounds.eventually_uniform_card_biUnion_le_rpow"
+  ],
+  "references": [
+    "docs/attribution.d/EpsilonPowerBoundsKit.md"
+  ],
+  "import": "GoldbachCircleToolkit.EpsilonPowerBoundsKit",
+  "imports": ["Mathlib"]
+}
