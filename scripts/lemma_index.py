@@ -63,7 +63,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import audit_statements as A  # noqa: E402
 
-INDEX_VERSION = 2
+INDEX_VERSION = 3  # 3: `conj` and `starRingEnd` are the feature `star`
 DEFAULT_REPO_URL = "https://github.com/CGandGameEngineLearner/goldbach-proofs"
 TOOLKIT_REPO_URL = "https://github.com/goldbach-proofs-resources/goldbach-grh-circle-toolkit"
 DEFAULT_INCLUDE = ("Conjectures.", "Main", "New.")
@@ -729,7 +729,8 @@ LETTER_FEATURES = {"Λ": "vonmangoldt", "μ": "moebius", "φ": "totient", "ω": 
                    "θ": "theta", "ϑ": "theta", "I": "complex.i",
                    "ℕ": "ℕ", "ℤ": "ℤ", "ℚ": "ℚ", "ℝ": "ℝ", "ℂ": "ℂ"}
 FEATURE_ALIASES = {"real": "ℝ", "nat": "ℕ", "int": "ℤ", "rat": "ℚ", "complex": "ℂ",
-                   "cexp": "exp", "rexp": "exp", "nnreal": "ℝ≥0"}
+                   "cexp": "exp", "rexp": "exp", "nnreal": "ℝ≥0",
+                   "conj": "star", "starringend": "star"}
 # Keywords and tactic names that can appear in a definition body.
 FEATURE_STOP = KEYWORDS | {
     "def", "where", "noncomputable", "private", "protected", "open", "scoped", "namespace", "section",
@@ -915,6 +916,12 @@ def shape_features(text):
 # Mathlib names keep their last component, casts and type ascriptions are dropped,
 # and numerals are kept. The pieces are the whole conclusion (`C:`), each conjunct of
 # it (`R:`), each side of a relation in it (`S:`) and each hypothesis (`H:`).
+#
+# One more piece (`A:`) is the conclusion with the arguments of a project function
+# kept when they are more than one token: `f s (1 - t) = star (f s t)` is
+# `_ ( 1 - _ ) = star _` there, and `_ = star _` in `C:`. It catches symmetry and
+# shift identities (`f (1 - t)`, `f (-x)`, `f (p - a)`), whose `C:` piece is too
+# short or too common to count.
 
 _FP_TOKEN = re.compile(r"⁻¹|\d+(?:\.\d+)?|[^\W\d][\w'.₀-₉!?]*[\w'₀-₉!?]|[^\W\d]|\.\.|:=|=>|[^\s\w]")
 _FP_BINDER_HEAD = re.compile(r"[∀∃∫∑∏⨆⨅⋃⋂λ]|(?<![\w'.])fun(?![\w'])")
@@ -929,7 +936,7 @@ FP_MIN_TOKENS = 3  # a fingerprint needs this many tokens besides `_` and bracke
 _FP_PLAIN = {"_", ",", "=", "≠", "≤", "<", "≥", ">", "↔", "∧", "∨", "¬", "→", "∀", "∃", "∃!",
              "+", "-", "*", "/", "^", "•", "∘", ":=", "=>", "↦", "fun", "in", ".."}
 _FP_PROP = {"=", "≠", "≤", "<", "≥", ">", "↔", "∣", "∈", "∉", "⊆", "⊂", "¬", "∧", "∨", "∀", "∃", "∃!"}
-FP_ROLES = {"C": 1.0, "R": 1.0, "S": 1.0, "H": 0.5}
+FP_ROLES = {"C": 1.0, "R": 1.0, "S": 1.0, "H": 0.5, "A": 1.0}
 
 
 def _drop_ascriptions(s):
@@ -980,8 +987,9 @@ def _fp_unwrap(toks):
     return toks
 
 
-def _fp_tokens(text, bound, project):
-    """`text` as fingerprint tokens (see above)."""
+def _fp_tokens(text, bound, project, keep_args=False):
+    """`text` as fingerprint tokens (see above). With `keep_args` a project function
+    keeps a bracketed argument of more than one token: `f s (1 - t)` is `_ ( 1 - _ )`."""
     text = _FP_QUANT.sub(lambda m: m.group(1) + " ,", _drop_ascriptions(text.replace("↑", " ")))
     toks = []
     for m in _FP_TOKEN.finditer(text):
@@ -998,8 +1006,8 @@ def _fp_tokens(text, bound, project):
                   or len(parts) == 1 and (_HYP_NAME.fullmatch(t) or len(t) == 1 and t not in LETTER_FEATURES)):
                 toks.append("_")  # a variable, possibly with dot notation: `P.card`
                 toks.extend("." + p for p in parts[1:])
-            elif parts[-1] in project:
-                toks.append("_")
+            elif parts[-1] in project and not (len(parts) == 1 and parts[-1].lower() in FEATURE_ALIASES):
+                toks.append("_")  # (a bare `conj` is `star`, although a kit defines `EisensteinInt.conj`)
             else:
                 toks.append(FEATURE_ALIASES.get(parts[-1].lower(), parts[-1]))
         elif t != ".":
@@ -1035,7 +1043,7 @@ def _fp_tokens(text, bound, project):
             out.append(t)
             if t in _FP_CLOSE:
                 k = _match_back(out, len(out) - 1)
-                if k >= 1 and out[k - 1] == "_":
+                if k >= 1 and out[k - 1] == "_" and not (keep_args and len(out) - k > 3):
                     del out[k:]
                     changed = True
                 elif k >= 0 and len(out) - k == 3:
@@ -1064,6 +1072,27 @@ def _fp_split(toks, seps):
     return parts
 
 
+def _fp_conjuncts(toks):
+    """[(conjunct, its two sides or None)] of a conclusion; brackets around a whole side
+    are optional: `(∑ …) = x` is `∑ … = x`."""
+    out = []
+    for conj in _fp_split(toks, ("∧",)):
+        conj = _fp_unwrap(conj)
+        sides = _fp_split(conj, _FP_RELATIONS)
+        if len(sides) == 2:
+            rel = conj[len(sides[0])]
+            sides = [_fp_unwrap(x) for x in sides]
+            conj = sides[0] + [rel] + sides[1]
+        else:
+            sides = None
+        out.append((conj, sides))
+    return out
+
+
+def _fp_join(parts):
+    return [t for k, conj in enumerate(parts) for t in (["∧"] if k else []) + conj]
+
+
 def _fp_size(toks):
     return sum(1 for t in toks if t not in ("_", ",") and t not in _FP_OPEN and t not in _FP_CLOSE)
 
@@ -1082,26 +1111,27 @@ def fingerprints(stmt, project=frozenset()):
                 and (tag != "H" or any(t in _FP_PROP for t in toks))):
             out.setdefault(f"{tag}:{' '.join(toks)}", FP_ROLES[tag])
 
-    c = _fp_unwrap(_fp_tokens(stmt[concl:], bound, project))
-    while len(c) >= 2 and c[0] in ("∀", "∃", "∃!") and c[1] == ",":
-        c = _fp_unwrap(c[2:])
+    def conclusion(keep_args):
+        toks = _fp_unwrap(_fp_tokens(stmt[concl:], bound, project, keep_args))
+        while len(toks) >= 2 and toks[0] in ("∀", "∃", "∃!") and toks[1] == ",":
+            toks = _fp_unwrap(toks[2:])
+        return toks
+
     parts = []
-    for conj in _fp_split(c, ("∧",)):
-        conj = _fp_unwrap(conj)
-        sides = _fp_split(conj, _FP_RELATIONS)
-        if len(sides) == 2:  # brackets around a whole side are optional: `(∑ …) = x` is `∑ … = x`
-            rel = conj[len(sides[0])]
-            sides = [_fp_unwrap(x) for x in sides]
-            conj = sides[0] + [rel] + sides[1]
-            for side in sides:
-                add("S", side)
+    for conj, sides in _fp_conjuncts(conclusion(False)):
+        for side in sides or ():
+            add("S", side)
         parts.append(conj)
     if len(parts) > 1:
         for conj in parts:
             add("R", conj)
-    add("C", [t for k, conj in enumerate(parts) for t in (["∧"] if k else []) + conj])
+    whole = _fp_join(parts)
+    add("C", whole)
     for p in premises:
         add("H", _fp_tokens(p, bound, project))
+    a = _fp_join([conj for conj, _ in _fp_conjuncts(conclusion(True))])
+    if a != whole:
+        add("A", a)
     return out
 
 
@@ -1508,12 +1538,17 @@ def describe_related(index, score, c, shared, width=200):
 # outside Examples. A theorem is flagged when its best neighbour scores at least
 # DUP_FLAG. The cutoff was calibrated on pull requests that restated results already
 # on main (see docs/tooling/RELATED_DUPLICATE_CHECK.md). A flag means "read these two
-# side by side", not "duplicate". `lean_confirmation_source` writes a Lean file that
-# tries to prove each flagged theorem from its neighbour with a few cheap tactics; a
-# proof is evidence of a restatement, a failure is no evidence of anything.
+# side by side", not "duplicate". A theorem below the cutoff lists up to DUP_BELOW_TOP
+# neighbours: its best one, and the others that score at least DUP_BELOW_FLOOR (the
+# report shows them in a collapsed list, for a reviewer who looks for related kits).
+# `lean_confirmation_source` writes a Lean file that tries to prove each flagged
+# theorem from its neighbour with a few cheap tactics; a proof is evidence of a
+# restatement, a failure is no evidence of anything.
 
 DUP_FLAG = 0.45
 DUP_TOP = 3
+DUP_BELOW_TOP = 5
+DUP_BELOW_FLOOR = 0.25
 DUP_ROOTS = ("lean/GoldbachCircleToolkit/", "lean/TwistedPrimeSumGRH/")
 DUP_INCLUDE = ("GoldbachCircleToolkit.", "TwistedPrimeSumGRH.")
 DUP_CONFIRM_MAX = 6  # flagged pairs sent to Lean per pull request
@@ -1548,11 +1583,14 @@ def changed_theorems(base_src, pr_src, mod="M"):
             if not d["private"] and old.get(d["name"]) != d["statement"]]
 
 
-def duplicate_check(base_root, pr_root, paths, index=None, flag=DUP_FLAG, top=DUP_TOP):
+def duplicate_check(base_root, pr_root, paths, index=None, flag=DUP_FLAG, top=DUP_TOP,
+                    below_top=DUP_BELOW_TOP, below_floor=DUP_BELOW_FLOOR):
     """Related-results report for the toolkit modules `paths` (relative to the roots)
     of a pull request. Returns [{path, module, name, line, statement, flagged, hits}],
-    one record per new or changed public theorem, where `hits` are `related_record`s.
-    `index` defaults to a fresh index of `base_root`'s toolkit modules."""
+    one record per new or changed public theorem, where `hits` are `related_record`s:
+    the best `top` for a flagged theorem; for one below the cutoff the best, and up to
+    `below_top` in all that score at least `below_floor`. `index` defaults to a fresh
+    index of `base_root`'s toolkit modules."""
     base_root, pr_root = Path(base_root), Path(pr_root)
     paths = [p for p in paths if p.startswith(DUP_ROOTS) and p.endswith(".lean") and (pr_root / p).is_file()]
     if not paths:
@@ -1595,15 +1633,16 @@ def duplicate_check(base_root, pr_root, paths, index=None, flag=DUP_FLAG, top=DU
         for d in changed_theorems(base_src, src, mod):
             stmt = d["statement"]
             fc, fh, fu = statement_features(stmt)
-            hits = engine.rank(fc, fh, fu, look, name=d["name"].split(".")[-1], limit=top,
+            hits = engine.rank(fc, fh, fu, look, name=d["name"].split(".")[-1], limit=max(top, below_top),
                                exclude=lambda c: c["module"] == own
                                or index["modules"][c["module"]]["name"].startswith("Examples"),
                                bounded=bool(bounded_ranges(stmt)), fps=engine.fingerprints_of(stmt, local))
+            flagged = bool(hits) and hits[0][0] >= flag
+            hits = hits[:top] if flagged else [h for k, h in enumerate(hits[:below_top]) if k == 0 or h[0] >= below_floor]
             recs = [dict(related_record(index, *h), defs=defs_of_module(h[1]["module"], h[1]["statement"]))
                     for h in hits]
             out.append({"path": p, "module": mod, "name": d["name"], "line": d["line"], "statement": stmt,
-                        "defs": _defs_in(stmt, new_short),
-                        "flagged": bool(recs) and recs[0]["score"] >= flag, "hits": recs})
+                        "defs": _defs_in(stmt, new_short), "flagged": flagged, "hits": recs})
     return out
 
 
@@ -1728,10 +1767,12 @@ def render_duplicate_markdown(report, confirmations=None, flag=DUP_FLAG):
             lines.append(f"| {_md_code(r['name'])} ({loc}) | {near} | {lean} |")
     rest = [r for r in report if not r["flagged"]]
     if rest:
-        lines += ["", "<details><summary>Theorems below the cutoff</summary>", ""]
+        lines += ["", "<details><summary>Theorems below the cutoff</summary>", "",
+                  f"Each with its closest existing theorem and up to {DUP_BELOW_TOP - 1} more scoring "
+                  f"≥ {DUP_BELOW_FLOOR:.2f}, for a reviewer who looks for related kits.", ""]
         for r in rest:
-            best = r["hits"][0] if r["hits"] else None
-            lines.append(f"- {_md_code(r['name'])}: " + (f"{best['score']:.2f} {_md_code(best['name'])}" if best else "no neighbour"))
+            near = "; ".join(f"{h['score']:.2f} {_md_code(h['name'])}" for h in r["hits"])
+            lines.append(f"- {_md_code(r['name'])}: " + (near or "no neighbour"))
         lines += ["", "</details>"]
     return "\n".join(lines) + "\n"
 

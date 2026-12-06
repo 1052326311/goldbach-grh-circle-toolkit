@@ -620,11 +620,29 @@ class FingerprintTests(unittest.TestCase):
         # #299 against ContinuousParsevalTrigKit
         a = fp("(h : ℤ) : (∫ x in (0 : ℝ)..1, mode h x) = if h = 0 then 1 else 0", {"mode"})
         b = fp("(k : ℤ) : (∫ t : ℝ in (0 : ℝ)..1, eChar ((k : ℝ) * t)) = if k = 0 then 1 else 0", {"eChar"})
-        self.assertEqual(set(a), set(b))
+        # `eChar (k * t)` keeps its argument in the `A:` piece only
+        self.assertEqual(set(b) - set(a), {"A:∫ in 0 .. 1 , _ ( _ * _ ) = if _ = 0 then 1 else 0"})
+        self.assertEqual(set(a), {k for k in b if not k.startswith("A:")})
         self.assertIn("C:∫ in 0 .. 1 , _ = if _ = 0 then 1 else 0", a)
         c = fp("(a : ℝ) (k : ℤ) : (∫ t : ℝ in a..(a + 1), eChar ((k : ℝ) * t)) = if k = 0 then 1 else 0",
                {"eChar"})
         self.assertNotEqual(set(a), set(c))
+
+    def test_symmetry_identities_keep_the_argument(self):
+        # #353 against CenteredBilinearReflectionKit: `C:` would be `_ = star _`, too short to count
+        a = fp("(s : Finset ℕ) (w : ℕ → ℝ) (t : ℝ) : weightedExpSum s w (1 - t) = star (weightedExpSum s w t)",
+               {"weightedExpSum"})
+        b = fp("(w : ℕ → ℝ) (n : ℕ) (t : ℝ) : "
+               "realWeightedFourierSum w n (1 - t) = conj (realWeightedFourierSum w n t)", {"realWeightedFourierSum"})
+        self.assertEqual(a, {"A:_ ( 1 - _ ) = star _": L.FP_ROLES["A"]})
+        self.assertEqual(a, b)  # `conj` is `star`
+        # a kit defines `EisensteinInt.conj`; a bare `conj` is still `star`
+        self.assertEqual(fp("(w : ℕ → ℝ) (n : ℕ) (t : ℝ) : realWeightedFourierSum w n (1 - t) = "
+                            "conj (realWeightedFourierSum w n t)", {"realWeightedFourierSum", "conj"}), a)
+        self.assertEqual(fp("(t : ℝ) : f (t + 1) = star (f t)", {"f"}), {"A:_ ( _ + 1 ) = star _": L.FP_ROLES["A"]})
+        self.assertEqual(fp("(t : ℝ) : f t = star (f t)", {"f"}), {})  # a one-token argument stays opaque
+        for text in ("conj z", "(starRingEnd ℂ) z", "star z"):
+            self.assertIn("star", L.text_features(text))
 
     def test_big_operators_lose_their_binders(self):
         # #291 against FiberGaussCircleKit
@@ -663,6 +681,28 @@ class FingerprintTests(unittest.TestCase):
             self.assertGreater(score(boosted)["quadDiag_card"], score(plain)["quadDiag_card"])
             self.assertEqual(boosted[0][1]["name"], "GoldbachCircleToolkit.quadDiag_card")
             self.assertIn("shape 2 * _ ^ 2 - _", boosted[0][2])
+
+    def test_a_symmetry_identity_finds_its_restatement(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "lean/GoldbachCircleToolkit").mkdir(parents=True)
+            (root / "lean/GoldbachCircleToolkit/ReflectKit.lean").write_text(
+                "import Mathlib\n\nnamespace GoldbachCircleToolkit\n\nopen ComplexConjugate\n\n"
+                "noncomputable def realWeightedFourierSum (w : ℕ → ℝ) (n : ℕ) (t : ℝ) : ℂ :=\n"
+                "  ∑ m ∈ Finset.range n, (w m : ℂ) * Complex.exp (2 * Real.pi * Complex.I * m * t)\n\n"
+                "theorem realWeightedFourierSum_reflect (w : ℕ → ℝ) (n : ℕ) (t : ℝ) :\n"
+                "    realWeightedFourierSum w n (1 - t) = conj (realWeightedFourierSum w n t) := by\n  sorry\n\n"
+                "theorem realWeightedFourierSum_neg (w : ℕ → ℝ) (n : ℕ) (t : ℝ) :\n"
+                "    realWeightedFourierSum w n (-t) = conj (realWeightedFourierSum w n t) := by\n  sorry\n\n"
+                "end GoldbachCircleToolkit\n", encoding="utf-8")
+            e = L.Related(L.build(root, commit=COMMIT))
+            stmt = "(s : Finset ℕ) (w : ℕ → ℝ) (t : ℝ) : weightedExpSum s w (1 - t) = star (weightedExpSum s w t)"
+            fc, fh, fu = L.statement_features(stmt)
+            fps = e.fingerprints_of(stmt, {"weightedExpSum"})
+            hits = e.rank(fc, fh, fu, e.lookup_for_draft(), limit=5, fps=fps)
+            self.assertEqual(hits[0][1]["name"], "GoldbachCircleToolkit.realWeightedFourierSum_reflect")
+            self.assertIn("shape _ ( 1 - _ ) = star _", hits[0][2])
+            self.assertGreater(hits[0][0], hits[1][0])  # `f (-t)` is another identity
 
 
 NEW_KIT = (
@@ -717,7 +757,24 @@ class DuplicateCheckTests(unittest.TestCase):
 
     def test_unrelated_theorems_are_listed_but_not_flagged(self):
         self.assertFalse(self.by_name["choose_two_mul"]["flagged"])
-        self.assertLessEqual(len(self.by_name["choose_two_mul"]["hits"]), L.DUP_TOP)
+        for r in self.report:
+            hits = r["hits"]
+            if r["flagged"]:
+                self.assertLessEqual(len(hits), L.DUP_TOP)
+            else:  # the best neighbour, and the next ones only from DUP_BELOW_FLOOR
+                self.assertLessEqual(len(hits), L.DUP_BELOW_TOP)
+                self.assertTrue(all(h["score"] >= L.DUP_BELOW_FLOOR for h in hits[1:]), hits)
+            self.assertEqual([h["score"] for h in hits], sorted((h["score"] for h in hits), reverse=True))
+
+    def test_below_the_cutoff_more_neighbours_are_listed(self):
+        r = self.by_name["choose_two_mul"]
+        wide = L.duplicate_check(self.base, self.head, self.paths, below_floor=0.0)
+        rec = next(x for x in wide if x["name"] == r["name"])
+        self.assertGreater(len(rec["hits"]), len(r["hits"]))
+        self.assertEqual(rec["hits"][0]["name"], r["hits"][0]["name"])
+        md = L.render_duplicate_markdown(wide)
+        line = next(x for x in md.splitlines() if x.startswith(f"- `{r['name']}`"))
+        self.assertEqual(line.count("; "), len(rec["hits"]) - 1)
 
     def test_own_module_and_examples_are_never_neighbours(self):
         for r in self.report:
@@ -792,6 +849,7 @@ class DuplicateCheckTests(unittest.TestCase):
         odd = [dict(r, name=r["name"] + "|x`y") if r["flagged"] else r for r in self.report]
         self.assertIn("`GoldbachCircleToolkit.FoldedLags.integral_mode\\|x'y`", L.render_duplicate_markdown(odd))
         self.assertIn("<details><summary>Theorems below the cutoff</summary>", md)
+        self.assertIn(f"up to {L.DUP_BELOW_TOP - 1} more scoring ≥ {L.DUP_BELOW_FLOOR:.2f}", md)
         self.assertEqual(L.render_duplicate_markdown([]), "")
         with contextlib.redirect_stdout(io.StringIO()) as buf:
             self.assertEqual(L.main(["dupcheck", str(self.base), str(self.head), "--json"]), 0)
