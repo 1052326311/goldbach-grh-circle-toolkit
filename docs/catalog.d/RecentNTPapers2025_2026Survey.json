@@ -1,0 +1,11 @@
+{
+  "id": "RecentNTPapers2025_2026Survey",
+  "kind": "document",
+  "stage": "research-survey",
+  "summary": "Survey of 16 verified 2025-2026 arXiv math.NT preprints relevant to Goldbach, Linnik-Goldbach, Harman's sieve, Chen's 1+2 theorem, zero density, and Liouville sign changes, mapped to GoldbachCircleToolkit modules.",
+  "path": "docs/RECENT_NT_PAPERS_2025_2026_GOLDBACH.md",
+  "references": [
+    "lean/GoldbachCircleToolkit/BinaryBridgeAndRecentGoldbachKit.lean",
+    "docs/attribution.d/BinaryBridgeAndRecentGoldbachKit.md"
+  ]
+}

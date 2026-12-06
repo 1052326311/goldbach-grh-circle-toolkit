@@ -1,0 +1,37 @@
+{
+  "id": "BinaryBridgeAndRecentGoldbachKit",
+  "kind": "lean",
+  "stage": "explicit-bounds",
+  "summary": "Pure-Mathlib formalizations of five reusable 2025-2026 Goldbach bridges: Luo-Song parameterized binary bridge and H_18 endpoint, sin^2(pi*x/N) weighted reflection second-moment reduction, Pintz-Althofer conditional exceptional-set exponent g(theta) and L2 transfer, Harman signed minorant/majorant AP sandwich, uniform Chen 1+2 sieve positivity, and Ford-Radziwill Liouville sign-change criteria.",
+  "path": "lean/GoldbachCircleToolkit/BinaryBridgeAndRecentGoldbachKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.RecentGoldbach.exists_pow_two_step_window",
+    "GoldbachCircleToolkit.RecentGoldbach.parameterized_binary_bridge_exact",
+    "GoldbachCircleToolkit.RecentGoldbach.parameterized_binary_bridge_at_most",
+    "GoldbachCircleToolkit.RecentGoldbach.linnik_eighteen_powers_endpoint_H18",
+    "GoldbachCircleToolkit.RecentGoldbach.sinSqWeight_symm",
+    "GoldbachCircleToolkit.RecentGoldbach.sinSqWeight_eq_half_sub_cos",
+    "GoldbachCircleToolkit.RecentGoldbach.weighted_reflection_identity",
+    "GoldbachCircleToolkit.RecentGoldbach.weighted_reflection_pos_of_moment_gap",
+    "GoldbachCircleToolkit.RecentGoldbach.pintzAlthoferExp_half",
+    "GoldbachCircleToolkit.RecentGoldbach.pintzAlthoferExp_two_thirds",
+    "GoldbachCircleToolkit.RecentGoldbach.pintzAlthoferExp_strictMono",
+    "GoldbachCircleToolkit.RecentGoldbach.pintzAlthoferExp_lt_seven_twelfths",
+    "GoldbachCircleToolkit.RecentGoldbach.exceptional_set_l2_card_le",
+    "GoldbachCircleToolkit.RecentGoldbach.harman_signed_minorant_sum_le",
+    "GoldbachCircleToolkit.RecentGoldbach.harman_majorant_minorant_ap_sandwich",
+    "GoldbachCircleToolkit.RecentGoldbach.harman_almost_all_moduli_bad_card_le",
+    "GoldbachCircleToolkit.RecentGoldbach.chen_uniform_weight_sieve_le_p2_card",
+    "GoldbachCircleToolkit.RecentGoldbach.chen_exists_p2_of_uniform_weight_pos",
+    "GoldbachCircleToolkit.RecentGoldbach.liouville_weighted_sign_change_of_abs_sum_lt",
+    "GoldbachCircleToolkit.RecentGoldbach.liouville_sign_change_of_abs_sum_lt_card"
+  ],
+  "references": [
+    "docs/attribution.d/BinaryBridgeAndRecentGoldbachKit.md",
+    "docs/RECENT_NT_PAPERS_2025_2026_GOLDBACH.md"
+  ],
+  "import": "GoldbachCircleToolkit.BinaryBridgeAndRecentGoldbachKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
