@@ -1,0 +1,18 @@
+{
+  "id": "PrimeTranslateOmissionsKit",
+  "kind": "lean",
+  "stage": "verify",
+  "summary": "Count integers in a chosen residue class that are missed by every member of a finite family of translates of the primes.",
+  "path": "lean/GoldbachCircleToolkit/PrimeTranslateOmissionsKit.lean",
+  "symbols": [
+    "PrimeTranslateOmissions.omissions"
+  ],
+  "references": [
+    "docs/attribution.d/PrimeTranslateOmissionsKit.md",
+    "lean/Examples/PrimeTranslateOmissionsKitDemo.lean"
+  ],
+  "import": "GoldbachCircleToolkit.PrimeTranslateOmissionsKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
