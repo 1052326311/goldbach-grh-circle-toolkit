@@ -1,0 +1,10 @@
+{
+  "id": "BLACKBOX_DIFFERENCE_BUDGET",
+  "kind": "document",
+  "stage": "explicit-bounds",
+  "summary": "一次差分分别估计两个线性余项的归一化预算下限：初等代数说明及方法适用边界，非实际误差或算法复杂度下界。",
+  "path": "docs/BLACKBOX_DIFFERENCE_BUDGET.md",
+  "references": [
+    "docs/attribution.d/BLACKBOX_DIFFERENCE_BUDGET.md"
+  ]
+}
