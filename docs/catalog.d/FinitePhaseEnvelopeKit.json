@@ -1,0 +1,20 @@
+{
+  "id": "FinitePhaseEnvelopeKit",
+  "kind": "lean",
+  "stage": "explicit-bounds",
+  "summary": "Phase-independent upper envelopes for finite sine-gain models using exact integer reciprocal caps, with a public height-data certificate.",
+  "path": "lean/GoldbachCircleToolkit/FinitePhaseEnvelopeKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.FinitePhaseEnvelope.reciprocal_cap",
+    "GoldbachCircleToolkit.FinitePhaseEnvelope.mass_le",
+    "GoldbachCircleToolkit.FinitePhaseEnvelope.gain_le_mass",
+    "GoldbachCircleToolkit.FinitePhaseEnvelope.finite_gain_cap"
+  ],
+  "references": [
+    "docs/attribution.d/FinitePhaseEnvelopeKit.md"
+  ],
+  "import": "GoldbachCircleToolkit.FinitePhaseEnvelopeKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
