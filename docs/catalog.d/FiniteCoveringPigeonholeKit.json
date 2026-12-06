@@ -10,7 +10,8 @@
     "GoldbachCircleToolkit.FiniteCoveringPigeonhole.card_sdiff_biUnion_ge",
     "GoldbachCircleToolkit.FiniteCoveringPigeonhole.exists_notMem_of_sum_lt",
     "GoldbachCircleToolkit.FiniteCoveringPigeonhole.exists_notMem_of_sum_card_lt",
-    "GoldbachCircleToolkit.FiniteCoveringPigeonhole.exists_notMem_of_card_mul_lt"
+    "GoldbachCircleToolkit.FiniteCoveringPigeonhole.exists_notMem_of_card_mul_lt",
+    "GoldbachCircleToolkit.FiniteCoveringPigeonhole.exists_forall_not_of_sum_card_filter_lt"
   ],
   "references": [
     "docs/attribution.d/FiniteCoveringPigeonholeKit.md"

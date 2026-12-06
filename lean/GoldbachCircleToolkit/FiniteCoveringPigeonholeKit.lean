@@ -100,4 +100,30 @@ theorem exists_notMem_of_card_mul_lt [DecidableEq α] {s : Finset α} {u : Finse
     _ = u.card * b := by simp [Finset.sum_const, mul_comm]
     _ < s.card := h
 
+/-- **Predicate escape lemma.** If the total number of incidences `(i, x)` with
+`x ∈ s` and `p i x` is smaller than `#s`, then some sample point satisfies no
+predicate `p i`.  Unlike the set-family forms this needs no `[DecidableEq α]`:
+the proof double counts the incidences through `Finset.card_filter` and
+`Finset.sum_comm`. -/
+theorem exists_forall_not_of_sum_card_filter_lt {ι α : Type*} (s : Finset α)
+    (u : Finset ι) (p : ι → α → Prop) [∀ i, DecidablePred (p i)]
+    (h : ∑ i ∈ u, (s.filter (p i)).card < s.card) :
+    ∃ x ∈ s, ∀ i ∈ u, ¬ p i x := by
+  classical
+  have hdouble : ∑ i ∈ u, (s.filter (p i)).card =
+      ∑ x ∈ s, (u.filter (fun i => p i x)).card := by
+    simp only [Finset.card_filter]
+    rw [Finset.sum_comm]
+  by_contra hcon
+  push Not at hcon
+  have hge : ∀ x ∈ s, 1 ≤ (u.filter (fun i => p i x)).card := by
+    intro x hx
+    obtain ⟨i, hi, hp⟩ := hcon x hx
+    exact Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨hi, hp⟩⟩
+  have hcard : s.card ≤ ∑ x ∈ s, (u.filter (fun i => p i x)).card := by
+    calc s.card = ∑ _x ∈ s, 1 := by simp
+      _ ≤ ∑ x ∈ s, (u.filter (fun i => p i x)).card := Finset.sum_le_sum hge
+  rw [hdouble] at h
+  omega
+
 end GoldbachCircleToolkit.FiniteCoveringPigeonhole

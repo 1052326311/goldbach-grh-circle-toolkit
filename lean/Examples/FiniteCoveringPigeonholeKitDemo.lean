@@ -37,4 +37,13 @@ theorem finiteCoveringPigeonholeWeightedDemo :
     positivity
   · norm_num
 
+/-- Predicate form: on `{0, 1, 2, 3, 4}` each of `x = 0` and `x = 1` holds
+once, so two incidences are fewer than five points and some point differs from
+both. -/
+theorem finiteCoveringPigeonholePredicateDemo :
+    ∃ x ∈ ({0, 1, 2, 3, 4} : Finset ℕ), ∀ i ∈ ({0, 1} : Finset ℕ), x ≠ i := by
+  have h := FiniteCoveringPigeonhole.exists_forall_not_of_sum_card_filter_lt
+    ({0, 1, 2, 3, 4} : Finset ℕ) ({0, 1} : Finset ℕ) (fun i x => x = i) (by decide)
+  exact h
+
 end GoldbachCircleToolkitExamples
