@@ -1,0 +1,19 @@
+{
+  "id": "FiniteProductBoundsKit",
+  "kind": "lean",
+  "stage": "explicit-bounds",
+  "summary": "有限乘积的指数上界与 Weierstrass 乘积不等式",
+  "path": "lean/GoldbachCircleToolkit/FiniteProductBoundsKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.FiniteProductBounds.prod_one_add_le_exp_sum",
+    "GoldbachCircleToolkit.FiniteProductBounds.prod_one_sub_le_exp_neg_sum",
+    "GoldbachCircleToolkit.FiniteProductBounds.one_sub_sum_le_prod_one_sub"
+  ],
+  "references": [
+    "docs/attribution.d/FiniteProductBoundsKit.md"
+  ],
+  "import": "GoldbachCircleToolkit.FiniteProductBoundsKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
