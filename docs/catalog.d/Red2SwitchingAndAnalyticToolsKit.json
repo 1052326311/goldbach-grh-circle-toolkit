@@ -1,0 +1,35 @@
+{
+  "id": "Red2SwitchingAndAnalyticToolsKit",
+  "kind": "lean",
+  "stage": "explicit-bounds",
+  "summary": "Pure-Mathlib formalization (written fresh from the mathematics) of five reusable tools: 5-rough Ω∈{2,3,4} partition and squarefree semiprime switching fiber bijection, AP divisibility fiber bounds and reciprocal-square telescoping, smoothed Chebyshev ψ₁ discrete difference sandwich and 3-4-1 nonnegativity, local-spacing Montgomery-Vaughan Hilbert weighted diagonal energy bound (explicit constant 4), and primorial sieve-free counting identity.",
+  "path": "lean/GoldbachCircleToolkit/Red2SwitchingAndAnalyticToolsKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.Red2Tools.five_rough_cardFactors_le_four",
+    "GoldbachCircleToolkit.Red2Tools.five_rough_composite_cardFactors_mem",
+    "GoldbachCircleToolkit.Red2Tools.five_rough_composite_partition_card",
+    "GoldbachCircleToolkit.Red2Tools.squarefree_semiprime_eq_minFac_mul",
+    "GoldbachCircleToolkit.Red2Tools.squarefree_semiprime_fiber_card_eq",
+    "GoldbachCircleToolkit.Red2Tools.ap_divisibility_Ioc_card_le",
+    "GoldbachCircleToolkit.Red2Tools.central_window_ap_fiber_card_le",
+    "GoldbachCircleToolkit.Red2Tools.inv_sq_sum_Icc_le_inv_pred",
+    "GoldbachCircleToolkit.Red2Tools.smoothedPsi1",
+    "GoldbachCircleToolkit.Red2Tools.psi1_diff_sandwich",
+    "GoldbachCircleToolkit.Red2Tools.trig_341_identity",
+    "GoldbachCircleToolkit.Red2Tools.trig_341_nonneg",
+    "GoldbachCircleToolkit.Red2Tools.vonMangoldt_341_finite_sum_nonneg",
+    "GoldbachCircleToolkit.Red2Tools.local_spacing_right_inv_sq_sum_le",
+    "GoldbachCircleToolkit.Red2Tools.local_spacing_left_inv_sq_sum_le",
+    "GoldbachCircleToolkit.Red2Tools.local_spacing_weighted_diagonal_inv_sq_le_four",
+    "GoldbachCircleToolkit.Red2Tools.local_spacing_weighted_diagonal_quadratic_bound4",
+    "GoldbachCircleToolkit.Red2Tools.primorial_sievefree_translate_no_small_prime",
+    "GoldbachCircleToolkit.Red2Tools.primorial_sievefree_count_eq"
+  ],
+  "references": [
+    "docs/attribution.d/Red2SwitchingAndAnalyticToolsKit.md"
+  ],
+  "import": "GoldbachCircleToolkit.Red2SwitchingAndAnalyticToolsKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
