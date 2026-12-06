@@ -1,0 +1,22 @@
+{
+  "id": "OddFactorProductKit",
+  "kind": "lean",
+  "stage": "explicit-bounds",
+  "summary": "Squared odd local-factor product bounded by four times the set cardinality plus one, with a logarithmic envelope for odd prime divisors.",
+  "path": "lean/GoldbachCircleToolkit/OddFactorProductKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.OddFactorProduct.oddPrimeCorrection",
+    "GoldbachCircleToolkit.OddFactorProduct.product_sq_le_four_card_add_one",
+    "GoldbachCircleToolkit.OddFactorProduct.odd_prime_divisor_product_sq_le"
+  ],
+  "references": [
+    "docs/attribution.d/OddFactorProductKit.md",
+    "lean/Examples/OddFactorProductKitDemo.lean"
+  ],
+  "import": "GoldbachCircleToolkit.OddFactorProductKit",
+  "imports": [
+    "Mathlib.Data.Nat.Factorization.Basic",
+    "Mathlib.Analysis.SpecialFunctions.Log.Basic",
+    "Mathlib.Tactic"
+  ]
+}
