@@ -23,6 +23,7 @@ any file.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Iterator
 import json
 import sys
 from pathlib import Path
@@ -103,33 +104,40 @@ def plan_fragments(catalog: dict, module_id: str) -> list[str]:
     order: list[str] = []
     status: dict[str, int] = {}  # 1 = on the DFS stack, 2 = finished
     stack: list[str] = []
+    frames: list[tuple[str, Iterator[str]]] = []
 
-    def visit(entry_id: str) -> None:
-        state = status.get(entry_id, 0)
-        if state == 2:
-            return
-        if state == 1:
-            cycle = stack[stack.index(entry_id):] + [entry_id]
-            raise PlanError(f"dependency cycle detected while planning {module_id!r}: " + " -> ".join(cycle))
+    def push(entry_id: str) -> None:
         status[entry_id] = 1
         stack.append(entry_id)
         imports = by_id[entry_id].get("imports", [])
         if not isinstance(imports, list):
             raise PlanError(f"malformed catalog: entry {entry_id!r} has a non-list 'imports' field")
-        for import_name in imports:
-            if not isinstance(import_name, str) or not import_name:
-                raise PlanError(f"malformed catalog: entry {entry_id!r} has an invalid import {import_name!r}")
-            if _is_external_library(import_name):
-                continue
-            dependency = by_import.get(import_name)
-            if dependency is None:
-                raise PlanError(_dependency_error(module_id, entry_id, import_name, local_roots))
-            visit(dependency)
-        stack.pop()
-        status[entry_id] = 2
-        order.append(entry_id)
+        frames.append((entry_id, iter(imports)))
 
-    visit(module_id)
+    push(module_id)
+    while frames:
+        entry_id, imports = frames[-1]
+        try:
+            import_name = next(imports)
+        except StopIteration:
+            frames.pop()
+            stack.pop()
+            status[entry_id] = 2
+            order.append(entry_id)
+            continue
+        if not isinstance(import_name, str) or not import_name:
+            raise PlanError(f"malformed catalog: entry {entry_id!r} has an invalid import {import_name!r}")
+        if _is_external_library(import_name):
+            continue
+        dependency = by_import.get(import_name)
+        if dependency is None:
+            raise PlanError(_dependency_error(module_id, entry_id, import_name, local_roots))
+        state = status.get(dependency, 0)
+        if state == 1:
+            cycle = stack[stack.index(dependency):] + [dependency]
+            raise PlanError(f"dependency cycle detected while planning {module_id!r}: " + " -> ".join(cycle))
+        if state == 0:
+            push(dependency)
     return order
 
 

@@ -33,7 +33,7 @@ LIT_REL = Path("docs") / "literature"
 
 _LATEX_CMD_RE = re.compile(r"\\[A-Za-z]+|[{}$^_]")
 _NON_ALNUM_RE = re.compile(r"[^a-z0-9\s]+")
-_ARXIV_PREFIX_RE = re.compile(r"^(?:https?://(?:export\.)?arxiv\.org/(?:abs|pdf|e-print)/|arxiv:)", re.IGNORECASE)
+_ARXIV_PREFIX_RE = re.compile(r"^(?:https?://(?:export\.)?arxiv\.org/(?:abs|pdf|html|e-print)/|arxiv:)", re.IGNORECASE)
 _ARXIV_VER_RE = re.compile(r"(v\d+)(?:\.pdf)?$", re.IGNORECASE)
 _DOI_PREFIX_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:)", re.IGNORECASE)
 _GH_PREFIX_RE = re.compile(r"^https?://(?:www\.)?github\.com/", re.IGNORECASE)
@@ -102,7 +102,14 @@ def split_arxiv_id(raw: object) -> tuple[str | None, str | None]:
     """Return ``(versionless_base, version_tag_or_None)`` for an arXiv ID or URL."""
     if not isinstance(raw, str) or not raw.strip():
         return None, None
-    s = _ARXIV_PREFIX_RE.sub("", raw.strip()).strip()
+    s = raw.strip()
+    if s.lower().startswith(("http://", "https://")):
+        try:
+            parsed = urlparse(s)
+        except ValueError:
+            return None, None
+        s = parsed._replace(query="", fragment="").geturl()
+    s = _ARXIV_PREFIX_RE.sub("", s).strip()
     if s.lower().endswith(".pdf"):
         s = s[:-4]
     ver = None
@@ -149,7 +156,7 @@ def normalize_title(raw: object) -> str:
         return ""
     s = _LATEX_CMD_RE.sub(" ", raw)
     s = strip_accents(s).casefold()
-    s = _NON_ALNUM_RE.sub(" ", s)
+    s = "".join(ch if ch.isalnum() or ch.isspace() else " " for ch in s)
     tokens = [tok for tok in s.split() if tok and tok not in TITLE_STOPWORDS]
     return " ".join(tokens)
 

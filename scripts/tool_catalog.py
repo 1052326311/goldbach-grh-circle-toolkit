@@ -43,7 +43,15 @@ def load_merged_entries(root: Path = REPO_ROOT) -> list[dict]:
     entries: list[dict] = []
     monolith = root / "docs" / "tool_catalog.json"
     if monolith.is_file():
-        entries.extend(json.loads(monolith.read_text(encoding="utf-8"))["entries"])
+        data = json.loads(monolith.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not isinstance(data.get("entries"), list):
+            raise ValueError(f"{monolith}: expected an object with an entries list")
+        for index, row in enumerate(data["entries"]):
+            if not isinstance(row, dict) or any(
+                not isinstance(row.get(key), str) or not row[key] for key in REQUIRED_SHARD_STR_FIELDS
+            ):
+                raise ValueError(f"{monolith}: malformed catalog entry at index {index}")
+        entries.extend(data["entries"])
     shard_dir = root / "docs" / "catalog.d"
     if shard_dir.is_dir():
         for shard_path in sorted(shard_dir.glob("*.json")):
@@ -55,18 +63,22 @@ def load_merged_entries(root: Path = REPO_ROOT) -> list[dict]:
 
 
 def main(argv: list[str] | None = None) -> None:
-    pre = argparse.ArgumentParser(add_help=False)
-    pre.add_argument("--root", type=Path, default=REPO_ROOT)
-    known, _ = pre.parse_known_args(argv)
-    entries = load_merged_entries(known.root.resolve())
-
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=REPO_ROOT, help="repository root (default: this repository)")
     for field in ("kind", "stage"):
-        parser.add_argument("--" + field, choices=sorted({row[field] for row in entries}))
+        parser.add_argument("--" + field, help=f"exact catalog {field}")
     parser.add_argument("--id", help="exact, case-sensitive catalog id")
     parser.add_argument("--query", default="", help="case-insensitive substring across record fields")
     args = parser.parse_args(argv)
+    try:
+        entries = load_merged_entries(args.root.resolve())
+    except (OSError, ValueError) as exc:
+        parser.error(f"cannot load tool catalog: {exc}")
+    for field in ("kind", "stage"):
+        value = getattr(args, field)
+        choices = sorted({row[field] for row in entries})
+        if value is not None and value not in choices:
+            parser.error(f"argument --{field}: invalid choice: {value!r} (choose from {', '.join(choices)})")
     filters = {"kind": args.kind, "stage": args.stage, "id": args.id}
     matches = [
         row for row in entries

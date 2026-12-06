@@ -90,11 +90,13 @@ def probe(env: dict | None = None, which=None, home: Path | None = None,
         fix = "" if ok else f"把 {hint} 指到工作区内可写目录，例如 $env:{hint} = \"$ws\\.{ident}\""
         add(ident, ok, f"{path}: {detail}", fix)
 
-    encoding = encoding or locale.getencoding()
+    # locale.getencoding was introduced in Python 3.11; support the 3.10 baseline.
+    getencoding = getattr(locale, "getencoding", None)
+    encoding = encoding or (getencoding() if callable(getencoding) else locale.getpreferredencoding(False))
     utf8_mode = getattr(sys.flags, "utf8_mode", 0)
     utf8_ok = encoding.lower().replace("-", "") in ("utf8", "utf8mode") or bool(utf8_mode)
     add("encoding", utf8_ok,
-        f"locale.getencoding() = {encoding}, utf8_mode = {utf8_mode}",
+        f"locale encoding = {encoding}, utf8_mode = {utf8_mode}",
         "" if utf8_ok else "捕获子进程输出时显式 encoding=\"utf-8\", errors=\"replace\"，或设 PYTHONUTF8=1")
 
     exports = [r["fix"] for r in results if r["fix"]]

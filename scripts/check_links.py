@@ -30,6 +30,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIR_NAMES = {".git", "__pycache__", "node_modules"}
@@ -100,7 +101,8 @@ def check_file(path: Path, root: Path) -> tuple[int, list[str]]:
             if _is_skipped(target):
                 continue
             checked += 1
-            local = target.split("#", 1)[0]
+            # Strip URL fragments before decoding, preserving an encoded # in a filename.
+            local = unquote(target.split("#", 1)[0])
             if not local:
                 continue
             if not (base / local).exists():
