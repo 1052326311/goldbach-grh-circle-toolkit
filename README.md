@@ -313,8 +313,13 @@ python research/grh-circle-toolkit/verify.py
 
 # 或在独立克隆仓库中指定任意已完成 lake build 的 lean 目录：
 python verify.py --project "$REPO/lean"
+
+# 中间 .olean 默认写在系统临时目录并在结束时删除；该盘写不进去时改放别处：
+python verify.py --project "$REPO/lean" --build-dir /data/verify-build
 ```
 > **内存提示**（感谢 `@yanshiqwq` 在 Issue `#2` 的独立 aarch64 实测）：`verify.py` 顺序编译全部 `import Mathlib` 模块，单个模块峰值 RSS 约 **6–7 GB**；总内存 `< 12 GiB` 的机器请保持顺序编译（勿并发起多个 `lean` 进程）。
+>
+> **临时目录提示**：系统临时目录不可写或空间不足时，编译会在**最后写 olean 那一步**失败，只留 Lean 的 `failed to create file`，看不出是哪个路径被拒。这时用 `--build-dir` 指到别的盘。**请指向仓库之外**（例如 `../verify-build`）：目录里的 `.olean` 会留在原地，落在仓库内会让 `main_guard.py` 的禁用扩展名检查报 `[FORBIDDEN EXT]`。相对路径按当前工作目录解析，不是按 `--project`。
 
 ### 0b. 如何将纯 Mathlib 模块抄录进 `goldbach-proofs` 单文件交付（通过 `local_check_proof`）
 
