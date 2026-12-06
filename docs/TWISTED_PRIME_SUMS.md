@@ -5,14 +5,14 @@
 - 有理点 a/q + η 附近的 ‖Σ_{n<N} Λ(n)e(nβ)‖ ≪ log²N·N/√max(q, qN|β−a/q|)；
 - 上式的 N^ε 版与仅素数版。
 
-模块只依赖 Mathlib 与社区模块 `Conjectures.Goldbach.GmSmoothedExplicitFormula`（闭包 2 个模块），无 `sorry`，公理仅 `[propext, Classical.choice, Quot.sound]`。
+模块只依赖 Mathlib 与社区模块 `Conjectures.Goldbach.GmSmoothedExplicitFormula`（闭包 2 个模块），无 `sorry`；公理审计目标为 `[propext, Classical.choice, Quot.sound]`，验证范围与复核步骤见下文。
 
 ## 1. What you get
 
 File: `lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean` (about 340 KB, 6,250 lines; builds in about 2 minutes on one machine).
 - Imports: `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`, which pulls in `GmSmoothingKernelMellin`. The community closure is 2 modules.
 - Namespaces: `TwistedGRH` (main) and `TwistedGRHResidue` (residue and character toolkit).
-- Axioms: `[propext, Classical.choice, Quot.sound]` for every public theorem.
+- Axiom audit target: `[propext, Classical.choice, Quot.sound]` for every public theorem; use the declaration-specific procedure below to establish the result for the revision being submitted.
 - Usage examples: `lean/TwistedPrimeSumGRH/Examples.lean`.
 
 GRH is the hypothesis `TwistedGRH.GRHH`:
@@ -23,6 +23,44 @@ GRH is the hypothesis `TwistedGRH.GRHH`:
 ```
 
 This is definitionally `DirichletLNonvanishingRightOfHalf`. In a desk proof, `import Main` and pass `LFunction_ne_zero_of_half_lt_re` (or `import New.Main` and pass `New.grh`; see `docs/GRH_EXPLICIT_BOUNDS.md`).
+
+### Validation scope and axiom audits
+
+These files are Tier 2. The repository's `verify.py` discovers and audits Tier 1
+(`GoldbachCircleToolkit` and its examples); it reports that it skips
+`TwistedPrimeSumGRH`. A successful Tier-1 run therefore gives no compilation or
+axiom-audit verdict for this module or its Tier-2 examples.
+
+Use a real upstream `goldbach-proofs` checkout with the pinned Lean 4.36.0 and
+Mathlib dependencies, including built community imports. For example, from this
+toolkit's root (replace the upstream path):
+
+```bash
+python scripts/verify_full_mathlib.py \
+  lean/TwistedPrimeSumGRH/TwistedPrimeSumGRH.lean \
+  TwistedGRH.twisted_prim_explicit \
+  --repo /path/to/goldbach-proofs \
+  --allowed-axioms propext,Classical.choice,Quot.sound
+```
+
+This command compiles the source and audits **only the named declaration**.
+Repeat for each affected theorem, recording its fully qualified name, the source
+revision, exit code, and actual `#print axioms` output. Compile any affected
+dependent modules and examples against the rebuilt dependencies as well. Do not
+describe a single-declaration check as a whole-file audit. Before adapting a
+module to a research-desk submission, also run `scripts/check_guards.py --help`
+and use that CLI with the assigned module, path, and permitted community imports;
+those static import/closure guards do not replace Lean compilation or axiom audits.
+
+The two verifiers have different defaults. `verify.py` allows only the standard
+three axioms. The current default of `verify_full_mathlib.py` also includes
+`LFunction_eq_zero_re`; its presence in an allowlist does not show that a theorem
+depends on it or that the upstream GRH closure has been validated. Pass an
+explicit reviewed list, using the standard three when GRH remains an explicit
+hypothesis and the actual dependency report supports that list. Any additional
+dependency must be explained and reviewed, rather than added merely to make a
+check pass. Checks using `--stub-dir` are development checks and cannot establish
+the final result against the real upstream closure.
 
 Notation:
 - `exo t = Complex.exp (2πi t)`. `TwistedGRHResidue.exp_eq_ex` converts the desk form `Complex.exp (↑(2 * π * ↑n * β) * I)`.

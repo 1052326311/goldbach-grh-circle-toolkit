@@ -24,7 +24,7 @@
 | 路径 | 放什么 | 能不能改 |
 | :--- | :--- | :--- |
 | `lean/GoldbachCircleToolkit/*.lean` | 纯 Mathlib 工具模块（受静态守卫 + 公理审计约束） | 可以，但见第 4 节同步清单 |
-| `lean/TwistedPrimeSumGRH/*.lean` | 依赖上游 GRH 闭包的模块 | 可以，同样受守卫约束 |
+| `lean/TwistedPrimeSumGRH/*.lean` | 依赖上游 GRH 闭包的模块 | 可以，同样受静态守卫约束；编译与公理审计走第 3 节的 Tier 2 单独路径 |
 | `lean/Examples/<Name>Demo.lean` | 新增/扩充模块的独立端到端调用示例（`theorem <name>Demo`） | **推荐（零冲突分片）**，新 PR 统一放这里 |
 | `lean/Examples.lean` | 历史共享示例总表 | **已冻结**：新模块 PR 禁止修改（触发 `[HOTSPOT_MONOLITH]`） |
 | `verify.py` | 一键复验：编译 + LF + `#print axioms` | 谨慎，改动会影响所有人的复验基线 |
@@ -73,14 +73,15 @@ lake exe cache get
 
 ## 3. 验证矩阵
 
-在**仓库根**执行。前三条是每个 PR 的最低要求；后两条取决于你改了什么。
+在**仓库根**执行。每个 PR 都要运行静态守卫、目录检查、链接检查与单元测试；Lean 编译、公理审计和片段导出按下表的修改范围执行。
 
 | 命令 | 检查什么 | 什么时候必须跑 |
 | :--- | :--- | :--- |
 | `python .github/scripts/main_guard.py` | 静态安全与完整性守卫（第 6 节完整规则） | **每次改动都要**（CI `main-guard` 与 `pr-auto-gate` G1 均会执行） |
 | `python scripts/check_tool_catalog.py` | `docs/tool_catalog.json` 与仓库是否一致：路径存在、`import` = 路径推导出的模块名、`imports` 与源码直接 import 逐项对齐且顺序一致、id 唯一、`argv` 里的 `.py` 与 `path` 相同 | 改了 catalog、加了模块、改了某个模块的 `import` 头 |
 | `python -m unittest discover -s tests` | `scripts/` 的黑盒测试（stdlib `unittest`） | **每次改动都要**，末尾应为 `OK` |
-| `python verify.py --project <goldbach-proofs>/lean` | 编译全部模块 + 严格 LF 检查 + 对公开声明跑 `#print axioms`（只允许 `propext` / `Classical.choice` / `Quot.sound`） | 改了 `lean/` 下的任何 `.lean`、或改了 `verify.py` |
+| `python verify.py --project <goldbach-proofs>/lean` | 编译自动发现的 Tier 1 模块与示例 + 严格 LF 检查 + 逐声明公理审计（只允许 `propext` / `Classical.choice` / `Quot.sound`）；输出跳过 Tier 2 的范围说明 | 改了 Tier 1 的 `.lean`、或改了 `verify.py` |
+| `python scripts/verify_full_mathlib.py FILE FULLY_QUALIFIED_THEOREM --repo <goldbach-proofs> --allowed-axioms <REVIEWED_LIST>` | 使用真实的锁定上游依赖编译，并打印和审计指定声明的公理 | 改了 Tier 2 的 `.lean`，逐条检查受影响定理；准备题目交付时另跑 `scripts/check_guards.py` |
 | `python scripts/to_delivery_fragment.py --module <Name> --out <dir>` | 能否剥出可直接抄进上游单文件提交的无头片段（去掉文件头与局部 `import GoldbachCircleToolkit.*`） | 新增模块、或改动会影响 `local_check_proof` 扫描的内容（注释里的整词、`@[...]` 特性等） |
 
 关于 `verify.py` 的几个坑，都实测过：
@@ -102,6 +103,10 @@ python scripts/to_delivery_fragment.py --module KloostermanDispersionKit --repo 
 没有 `--repo` 时只做片段导出、不跑上游守卫；给了 `--repo` 但目录里没有 `tools/goldbach.py` 会直接报错退出（码 2）。
 
 > 若仓库中存在 `scripts/check_links.py`（Markdown 内链检查），也把它加进必跑项。
+
+**Tier 2 的审计边界。** `verify.py` 不编译或审计 `lean/TwistedPrimeSumGRH/`；输出中列出跳过文件不代表它们通过。`verify_full_mathlib.py` 每次只审计命令行指定的一个声明，不能用单条定理的结果声称整文件已经逐声明审计。最终复核需要真实的锁定上游依赖，不应使用 `--stub-dir` 的开发桩结果代替。
+
+两条路径当前的默认白名单不同：`verify.py` 的 `STANDARD_MATHLIB_AXIOMS` / `ALLOWED_AXIOMS` 只含标准三公理；`verify_full_mathlib.py` 的默认值另含 `LFunction_eq_zero_re`。这个额外默认项并不表示所有 Tier 2 定理都需要它，也不是已经验证了 GRH 闭包的证据。调用时显式传入经审查的 `--allowed-axioms`；若 GRH 是命题的显式假设且实际依赖仅为标准三公理，应使用标准三项。不要为消除报错而扩大白名单。具体命令见 [Tier 2 使用指南](docs/TWISTED_PRIME_SUMS.md#validation-scope-and-axiom-audits)。
 
 按主题查工具目录（只读、离线）：
 
