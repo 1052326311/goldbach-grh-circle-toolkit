@@ -1,0 +1,23 @@
+{
+  "id": "ExplicitApThetaTailBudgetKit",
+  "kind": "lean",
+  "stage": "explicit-bounds",
+  "summary": "显式 AP 型误差包络在 x ≥ 2·10^14、1 ≤ q ≤ 105 上的标量预算，以及带显式前提的 psi-to-theta 误差转移。",
+  "path": "lean/GoldbachCircleToolkit/ExplicitApThetaTailBudgetKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.ExplicitApThetaTailBudgetKit.log_pow_div_sqrt_antitone",
+    "GoldbachCircleToolkit.ExplicitApThetaTailBudgetKit.log_base_bounds",
+    "GoldbachCircleToolkit.ExplicitApThetaTailBudgetKit.log_modulus_le",
+    "GoldbachCircleToolkit.ExplicitApThetaTailBudgetKit.cubic_root_le_sqrt",
+    "GoldbachCircleToolkit.ExplicitApThetaTailBudgetKit.polynomial_budget",
+    "GoldbachCircleToolkit.ExplicitApThetaTailBudgetKit.tail_budget",
+    "GoldbachCircleToolkit.ExplicitApThetaTailBudgetKit.theta_error_of_bounds"
+  ],
+  "references": [
+    "docs/attribution.d/ExplicitApThetaTailBudgetKit.md"
+  ],
+  "import": "GoldbachCircleToolkit.ExplicitApThetaTailBudgetKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
