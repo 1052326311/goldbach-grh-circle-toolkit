@@ -1,0 +1,19 @@
+{
+  "id": "IntersectionFibreKit",
+  "kind": "lean",
+  "stage": "explicit-bounds",
+  "summary": "有限层 s.powersetCard k 中与固定子集 A 恰交 t 点的子集数 = C(#A,t)·C(#s−#A,k−t)，由显式双射 B ↦ (A∩B, B\\A) 给出",
+  "path": "lean/GoldbachCircleToolkit/IntersectionFibreKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.IntersectionFibre.card_filter_powersetCard_inter_eq",
+    "GoldbachCircleToolkit.IntersectionFibre.card_filter_powersetCard_inter_eq_univ"
+  ],
+  "references": [
+    "docs/attribution.d/IntersectionFibreKit.md",
+    "lean/Examples/IntersectionFibreKitDemo.lean"
+  ],
+  "import": "GoldbachCircleToolkit.IntersectionFibreKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
