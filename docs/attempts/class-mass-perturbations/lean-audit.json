@@ -1,0 +1,139 @@
+{
+  "ClassMassAsymptotics": [
+    "ClassMassAsymptotics.tendsto_dimension_mul_chernoff_envelope"
+  ],
+  "ClassMassBinaryGate": [
+    "ClassMassBinaryGate.mass_numerator_sum",
+    "ClassMassBinaryGate.moment_numerator_bounds",
+    "ClassMassBinaryGate.entropy_gt",
+    "ClassMassBinaryGate.sum_probability",
+    "ClassMassBinaryGate.polynomial_expectation_bounds",
+    "ClassMassBinaryGate.cosine_expectation_bounds",
+    "ClassMassBinaryGate.midpoint_expectation_bounds",
+    "ClassMassBinaryGate.midpointCosine_eq_of_switchDigits_eq",
+    "ClassMassBinaryGate.cosine_sub_midpoint_le"
+  ],
+  "ClassMassFourierPlanting": [
+    "ClassMassFourierPlanting.spectrum_cosine_modulation",
+    "ClassMassFourierPlanting.spectrum_signed_planting",
+    "ClassMassFourierPlanting.spectrum_at_planted_center",
+    "ClassMassFourierPlanting.norm_spectrum_sub_origin_le",
+    "ClassMassFourierPlanting.sampling_bound_common_shift"
+  ],
+  "ClassMassPeakAssembly": [
+    "ClassMassPeakAssembly.exists_avoiding_bad_events",
+    "ClassMassPeakAssembly.sum_window_energy_le_of_common_offset",
+    "ClassMassPeakAssembly.measure_band_of_window_energy",
+    "ClassMassPeakAssembly.main_peak_modulus",
+    "ClassMassPeakAssembly.sampling_bound_mul_phase",
+    "ClassMassPeakAssembly.target_lt_half_nominal_mass",
+    "ClassMassPeakAssembly.correction_energy_eq",
+    "ClassMassPeakAssembly.correction_energy_le"
+  ],
+  "ClassMassRandomSigns": [
+    "GoldbachCircleToolkit.ClassMassRandomSigns.integral_clip_error_sq_le",
+    "GoldbachCircleToolkit.ClassMassRandomSigns.signed_sum_hasSubgaussianMGF",
+    "GoldbachCircleToolkit.ClassMassRandomSigns.integral_weighted_clip_error_sq_le",
+    "GoldbachCircleToolkit.ClassMassRandomSigns.integral_weighted_signed_clip_error_sq_le",
+    "GoldbachCircleToolkit.ClassMassRandomSigns.integral_signed_sum_add_sq",
+    "GoldbachCircleToolkit.ClassMassRandomSigns.integral_signed_sum_add_norm_sq"
+  ],
+  "ClassMassSampling": [
+    "ClassMassSampling.samplingOperator_nonneg",
+    "ClassMassSampling.norm_samplingOperator",
+    "ClassMassSampling.rank_samplingOperator",
+    "ClassMassSampling.samplingOperator_le_one",
+    "ClassMassSampling.integral_unit_samplingRow",
+    "ClassMassSampling.integral_gate_samplingRow_le",
+    "ClassMassSampling.setAverage_samplingOperator_bounds",
+    "ClassMassSampling.norm_sum_samplingExpectation_le"
+  ],
+  "ClassMassBudgetScales": [
+    "ClassMassBudgetScales.budgets_eventually"
+  ],
+  "ClassMassExperiment": [
+    "ClassMassExperiment.isProbabilityMeasure_jointLaw",
+    "ClassMassExperiment.iIndepFun_joint_center",
+    "ClassMassExperiment.iIndepFun_sign",
+    "ClassMassExperiment.integral_joint_center_eq_setAverage",
+    "ClassMassExperiment.integral_unit_spectrum_affine",
+    "ClassMassExperiment.spectrum_modulation_sub_peak_eq_rawNoise",
+    "ClassMassExperiment.integral_joint_rawNoise_sq_eq",
+    "ClassMassExperiment.integrable_rawNoiseMeanSq",
+    "ClassMassExperiment.integral_rawNoiseMeanSq_le_weight_cap"
+  ],
+  "ClassMassGateGeometry": [
+    "ClassMassGateGeometry.map_real_gateLaw",
+    "ClassMassGateGeometry.measurePreserving_short_window",
+    "ClassMassGateGeometry.retained_pairwiseDisjoint",
+    "ClassMassGateGeometry.measure_insufficient_retained_le",
+    "ClassMassGateGeometry.measure_excess_window_loss_le"
+  ],
+  "ClassMassGatePacking": [
+    "ClassMassGatePacking.exists_packed_gate",
+    "ClassMassGatePacking.gate_disagreement_le",
+    "ClassMassGatePacking.circular_gate_failure_le",
+    "ClassMassGatePacking.gate_mass_scale",
+    "ClassMassGatePacking.gate_offset_scale"
+  ],
+  "ClassMassGoodBlocks": [
+    "ClassMassGoodBlocks.exists_goodBlocks"
+  ],
+  "ClassMassProjectionBudget": [
+    "ClassMassProjectionBudget.setAverage_classMean_cos_sq_le",
+    "ClassMassProjectionBudget.integral_projectedEnergy_le",
+    "ClassMassProjectionBudget.integrable_centeredClipped_error",
+    "ClassMassProjectionBudget.integral_correctionEnergy_fibers_le"
+  ],
+  "ClassMassSamplingBridge": [
+    "ClassMassSampling.sum_samplingRow_sq_le_of_norm",
+    "ClassMassSampling.sum_weighted_fourier_sq_le_of_norm",
+    "ClassMassSampling.measurableSet_samplingOperator_norm_tail",
+    "ClassMassSampling.matrix_chernoff_envelope_le"
+  ],
+  "ClassMassConditional": [
+    "ClassMassConditional.exists_avoiding_event_with_small_errors",
+    "ClassMassConditional.sampling_tail_of_matrixChernoff",
+    "ClassMassConditional.correctedWeights_spec",
+    "ClassMassConditional.sum_windowEnergy_le_of_sampling_cap",
+    "ClassMassConditional.perturbedBand_of_joint_budgets"
+  ],
+  "ClassMassWindowAssembly": [
+    "ClassMassConditional.windowBudgets_of_realization"
+  ],
+  "ClassMassWindowBridge": [
+    "ClassMassWindowBridge.integral_closedBall_eq_integral_offset",
+    "ClassMassWindowBridge.sum_window_integrals_le_of_common_offset"
+  ],
+  "ClassMassObstruction": [
+    "ClassMassConditional.perturbedBand_finite_of_matrixChernoff",
+    "ClassMassConditional.classMassObstruction_of_matrixChernoff",
+    "ClassMassConditional.classMassObstruction_of_matrixChernoffFactor"
+  ],
+  "ClassMassPrimeScales": [
+    "ClassMassPrimeScales.eventually_halfLayerAmplitude_bounds",
+    "ClassMassPrimeScales.eventually_binary_gate_of_good_blocks",
+    "ClassMassPrimeScales.tendsto_primeMass_div"
+  ],
+  "ClassMassPrimeObstruction": [
+    "ClassMassPrimeObstruction.exists_binary_gate_family",
+    "ClassMassPrimeObstruction.primeHalfLayer_of_matrixChernoff",
+    "ClassMassPrimeObstruction.primeHalfLayer_of_matrixChernoffFactor"
+  ],
+  "ClassMassRealification": [
+    "ClassMassRealification.finrank_real_euclideanSpace",
+    "ClassMassRealification.norm_realify",
+    "ClassMassRealification.realify_one",
+    "ClassMassRealification.posSemidef_realify"
+  ],
+  "ClassMassRealChernoff": [
+    "ClassMassRealChernoff.measureReal_norm_finsetSum_ge_le"
+  ],
+  "ClassMassChernoffTransport": [
+    "ClassMassChernoffTransport.matrixChernoffUpper_factor_two"
+  ],
+  "ClassMassUnconditional": [
+    "ClassMassConditional.classMassObstruction",
+    "ClassMassPrimeObstruction.primeHalfLayer"
+  ]
+}
