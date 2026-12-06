@@ -171,6 +171,71 @@ def format_brief(rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+BOARD_BUCKETS: tuple[tuple[str, str, set[str]], ...] = (
+    ("RED", "VERIFIED_SOUND (Trusted Baseline)", {"VERIFIED_SOUND"}),
+    (
+        "YELLOW",
+        "VERIFIED_WITH_CAVEATS / PARTIAL_TOOL_ONLY (Use with Care)",
+        {"VERIFIED_WITH_CAVEATS", "PARTIAL_TOOL_ONLY"},
+    ),
+    ("GRAY", "SUPERSEDED (Historical Reference)", {"SUPERSEDED"}),
+    ("BLACK", "QUARANTINED_ERRONEOUS (Rejected / Do Not Cite)", {"QUARANTINED_ERRONEOUS"}),
+)
+
+
+def format_board(rows: list[dict[str, Any]]) -> str:
+    """Render matched entries as a grouped Red / Yellow / Gray / Black Markdown board."""
+    grouped: dict[str, list[dict[str, Any]]] = {tag: [] for tag, _, _ in BOARD_BUCKETS}
+    other: list[dict[str, Any]] = []
+    for row in rows:
+        audit = row.get("audit") if isinstance(row.get("audit"), dict) else {}
+        status = str(audit.get("status", "UNKNOWN"))
+        placed = False
+        for tag, _, statuses in BOARD_BUCKETS:
+            if status in statuses:
+                grouped[tag].append(row)
+                placed = True
+                break
+        if not placed:
+            other.append(row)
+
+    lines: list[str] = [
+        "# Literature Red / Yellow / Gray / Black Board",
+        "",
+        "Summary: "
+        + " | ".join(f"{tag}={len(grouped[tag])}" for tag, _, _ in BOARD_BUCKETS)
+        + f" | TOTAL={len(rows)}",
+    ]
+    for tag, heading, _ in BOARD_BUCKETS:
+        bucket = sorted(
+            grouped[tag],
+            key=lambda r: (-(int(r.get("year") or 0)), str(r.get("id", ""))),
+        )
+        lines.append("")
+        lines.append(f"## [{tag}] {heading} ({len(bucket)})")
+        if not bucket:
+            lines.append("- (none)")
+            continue
+        for row in bucket:
+            audit = row.get("audit") if isinstance(row.get("audit"), dict) else {}
+            status = str(audit.get("status", "UNKNOWN"))
+            if row.get("_pool") == "rejected":
+                reasons = audit.get("rejection_reasons") or []
+                note = str(reasons[0]) if reasons else "Quarantined"
+            else:
+                note = str(row.get("one_line_takeaway") or "")
+            lines.append(
+                f"- `{row.get('id', '')}` ({row.get('year', '')}, {row.get('track', '')}, {status}) — "
+                f"{row.get('title', '')}: {note}"
+            )
+    if other:
+        lines.append("")
+        lines.append(f"## [OTHER] Unclassified ({len(other)})")
+        for row in other:
+            lines.append(f"- `{row.get('id', '')}` — {row.get('title', '')}")
+    return "\n".join(lines)
+
+
 def compute_stats(root: Path = REPO_ROOT) -> dict[str, Any]:
     root = root.resolve()
     accepted = _load_json_shards(root / INDEX_DIR_REL, pool="accepted")
@@ -266,6 +331,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--as-of", default=None, help="reference YYYY-MM-DD date for --stale-days")
     parser.add_argument("--brief", action="store_true", help="compact one-line-per-hit output")
+    parser.add_argument(
+        "--board",
+        action="store_true",
+        help="render grouped Red/Yellow/Gray/Black Markdown board (implies --include-rejected)",
+    )
     parser.add_argument("--stats", action="store_true", help="print live SSOT statistics JSON")
     args = parser.parse_args(argv)
 
@@ -307,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     audit_set = {s.strip() for s in args.audit.split(",") if s.strip()} if args.audit else None
-    rows = load_entries(root, include_rejected=args.include_rejected)
+    rows = load_entries(root, include_rejected=(args.include_rejected or args.board))
     matched = filter_entries(
         rows,
         entry_id=args.entry_id,
@@ -324,7 +394,9 @@ def main(argv: list[str] | None = None) -> int:
         stale_days=args.stale_days,
         as_of=as_of_date,
     )
-    if args.brief:
+    if args.board:
+        print(format_board(matched))
+    elif args.brief:
         print(format_brief(matched))
     else:
         print(json.dumps(strip_internal_fields(matched), ensure_ascii=False, indent=2))
