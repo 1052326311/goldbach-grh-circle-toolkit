@@ -49,6 +49,7 @@ def strip_comments(src: str) -> str:
             out.append(src[i:j + 1])
             i = j + 1
         elif src.startswith("/-", i):
+            start = i
             depth, i = 1, i + 2
             while i < n and depth:
                 if src.startswith("/-", i):
@@ -57,6 +58,8 @@ def strip_comments(src: str) -> str:
                     depth, i = depth - 1, i + 2
                 else:
                     i += 1
+            # Comments separate tokens, and their newlines participate in Lean layout.
+            out.append("\n" * src[start:i].count("\n") or " ")
         elif src.startswith("--", i):
             while i < n and src[i] != "\n":
                 i += 1

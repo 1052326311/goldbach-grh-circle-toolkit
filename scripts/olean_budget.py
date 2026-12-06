@@ -144,7 +144,7 @@ def estimate_budget(
 
     total_logical_bits = lanes * residues * eff_slot
     if len(widths) == 1:
-        num_pages = max(1, math.ceil(total_logical_bits / page_bits))
+        num_pages = (total_logical_bits + page_bits - 1) // page_bits
         page_widths = [widths[0]] * num_pages
         rem_bits = total_logical_bits % page_bits
         auto_fill = (rem_bits / page_bits) if rem_bits else 1.0

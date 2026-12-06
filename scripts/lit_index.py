@@ -371,8 +371,11 @@ def main(argv: list[str] | None = None) -> int:
 
     as_of_date: dt.date | None = None
     if args.as_of:
-        as_of_date = _parse_iso_date(args.as_of)
-        if as_of_date is None:
+        try:
+            as_of_date = dt.date.fromisoformat(args.as_of)
+            if as_of_date.isoformat() != args.as_of:
+                raise ValueError("expected YYYY-MM-DD")
+        except ValueError:
             print(f"ERROR: invalid --as-of date {args.as_of!r}, expected YYYY-MM-DD", file=sys.stderr)
             return 2
 

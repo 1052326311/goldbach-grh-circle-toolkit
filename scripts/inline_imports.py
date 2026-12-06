@@ -24,6 +24,7 @@ Independently authored for goldbach-grh-circle-toolkit.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Iterator
 import re
 import sys
 from pathlib import Path
@@ -64,7 +65,9 @@ def collect(roots: list[str], src: Path, keep: list[str]) -> tuple[list[str], di
     hoisted: set[str] = set()
     state: dict[str, int] = {}
 
-    def visit(mod: str) -> None:
+    frames: list[tuple[str, Iterator[str]]] = []
+
+    def push(mod: str) -> None:
         if kept(mod, keep):
             hoisted.add(mod)
             return
@@ -77,14 +80,21 @@ def collect(roots: list[str], src: Path, keep: list[str]) -> tuple[list[str], di
             raise SystemExit(f"module source not found: {path} (add its prefix with --keep?)")
         state[mod] = 1
         deps, body = split_header(path.read_text(encoding="utf-8"))
-        for d in deps:
-            visit(d)
-        state[mod] = 2
-        order.append(mod)
         bodies[mod] = body
+        frames.append((mod, iter(deps)))
 
     for r in roots:
-        visit(r)
+        push(r)
+        while frames:
+            mod, dependencies = frames[-1]
+            try:
+                dependency = next(dependencies)
+            except StopIteration:
+                frames.pop()
+                state[mod] = 2
+                order.append(mod)
+                continue
+            push(dependency)
     return order, bodies, hoisted
 
 
