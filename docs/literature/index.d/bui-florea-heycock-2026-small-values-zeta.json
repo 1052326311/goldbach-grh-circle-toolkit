@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "id": "bui-florea-heycock-2026-small-values-zeta",
+  "track": "frontier",
+  "resource_type": "preprint",
+  "title": "Small values of the Riemann zeta-function near the critical line",
+  "title_alt": [
+    "临界线附近黎曼 zeta 函数的小值与负矩"
+  ],
+  "authors": [
+    "Hung M. Bui",
+    "Alexandra Florea",
+    "André Heycock"
+  ],
+  "year": 2026,
+  "language": "en",
+  "venue": "arXiv:2610.27591v1 (preprint, 2026-10-20)",
+  "identifiers": {
+    "doi": null,
+    "arxiv_base": "2610.27591",
+    "zbl": null,
+    "mr": null,
+    "openalex": null,
+    "s2": null,
+    "eudml": null,
+    "numdam": null,
+    "zenodo_concept_doi": null,
+    "aixiv_id": null,
+    "hal_id": null,
+    "isbn": null,
+    "github_repo": null
+  },
+  "taxonomy": {
+    "domains": [
+      "zero-density-grh",
+      "prime-distribution-explicit",
+      "additive-combinatorics-moments"
+    ],
+    "methods": [
+      "explicit-formula-zeros",
+      "zero-density-large-values",
+      "mellin-plancherel"
+    ],
+    "hypotheses": [
+      "rh"
+    ],
+    "constants_effective": false,
+    "related_barriers": [
+      "B09-grh-pointwise-single-log-gap"
+    ],
+    "related_toolkit_modules": [
+      "GRH_EXPLICIT_BOUNDS"
+    ]
+  },
+  "one_line_takeaway": "2026.10 RH 下 ζ 临界线附近负矩与广义莫比乌斯和的重要预印本（0<k<1/2 达预期上界、整数阶 r 达 (X/log X)^{r/(r+1)}）；注意 Thm 1.2 未闭合临界端点 k=1/2 精确阶，且 Thm 8.1 含 Taylor 误差项。",
+  "key_results": [
+    "Theorem 1.1: Under RH, achieves the conjectural upper bound I_{-k}(eta, T) << eta^{-k^2} for 0 < k < 1/2 down to fixed eta * log T.",
+    "Theorem 1.2 & 1.3: Gives two upper bounds at the critical endpoint k = 1/2 (not yet matching eta^{-1/4} down to c/log T) and treats supercritical k > 1/2 on [T, 2T].",
+    "Theorem 1.4 & 8.1: Under RH, bounds generalized Mobius sums with exponent O_r((log x / log log x)^{r/(r+1)}) for integral r > 0 and gives a contour bound with an additional Taylor error for non-integral r."
+  ],
+  "digest_path": "docs/literature/digests/bui-florea-heycock-2026-small-values-zeta.md",
+  "audit": {
+    "status": "VERIFIED_WITH_CAVEATS",
+    "provenance_tier": "ARXIV_PREPRINT",
+    "unrefereed": true,
+    "audited_at": "2026-12-06",
+    "auditor": "Visio-Vanitas + Antigravity (arXiv API 2610.27591v1 metadata + theorem-by-theorem comparison)",
+    "summary": "2026.10 负矩大偏差与短素数指数多项式方法的重要前沿文献（方法可安全借鉴）；注意属未评审 v1 预印本，临界端点 k=1/2 的精确阶在 Thm 1.2 尚未闭合，且整数阶 Mertens 指数 (X/log X)^{r/(r+1)} 较后续单线停止树结果多出 (log X)^{1/(r+1)} 因子。",
+    "caveats": [
+      "未评审预印本（arXiv:2610.27591v1，2026-10-20），常数非显式。",
+      "临界端点 k = 1/2：Theorem 1.2 仅给出两条偏弱上界，尚未在 c/log T <= eta <= 1/4 全范围闭合精确阶 eta^{-1/4}。",
+      "Theorem 1.4 与 Theorem 8.1 的广义莫比乌斯余项指数为 O_r((X/log X)^{r/(r+1)})（r=1 时为 sqrt(X/log X) 而非 sqrt(X)/log X），且非整数 r 处含额外 Taylor 截断误差。"
+    ],
+    "checklist": {
+      "quantifiers_uniformity": "PASS",
+      "log_and_boundary_terms": "CAVEAT",
+      "sign_and_parity": "PASS",
+      "effectiveness_clarity": "CAVEAT",
+      "circularity_hidden_assumptions": "PASS",
+      "scaling_edge_cases": "CAVEAT",
+      "citation_and_errata": "CAVEAT",
+      "empirical_or_formal_check": "PASS"
+    }
+  },
+  "acquisition": {
+    "access": "open_access",
+    "text_provenance": "latex_src",
+    "preferred_source": "oa_pdf",
+    "sources": [
+      {
+        "kind": "oa_pdf",
+        "url": "https://arxiv.org/abs/2610.27591",
+        "notes": "arXiv:2610.27591v1 (2026-10-20)."
+      }
+    ],
+    "copyright_note": "arXiv 公开预印本，仅存索引与核查摘要，不镜像原文。"
+  },
+  "lifecycle": {
+    "latest_version": "arXiv:2610.27591v1",
+    "versions": [
+      {
+        "version": "arXiv:2610.27591v1",
+        "date": "2026-10-20",
+        "note": "Initial arXiv preprint"
+      }
+    ],
+    "superseded_by": [],
+    "last_checked_at": "2026-12-06",
+    "watch_for_updates": true,
+    "update_cadence": "monthly"
+  },
+  "crawl_state": {
+    "refs_expanded": false,
+    "cited_by_watermark": "2026-12-06"
+  }
+}

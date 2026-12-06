@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "id": "ye-2014-mobius-ap",
+  "track": "classic",
+  "resource_type": "preprint",
+  "title": "Bounding sums of the Möbius function over arithmetic progressions",
+  "title_alt": [
+    "算术级数上莫比乌斯函数部分和的 GRH 上界"
+  ],
+  "authors": [
+    "Lynnelle Ye"
+  ],
+  "year": 2014,
+  "language": "en",
+  "venue": "arXiv:1406.7326v1 (preprint, 2014-06-27)",
+  "identifiers": {
+    "doi": null,
+    "arxiv_base": "1406.7326",
+    "zbl": null,
+    "mr": null,
+    "openalex": null,
+    "s2": null,
+    "eudml": null,
+    "numdam": null,
+    "zenodo_concept_doi": null,
+    "aixiv_id": null,
+    "hal_id": null,
+    "isbn": null,
+    "github_repo": null
+  },
+  "taxonomy": {
+    "domains": [
+      "zero-density-grh",
+      "prime-distribution-explicit"
+    ],
+    "methods": [
+      "explicit-formula-zeros",
+      "mellin-plancherel"
+    ],
+    "hypotheses": [
+      "grh"
+    ],
+    "constants_effective": false,
+    "related_barriers": [
+      "B09-grh-pointwise-single-log-gap"
+    ],
+    "related_toolkit_modules": [
+      "GRH_EXPLICIT_BOUNDS"
+    ]
+  },
+  "one_line_takeaway": "GRH 下任意模数与任意剩余类算术级数莫比乌斯和的经典基准（对 z=x/(a,q) 给 sqrt(z) exp((log z)^{1/2} (log log z)^{3+eps})），不含对大模数 q >= x^delta 的多对数加速。",
+  "key_results": [
+    "Theorem 1.1: Under Dirichlet GRH, for arbitrary modulus q and residue class a with h = gcd(a, q) and z = x/h, bounds |sum_{n <= x, n == a mod q} mu(n)| <<_eps sqrt(z) * exp((log z)^{1/2} * (log log z)^{3 + eps}).",
+    "Removes the modulus restriction of Halupczok-Suger (2013), establishing the pre-2026 GRH baseline for arbitrary moduli."
+  ],
+  "digest_path": "docs/literature/digests/ye-2014-mobius-ap.md",
+  "audit": {
+    "status": "VERIFIED_WITH_CAVEATS",
+    "provenance_tier": "ARXIV_PREPRINT",
+    "unrefereed": true,
+    "audited_at": "2026-12-06",
+    "auditor": "Visio-Vanitas + Antigravity (arXiv API 1406.7326v1 metadata + AP Mobius benchmark comparison)",
+    "summary": "GRH 下任意模数 AP 莫比乌斯和的标准引用基准（从 Balazard–De Roton 迁移至 Dirichlet L 函数）；注意属未发表期刊的 arXiv 预印本，且对大模数 q >= x^delta 仍停留在次指数误差而非多项式对数误差。",
+    "caveats": [
+      "属于未在正式期刊发表的 arXiv 预印本（arXiv:1406.7326v1），隐含常数非显式。",
+      "误差上界不随模数 q 增大而退化为多项式对数（在 q >= x^delta 范围已被基于单模数无密度损失混合负矩的 O_delta(sqrt(x) (log x)^{5/4}) 路线大幅改进）。"
+    ],
+    "checklist": {
+      "quantifiers_uniformity": "PASS",
+      "log_and_boundary_terms": "PASS",
+      "sign_and_parity": "PASS",
+      "effectiveness_clarity": "CAVEAT",
+      "circularity_hidden_assumptions": "PASS",
+      "scaling_edge_cases": "PASS",
+      "citation_and_errata": "CAVEAT",
+      "empirical_or_formal_check": "PASS"
+    }
+  },
+  "acquisition": {
+    "access": "open_access",
+    "text_provenance": "latex_src",
+    "preferred_source": "oa_pdf",
+    "sources": [
+      {
+        "kind": "oa_pdf",
+        "url": "https://arxiv.org/abs/1406.7326",
+        "notes": "arXiv:1406.7326v1 (2014-06-27)."
+      }
+    ],
+    "copyright_note": "arXiv 公开预印本，仅存元数据索引与摘要。"
+  },
+  "lifecycle": {
+    "latest_version": "arXiv:1406.7326v1",
+    "versions": [
+      {
+        "version": "arXiv:1406.7326v1",
+        "date": "2014-06-27",
+        "note": "Initial arXiv preprint"
+      }
+    ],
+    "superseded_by": [],
+    "last_checked_at": "2026-12-06",
+    "watch_for_updates": false,
+    "update_cadence": "static"
+  },
+  "crawl_state": {
+    "refs_expanded": false,
+    "cited_by_watermark": "2026-12-06"
+  }
+}

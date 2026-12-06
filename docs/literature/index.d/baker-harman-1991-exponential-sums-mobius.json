@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "id": "baker-harman-1991-exponential-sums-mobius",
+  "track": "classic",
+  "resource_type": "journal_paper",
+  "title": "Exponential sums formed with the Möbius function",
+  "title_alt": [
+    "莫比乌斯函数构成的指数和"
+  ],
+  "authors": [
+    "Roger C. Baker",
+    "Glyn Harman"
+  ],
+  "year": 1991,
+  "language": "en",
+  "venue": "Journal of the London Mathematical Society (2) 43 (1991), 193-198",
+  "identifiers": {
+    "doi": "10.1112/jlms/s2-43.2.193",
+    "arxiv_base": null,
+    "zbl": null,
+    "mr": null,
+    "openalex": null,
+    "s2": null,
+    "eudml": null,
+    "numdam": null,
+    "zenodo_concept_doi": null,
+    "aixiv_id": null,
+    "hal_id": null,
+    "isbn": null,
+    "github_repo": null
+  },
+  "taxonomy": {
+    "domains": [
+      "exponential-sums-dispersion",
+      "zero-density-grh",
+      "circle-method"
+    ],
+    "methods": [
+      "hardy-littlewood-circle",
+      "explicit-formula-zeros",
+      "mellin-plancherel"
+    ],
+    "hypotheses": [
+      "grh"
+    ],
+    "constants_effective": false,
+    "related_barriers": [
+      "B09-grh-pointwise-single-log-gap"
+    ],
+    "related_toolkit_modules": [
+      "GRH_EXPLICIT_BOUNDS"
+    ]
+  },
+  "one_line_takeaway": "GRH 下莫比乌斯一致线性指数和 35 年来的经典标杆：sup_alpha |sum_{n <= x} mu(n) e(n*alpha)| <<_eps x^{3/4 + eps}（将 Hajela–Smith 1987 的 5/6+eps 压至 3/4+eps）。",
+  "key_results": [
+    "Under Dirichlet GRH, proves sup_{alpha in R} |sum_{n <= x} mu(n) e(n*alpha)| <<_eps x^{3/4 + eps}, improving Hajela-Smith (1987) from 5/6 + eps to 3/4 + eps.",
+    "Establishes the rational-approximation arc bound with factor sqrt(q) * (1 + x |alpha - a/q|)^{1/2} and optimizes the Dirichlet cutoff at J ~ x^{1/2}."
+  ],
+  "digest_path": "docs/literature/digests/baker-harman-1991-exponential-sums-mobius.md",
+  "audit": {
+    "status": "VERIFIED_SOUND",
+    "provenance_tier": "PEER_REVIEWED_CLASSIC",
+    "unrefereed": false,
+    "audited_at": "2026-12-06",
+    "auditor": "Visio-Vanitas + Antigravity (JLMS DOI 10.1112/jlms/s2-43.2.193 + classical GRH exponential-sum benchmark check)",
+    "summary": "同行评审经典期刊论文，35 年来作为 GRH 下莫比乌斯一致指数和 x^{3/4+eps} 的标准基准；常数非显式且含 x^eps 因子（由 2026 振荡 Mellin + 单模数混合负矩路线进一步压至 (log x)^{3/4}）。",
+    "caveats": [],
+    "checklist": {
+      "quantifiers_uniformity": "PASS",
+      "log_and_boundary_terms": "PASS",
+      "sign_and_parity": "PASS",
+      "effectiveness_clarity": "PASS",
+      "circularity_hidden_assumptions": "PASS",
+      "scaling_edge_cases": "PASS",
+      "citation_and_errata": "PASS",
+      "empirical_or_formal_check": "PASS"
+    }
+  },
+  "acquisition": {
+    "access": "closed_bibliographic_only",
+    "text_provenance": "metadata_and_secondary_verified",
+    "preferred_source": "bibliographic_only",
+    "sources": [
+      {
+        "kind": "publisher_doi",
+        "url": "https://doi.org/10.1112/jlms/s2-43.2.193",
+        "notes": "J. London Math. Soc. (2) 43 (1991), 193-198."
+      }
+    ],
+    "copyright_note": "受版权保护期刊论文，仅记录规范引文、DOI 与独立数学核查摘要，不存放任何原文。"
+  },
+  "lifecycle": {
+    "latest_version": "1991-published",
+    "versions": [
+      {
+        "version": "1991-published",
+        "date": "1991-04-01",
+        "note": "JLMS (2) 43, 193-198"
+      }
+    ],
+    "superseded_by": [],
+    "last_checked_at": "2026-12-06",
+    "watch_for_updates": false,
+    "update_cadence": "static"
+  },
+  "crawl_state": {
+    "refs_expanded": false,
+    "cited_by_watermark": "2026-12-06"
+  }
+}

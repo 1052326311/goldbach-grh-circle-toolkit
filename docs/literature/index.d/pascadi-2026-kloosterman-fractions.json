@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "id": "pascadi-2026-kloosterman-fractions",
+  "track": "frontier",
+  "resource_type": "preprint",
+  "title": "Sums of Kloosterman fractions and applications",
+  "title_alt": [
+    "Kloosterman 分式和及其应用"
+  ],
+  "authors": [
+    "Alexandru Pascadi"
+  ],
+  "year": 2026,
+  "language": "en",
+  "venue": "arXiv:2611.34917v1 (preprint, 2026-11-25)",
+  "identifiers": {
+    "doi": null,
+    "arxiv_base": "2611.34917",
+    "zbl": null,
+    "mr": null,
+    "openalex": null,
+    "s2": null,
+    "eudml": null,
+    "numdam": null,
+    "zenodo_concept_doi": null,
+    "aixiv_id": null,
+    "hal_id": null,
+    "isbn": null,
+    "github_repo": null
+  },
+  "taxonomy": {
+    "domains": [
+      "exponential-sums-dispersion",
+      "sieve-theory",
+      "parity-barrier"
+    ],
+    "methods": [
+      "kloosterman-dispersion",
+      "bilinear-type-ii"
+    ],
+    "hypotheses": [
+      "unconditional"
+    ],
+    "constants_effective": false,
+    "related_barriers": [
+      "B13-kloosterman-fractions-and-level-gt-half",
+      "B01-rough-pigeonhole"
+    ],
+    "related_toolkit_modules": [
+      "KloostermanDispersionKit"
+    ]
+  },
+  "one_line_takeaway": "2026.11 Kloosterman 分式和与非平衡卷积突破（t-aspect 缓和子/分布推进过 1/2 至 ~0.532）；但直接移植到哥德巴赫线性缓和子仍受奇偶壁垒与平衡四变量 SL(2,Z) 秩-1 扭转封堵。",
+  "key_results": [
+    "Advances bounds for multilinear sums of Kloosterman fractions and unbalanced divisor/Dirichlet convolutions beyond the 1/2 barrier.",
+    "Audit warning for Strong Goldbach (1+1): directly transplanting mollifier length theta = 0.532 > 1/2 into smooth Conrey/GY linear mollifiers still leaves Known(D) < 0 up to theta ~ 0.78, and balanced quaternary SL(2,Z) bilinear forms remain obstructed by rank-1 Dirichlet character twists."
+  ],
+  "digest_path": "docs/literature/digests/pascadi-2026-kloosterman-fractions.md",
+  "audit": {
+    "status": "VERIFIED_WITH_CAVEATS",
+    "provenance_tier": "ARXIV_PREPRINT",
+    "unrefereed": true,
+    "audited_at": "2026-12-06",
+    "auditor": "Visio-Vanitas + Antigravity (arXiv API 2611.34917v1 + Goldbach mollifier & quaternary SL(2,Z) barrier probe)",
+    "summary": "2026.11 重要无条件 Kloosterman 分式和预印本，可安全用于非平衡色散与 Type-I 剥离参考；需注意其尚未同行评审，且实测验证单靠把线性缓和子长度从 0.50 推至 0.532（乃至 0.70）无法突破强哥德巴赫奇偶壁垒。",
+    "caveats": [
+      "尚未经同行评审的 2026.11 新预印本（v1），引用具体显式指数前需跟踪后续版本。",
+      "强哥德巴赫 1+1 移植警示：实测 N=32768 上光滑 Conrey/GY 缓和子在 theta=0.532（乃至 0.700）时 Known(D)/HL 仍严格为负（-1.257 至 -0.270），离临界线 L^2 包络按 e^{2(1-theta)c} 增长，单靠此工具不能跨越 1+1 奇偶壁垒。"
+    ],
+    "checklist": {
+      "quantifiers_uniformity": "PASS",
+      "log_and_boundary_terms": "PASS",
+      "sign_and_parity": "CAVEAT",
+      "effectiveness_clarity": "CAVEAT",
+      "circularity_hidden_assumptions": "PASS",
+      "scaling_edge_cases": "PASS",
+      "citation_and_errata": "CAVEAT",
+      "empirical_or_formal_check": "PASS"
+    }
+  },
+  "acquisition": {
+    "access": "open_access",
+    "text_provenance": "latex_src",
+    "preferred_source": "oa_pdf",
+    "sources": [
+      {
+        "kind": "oa_pdf",
+        "url": "https://arxiv.org/abs/2611.34917",
+        "notes": "arXiv:2611.34917v1 (2026-11-25)."
+      }
+    ],
+    "copyright_note": "arXiv 公开预印本，仅存元数据索引与客观技术摘要。"
+  },
+  "lifecycle": {
+    "latest_version": "arXiv:2611.34917v1",
+    "versions": [
+      {
+        "version": "arXiv:2611.34917v1",
+        "date": "2026-11-25",
+        "note": "Initial arXiv preprint"
+      }
+    ],
+    "superseded_by": [],
+    "last_checked_at": "2026-12-06",
+    "watch_for_updates": true,
+    "update_cadence": "monthly"
+  },
+  "crawl_state": {
+    "refs_expanded": false,
+    "cited_by_watermark": "2026-12-06"
+  }
+}

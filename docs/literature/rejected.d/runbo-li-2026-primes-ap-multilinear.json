@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "runbo-li-2026-primes-ap-multilinear",
+  "track": "frontier",
+  "title": "Primes in arithmetic progressions to large moduli with multilinear weights",
+  "authors": [
+    "Runbo Li"
+  ],
+  "year": 2026,
+  "venue": "arXiv:2611.29075v1 (preprint, 2026-11-21)",
+  "identifiers": {
+    "doi": null,
+    "arxiv_base": "2611.29075",
+    "zbl": null,
+    "mr": null,
+    "openalex": null,
+    "s2": null,
+    "eudml": null,
+    "numdam": null,
+    "zenodo_concept_doi": null,
+    "aixiv_id": null,
+    "hal_id": null,
+    "isbn": null,
+    "github_repo": null
+  },
+  "audit": {
+    "status": "QUARANTINED_ERRONEOUS",
+    "provenance_tier": "HIGH_RISK_PREPRINT_OR_AI",
+    "audited_at": "2026-12-06",
+    "auditor": "Visio-Vanitas + Antigravity (arXiv API 2611.29075v1 metadata + moving-residue dispersion audit)",
+    "rejection_reasons": [
+      "Section 5.1 drops the Bezout phase factor e(a*h/(q*d*r_1*r_2*n_1)) when transporting bounds to growing residues |a| = N, where the phase amplitude reaches (log x)^5 >> 1 and cannot be absorbed as O(1) variation.",
+      "Section 7 multilinear distribution-exponent tuples (e.g. 9/17, 8/15, 145/266, 457/814, 3614/6353) omit the |a|^{7/32} Maass-Hecke penalty factor required when the residue class grows with x, while Section 6 invokes fixed-residue |a| = O(1) ternary divisor lemmas outside their domain."
+    ],
+    "related_barriers": [
+      "B13-kloosterman-fractions-and-level-gt-half"
+    ],
+    "checklist": {
+      "quantifiers_uniformity": "FAIL",
+      "log_and_boundary_terms": "FAIL",
+      "sign_and_parity": "PASS",
+      "effectiveness_clarity": "CAVEAT",
+      "circularity_hidden_assumptions": "FAIL",
+      "scaling_edge_cases": "FAIL",
+      "citation_and_errata": "CAVEAT",
+      "empirical_or_formal_check": "FAIL"
+    }
+  },
+  "re_audit_trigger": "Re-audit only if a revised version explicitly retains the Bezout phase at growing |a| and restores the |a|^{7/32} spectral penalty in the Section 7 distribution tuples."
+}

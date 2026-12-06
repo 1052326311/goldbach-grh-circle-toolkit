@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "id": "visio-vanitas-2026-neg-moments-grh",
+  "track": "frontier",
+  "resource_type": "lean4_toolkit",
+  "title": "Visio-Vanitas/neg-moments-grh: Critical-Endpoint Negative Moments of L-Functions, Mertens, APs & Exponential Sums (Lean 4 Core + Manuscript)",
+  "title_alt": [
+    "临界端点负矩、Mertens 函数与莫比乌斯指数和的 Lean 4.36.0 形式化核心库与论文"
+  ],
+  "authors": [
+    "Visio-Vanitas"
+  ],
+  "year": 2026,
+  "language": "en",
+  "venue": "GitHub (Visio-Vanitas/neg-moments-grh, Apache-2.0) & goldbach.tech neg-moments desk (PR #8307)",
+  "identifiers": {
+    "doi": null,
+    "arxiv_base": null,
+    "zbl": null,
+    "mr": null,
+    "openalex": null,
+    "s2": null,
+    "eudml": null,
+    "numdam": null,
+    "zenodo_concept_doi": null,
+    "aixiv_id": null,
+    "hal_id": null,
+    "isbn": null,
+    "github_repo": "Visio-Vanitas/neg-moments-grh"
+  },
+  "taxonomy": {
+    "domains": [
+      "zero-density-grh",
+      "prime-distribution-explicit",
+      "exponential-sums-dispersion",
+      "formalization-lean4"
+    ],
+    "methods": [
+      "explicit-formula-zeros",
+      "large-sieve",
+      "mellin-plancherel",
+      "van-der-corput",
+      "lean4-formalization"
+    ],
+    "hypotheses": [
+      "unconditional",
+      "rh",
+      "grh"
+    ],
+    "constants_effective": true,
+    "related_barriers": [
+      "B09-grh-pointwise-single-log-gap"
+    ],
+    "related_toolkit_modules": [
+      "ExplicitChebyshevMertensKit",
+      "GRH_EXPLICIT_BOUNDS"
+    ]
+  },
+  "one_line_takeaway": "Lean 4.36.0 + Mathlib fc4f59e5 零 sorry 49 文件 / 213 条定理（Apache-2.0），形式化无密度损失 Schur/Fejér 均方、欧拉除子权 (<10)、曲围道障碍与 Mertens/AP 主框架，并在 goldbach.tech 开设 24 题 neg-moments 分站协同闭合解析接口。",
+  "key_results": [
+    "Paper Theorems 1.1-1.7 (RH / Dirichlet GRH): sharp critical-endpoint I_{-1/2}(eta,T) ~ eta^{-1/4} down to c/log T; all-conductor k=1 negative moment; M(x), L(x) << sqrt(x) exp(C sqrt(log x)/log log x); unconditional curved-contour scalar-tail ceiling; all-modulus AP O_delta(sqrt(x)(log x)^{5/4}); sharp-cutoff BDH variance; uniform exponential sum sup_alpha |T_g(x,alpha)| << x^{3/4}(log x)^{3/4}.",
+    "Verified Lean 4.36.0 core (pinned commit 57f15d8, exact Mathlib fc4f59e5): 49 files / 213 exported theorems, zero sorry, standard axioms [propext, Classical.choice, Quot.sound] only, including unconditional Euler divisor weight < 10 (EulerDivisorWeight.lean), density-free Schur/Fejer row bounds (log log(qB) >= 100), and curved-contour obstruction.",
+    "All 10 remaining classical analytic interfaces plus 6 extensions are decomposed into 24 pure-Mathlib frozen tasks on goldbach.tech/problems/neg-moments/ (PR #8307), with the first 6 unconditional leaves already machine-verified on main."
+  ],
+  "digest_path": "docs/literature/digests/visio-vanitas-2026-neg-moments-grh.md",
+  "audit": {
+    "status": "VERIFIED_WITH_CAVEATS",
+    "provenance_tier": "FORMAL_CODE_TOOL",
+    "unrefereed": true,
+    "audited_at": "2026-12-06",
+    "auditor": "Visio-Vanitas + Antigravity (local Lean 4.36.0 verify.sh audit on commit 57f15d8 + goldbach-proofs PR #8307)",
+    "summary": "49 个 Lean 4.36.0 文件 / 213 条导出定理已通过零 sorry、零告警、仅标准三公理本地审计，工具链与 goldbach-proofs 逐字节一致（Apache-2.0）；注意论文尚未经期刊同行评审，且 10 个经典解析接口在 commit 57f15d8 处仍以显式 structure 暴露（正通过 goldbach.tech `neg-moments` 分站逐步闭合）。",
+    "caveats": [
+      "预印本与开源形式化仓库尚未经过传统期刊同行评审；RH 与 Dirichlet GRH 均作为显式条件假设出现。",
+      "在锁定提交 57f15d8 中，Euler-Maclaurin 盘界、本原 Gram 正交、Fejér 混合恒等式、Guinand-Weil 显式不等式与 Perron/Mellin 移位等 10 个经典解析输入以显式 structure 暴露（已在 goldbach.tech `neg-moments` 分站拆解为 24 道纯 Mathlib 任务并由社区持续验收闭合）。",
+      "遵循本仓 CONTRIBUTING.md §7，仅作外部工具库索引与核查摘要，不直接拷贝整文件源码入本仓。"
+    ],
+    "checklist": {
+      "quantifiers_uniformity": "PASS",
+      "log_and_boundary_terms": "PASS",
+      "sign_and_parity": "PASS",
+      "effectiveness_clarity": "PASS",
+      "circularity_hidden_assumptions": "PASS",
+      "scaling_edge_cases": "PASS",
+      "citation_and_errata": "CAVEAT",
+      "empirical_or_formal_check": "PASS"
+    }
+  },
+  "acquisition": {
+    "access": "open_access",
+    "text_provenance": "git_source",
+    "preferred_source": "github_repo",
+    "sources": [
+      {
+        "kind": "github_repo",
+        "url": "https://github.com/Visio-Vanitas/neg-moments-grh",
+        "pinned_commit": "57f15d8",
+        "notes": "Apache-2.0; Lean 4.36.0 + Mathlib fc4f59e5; includes lean/MertensRH/ (49 files, 213 theorems) and paper/main.pdf."
+      }
+    ],
+    "copyright_note": "Apache-2.0 开源仓库，完全兼容本仓协议；仅存索引与核查摘要，不镜像第三方源码。"
+  },
+  "lifecycle": {
+    "latest_version": "commit:57f15d8",
+    "versions": [
+      {
+        "version": "commit:57f15d8",
+        "date": "2026-12-06",
+        "note": "49 Lean files / 213 audited theorems + paper/main.pdf + goldbach.tech neg-moments desk"
+      }
+    ],
+    "superseded_by": [],
+    "last_checked_at": "2026-12-06",
+    "watch_for_updates": true,
+    "update_cadence": "weekly"
+  },
+  "crawl_state": {
+    "refs_expanded": false,
+    "cited_by_watermark": "2026-12-06"
+  }
+}

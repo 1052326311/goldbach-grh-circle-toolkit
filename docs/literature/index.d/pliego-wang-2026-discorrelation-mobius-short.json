@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "pliego-wang-2026-discorrelation-mobius-short",
+  "track": "frontier",
+  "resource_type": "preprint",
+  "title": "Discorrelation of the Möbius function with linear phases in short intervals",
+  "title_alt": [
+    "短区间内莫比乌斯函数与线性相位的去相关性"
+  ],
+  "authors": [
+    "Javier Pliego",
+    "Mengdi Wang"
+  ],
+  "year": 2026,
+  "language": "en",
+  "venue": "arXiv:2610.11487v2 (preprint, updated 2026-10-22)",
+  "identifiers": {
+    "doi": null,
+    "arxiv_base": "2610.11487",
+    "zbl": null,
+    "mr": null,
+    "openalex": null,
+    "s2": null,
+    "eudml": null,
+    "numdam": null,
+    "zenodo_concept_doi": null,
+    "aixiv_id": null,
+    "hal_id": null,
+    "isbn": null,
+    "github_repo": null
+  },
+  "taxonomy": {
+    "domains": [
+      "exponential-sums-dispersion",
+      "zero-density-grh"
+    ],
+    "methods": [
+      "bilinear-type-ii",
+      "zero-density-large-values",
+      "large-sieve"
+    ],
+    "hypotheses": [
+      "unconditional"
+    ],
+    "constants_effective": false,
+    "related_barriers": [
+      "B12-green-tao-and-moments"
+    ],
+    "related_toolkit_modules": []
+  },
+  "one_line_takeaway": "2026.10 无条件逐起点短区间线性相位莫比乌斯抵消最新长度纪录：将阈值从 x^{3/5+eps} 压低至 y >= x^{0.58+eps}（省项 (log x)^{1/3-eps}）。",
+  "key_results": [
+    "Theorem 1.1 (unconditional): For y >= x^{0.58 + eps}, proves sup_{alpha in R} |sum_{x < n <= x+y} mu(n) e(n*alpha)| <<_eps y / (log x)^{1/3 - eps}.",
+    "Breaks the 3/5 = 0.60 unconditional individual-origin barrier for linear-phase Mobius exponential sums in short intervals."
+  ],
+  "digest_path": "docs/literature/digests/pliego-wang-2026-discorrelation-mobius-short.md",
+  "audit": {
+    "status": "VERIFIED_WITH_CAVEATS",
+    "provenance_tier": "ARXIV_PREPRINT",
+    "unrefereed": true,
+    "audited_at": "2026-12-06",
+    "auditor": "Visio-Vanitas + Antigravity (arXiv API 2610.11487v2 metadata + short-interval exponent comparison)",
+    "summary": "2026.10 刷新无条件逐起点短区间莫比乌斯线性相位抵消长度阈值至 x^{0.58+eps} 的最新预印本（v2 已于 2026-10-22 更新）；属未评审预印本，省项强度为 (log x)^{1/3-eps}。",
+    "caveats": [
+      "2026.10 尚未同行评审的预印本（arXiv:2610.11487v2），常数非显式。",
+      "省项强度为 (log x)^{1/3 - eps}（弱于 y >= x^{3/5+eps} 处 MPPTW 的任意对数幂次省项，以长度阈值 0.58 换取省项阶）。"
+    ],
+    "checklist": {
+      "quantifiers_uniformity": "PASS",
+      "log_and_boundary_terms": "PASS",
+      "sign_and_parity": "PASS",
+      "effectiveness_clarity": "CAVEAT",
+      "circularity_hidden_assumptions": "PASS",
+      "scaling_edge_cases": "PASS",
+      "citation_and_errata": "CAVEAT",
+      "empirical_or_formal_check": "CAVEAT"
+    }
+  },
+  "acquisition": {
+    "access": "open_access",
+    "text_provenance": "latex_src",
+    "preferred_source": "oa_pdf",
+    "sources": [
+      {
+        "kind": "oa_pdf",
+        "url": "https://arxiv.org/abs/2610.11487",
+        "notes": "arXiv:2610.11487v2 (updated 2026-10-22)."
+      }
+    ],
+    "copyright_note": "arXiv 公开预印本，仅存元数据索引与摘要。"
+  },
+  "lifecycle": {
+    "latest_version": "arXiv:2610.11487v2",
+    "versions": [
+      {
+        "version": "arXiv:2610.11487v1",
+        "date": "2026-10-08",
+        "note": "Initial arXiv preprint"
+      },
+      {
+        "version": "arXiv:2610.11487v2",
+        "date": "2026-10-22",
+        "note": "Revised arXiv v2"
+      }
+    ],
+    "superseded_by": [],
+    "last_checked_at": "2026-12-06",
+    "watch_for_updates": true,
+    "update_cadence": "monthly"
+  },
+  "crawl_state": {
+    "refs_expanded": false,
+    "cited_by_watermark": "2026-12-06"
+  }
+}

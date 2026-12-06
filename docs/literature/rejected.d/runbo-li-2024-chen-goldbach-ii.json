@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "id": "runbo-li-2024-chen-goldbach-ii",
+  "track": "frontier",
+  "title": "On Chen's theorem, Goldbach's conjecture and almost prime twins II",
+  "authors": [
+    "Runbo Li"
+  ],
+  "year": 2024,
+  "venue": "arXiv:2405.05727v4 (preprint, updated 2025-05-31)",
+  "identifiers": {
+    "doi": null,
+    "arxiv_base": "2405.05727",
+    "zbl": null,
+    "mr": null,
+    "openalex": null,
+    "s2": null,
+    "eudml": null,
+    "numdam": null,
+    "zenodo_concept_doi": null,
+    "aixiv_id": null,
+    "hal_id": null,
+    "isbn": null,
+    "github_repo": null
+  },
+  "audit": {
+    "status": "QUARANTINED_ERRONEOUS",
+    "provenance_tier": "HIGH_RISK_PREPRINT_OR_AI",
+    "audited_at": "2026-12-06",
+    "auditor": "Visio-Vanitas + Antigravity (arXiv API 2405.05727v4 metadata + exact rational subset-sum counterexample)",
+    "rejection_reasons": [
+      "Explicit finite counterexample to Lemma 2.1(iii) (well-factorable greedy splitting on [u_0, 25/128]): at u = 100/1149 and the 7-tuple (21/200, (69/1000)^6), the claimed level is theta = (1 + 21/200 + 100/1149)/2 = 273929/459600 (~0.596016); all D_7^well(theta) strict inequalities and sum = 519/1000 > 1/2 hold, yet all 2^7 = 128 subset sums miss the critical interval [2*theta - 1, (57 - 64*theta)/96] = [44129/229800, 541609/2757600] (~[0.192032, 0.196406]), with closest subset sums 87/500 = 0.174 below and 207/1000 = 0.207 above.",
+      "In the S_2 corner regime at s <= 1, the linear sieve upper-bound function F(s) is applied directly without the required Chen switching adjustment.",
+      "Wu (2008) level-1/2 double-sieve table values H(s), h(s) are mixed into variable distribution levels > 1/2, violating single-reduced-modulus Q/d compatibility and double-counting Kloosterman dispersion savings."
+    ],
+    "related_barriers": [
+      "B01-rough-pigeonhole",
+      "B13-kloosterman-fractions-and-level-gt-half"
+    ],
+    "checklist": {
+      "quantifiers_uniformity": "FAIL",
+      "log_and_boundary_terms": "FAIL",
+      "sign_and_parity": "CAVEAT",
+      "effectiveness_clarity": "CAVEAT",
+      "circularity_hidden_assumptions": "FAIL",
+      "scaling_edge_cases": "FAIL",
+      "citation_and_errata": "FAIL",
+      "empirical_or_formal_check": "FAIL"
+    }
+  },
+  "re_audit_trigger": "Re-audit only if a subsequent revision replaces Lemma 2.1(iii) with a valid splitting proof covering single-large-plus-equal-small prime tuples and fixes the S_2 / Wu (2008) level-mixing issues."
+}

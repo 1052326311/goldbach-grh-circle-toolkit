@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "id": "gou-wang-xu-2026-landau-ratios",
+  "track": "frontier",
+  "resource_type": "preprint",
+  "title": "Landau's problems through ratios of L-functions",
+  "title_alt": [
+    "通过 L 函数比值猜想攻克朗道问题与哥德巴赫猜想"
+  ],
+  "authors": [
+    "Haozhe Gou",
+    "Victor Y. Wang",
+    "Max Wenqiang Xu"
+  ],
+  "year": 2026,
+  "language": "en",
+  "venue": "arXiv:2611.18825v1 (preprint, 2026-11-13)",
+  "identifiers": {
+    "doi": null,
+    "arxiv_base": "2611.18825",
+    "zbl": null,
+    "mr": null,
+    "openalex": null,
+    "s2": null,
+    "eudml": null,
+    "numdam": null,
+    "zenodo_concept_doi": null,
+    "aixiv_id": null,
+    "hal_id": null,
+    "isbn": null,
+    "github_repo": null
+  },
+  "taxonomy": {
+    "domains": [
+      "goldbach-binary",
+      "zero-density-grh",
+      "formalization-lean4"
+    ],
+    "methods": [
+      "explicit-formula-zeros",
+      "mellin-plancherel"
+    ],
+    "hypotheses": [
+      "grh",
+      "conditional-other"
+    ],
+    "constants_effective": false,
+    "related_barriers": [
+      "B09-grh-pointwise-single-log-gap",
+      "B11-beyond-grh-zero-conjectures"
+    ],
+    "related_toolkit_modules": [
+      "GRH_EXPLICIT_BOUNDS"
+    ]
+  },
+  "one_line_takeaway": "在 GRH + L 函数 2/2 比值猜想（RC_D/RC_Z）下导出逐偶数哥德巴赫渐近与短区间素数对；Lean 形式化务必避开 a+b=1 极点未正则化与 q≡2 (mod 4) 本原特征空集双陷阱。",
+  "key_results": [
+    "Theorem 1.1: Assuming GRH and a 2/2 Ratios Conjecture RC_D(omega_D) for primitive Dirichlet L-functions (including composite conductors), deduces the Hardy-Littlewood asymptotic for binary Goldbach with power-saving error O(N^{1-omega_D+eps} + N^{1/2} log N).",
+    "Theorem 1.2: Assuming RH and the zeta 2/2 Ratios Conjecture RC_Z(omega_Z), proves the fixed-shift prime-pair asymptotic.",
+    "Formalization audit (corroborated by goldbach-proofs Issue #7379): literal encoding in Mathlib fails on two traps—unregularized zeta_q(1) poles on Re(a)=Re(b)=1/2 (a+b=1) and vacuous primitive-character hypotheses at q == 2 (mod 4)."
+  ],
+  "digest_path": "docs/literature/digests/gou-wang-xu-2026-landau-ratios.md",
+  "audit": {
+    "status": "VERIFIED_WITH_CAVEATS",
+    "provenance_tier": "ARXIV_PREPRINT",
+    "unrefereed": true,
+    "audited_at": "2026-12-06",
+    "auditor": "Visio-Vanitas + Antigravity (arXiv API 2611.18825v1 + goldbach-proofs Issue #7379 formalization audit)",
+    "summary": "条件推导框架清晰（将逐点哥德巴赫精确归约至 GRH + 强 2/2 比值猜想），但属未评审强条件预印本；且在 Lean 4 / Mathlib 中照字面编码 RC_D 时已实测发现两处致命形式化陷阱（a+b=1 极点留数抵消与 q ≡ 2 mod 4 本原特征集为空导致假设真空）。",
+    "caveats": [
+      "强条件结果：依赖尚未证明且极强的 L 函数 2/2 Ratios Conjecture（含合数导子与一致偏移范围），不构成无条件或纯 GRH 进展。",
+      "Lean 4 形式化陷阱 1：在 Re(a)=Re(b)=1/2 对角线上 a+b=1 撞上 zeta_q(1) 极点，论文隐含解析延拓留数抵消，而 Mathlib 中 riemannZeta 1 返回有限负数垃圾值，直接逐字写主项会导致一致界前件退化或报错。",
+      "Lean 4 形式化陷阱 2（已由 goldbach-proofs Issue #7379 确认）：当 q ≡ 2 (mod 4)（如 q=2,6,10,...）时不存在模 q 的本原 Dirichlet 特征，若将 RC_D 写成 ∀ q > 1 的本原特征和假设，在 q=2 处退化为 0=0 恒真，结论退化为开放的强哥德巴赫猜想。"
+    ],
+    "checklist": {
+      "quantifiers_uniformity": "CAVEAT",
+      "log_and_boundary_terms": "CAVEAT",
+      "sign_and_parity": "PASS",
+      "effectiveness_clarity": "CAVEAT",
+      "circularity_hidden_assumptions": "PASS",
+      "scaling_edge_cases": "CAVEAT",
+      "citation_and_errata": "CAVEAT",
+      "empirical_or_formal_check": "PASS"
+    }
+  },
+  "acquisition": {
+    "access": "open_access",
+    "text_provenance": "latex_src",
+    "preferred_source": "oa_pdf",
+    "sources": [
+      {
+        "kind": "oa_pdf",
+        "url": "https://arxiv.org/abs/2611.18825",
+        "notes": "arXiv:2611.18825v1 (2026-11-13)."
+      }
+    ],
+    "copyright_note": "arXiv 公开预印本，仅存元数据索引、摘要与形式化排雷说明，不镜像原文 PDF/TeX。"
+  },
+  "lifecycle": {
+    "latest_version": "arXiv:2611.18825v1",
+    "versions": [
+      {
+        "version": "arXiv:2611.18825v1",
+        "date": "2026-11-13",
+        "note": "Initial arXiv preprint"
+      }
+    ],
+    "superseded_by": [],
+    "last_checked_at": "2026-12-06",
+    "watch_for_updates": true,
+    "update_cadence": "monthly"
+  },
+  "crawl_state": {
+    "refs_expanded": false,
+    "cited_by_watermark": "2026-12-06"
+  }
+}

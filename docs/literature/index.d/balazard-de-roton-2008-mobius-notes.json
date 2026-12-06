@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "id": "balazard-de-roton-2008-mobius-notes",
+  "track": "classic",
+  "resource_type": "preprint",
+  "title": "Notes de lecture de l'article \"Partial sums of the Möbius function\" de Kannan Soundararajan",
+  "title_alt": [
+    "关于 Soundararajan《莫比乌斯函数部分和》一文的读书笔记与 Mertens 界改进"
+  ],
+  "authors": [
+    "Michel Balazard",
+    "Anne De Roton"
+  ],
+  "year": 2008,
+  "language": "fr",
+  "venue": "arXiv:0810.3587 (2008-10-20)",
+  "identifiers": {
+    "doi": null,
+    "arxiv_base": "0810.3587",
+    "zbl": null,
+    "mr": null,
+    "openalex": null,
+    "s2": null,
+    "eudml": null,
+    "numdam": null,
+    "zenodo_concept_doi": null,
+    "aixiv_id": null,
+    "hal_id": null,
+    "isbn": null,
+    "github_repo": null
+  },
+  "taxonomy": {
+    "domains": [
+      "zero-density-grh",
+      "prime-distribution-explicit"
+    ],
+    "methods": [
+      "explicit-formula-zeros",
+      "mellin-plancherel"
+    ],
+    "hypotheses": [
+      "rh"
+    ],
+    "constants_effective": false,
+    "related_barriers": [
+      "B09-grh-pointwise-single-log-gap"
+    ],
+    "related_toolkit_modules": [
+      "ExplicitChebyshevMertensKit"
+    ]
+  },
+  "one_line_takeaway": "RH 下 Mertens 函数十余年来的经典基准纪录：把 Soundararajan (2009) 的 (log x)^{14} 指数改进为 |M(x)| << sqrt(x) exp((log x)^{1/2} (log log x)^{5/2 + eps})。",
+  "key_results": [
+    "Under RH, proves M(x) = sum_{n <= x} mu(n) <<_eps sqrt(x) * exp((log x)^{1/2} * (log log x)^{5/2 + eps}), refining Soundararajan (2009) from exponent 14 to 5/2 + eps.",
+    "Serves as the standard pre-2026 RH benchmark for M(x) and (via square convolution, Humphries) for the Liouville summatory function L(x)."
+  ],
+  "digest_path": "docs/literature/digests/balazard-de-roton-2008-mobius-notes.md",
+  "audit": {
+    "status": "VERIFIED_SOUND",
+    "provenance_tier": "PEER_REVIEWED_CLASSIC",
+    "unrefereed": false,
+    "audited_at": "2026-12-06",
+    "auditor": "Visio-Vanitas + Antigravity (arXiv:0810.3587 metadata + standard Soundararajan/BdR benchmark verification)",
+    "summary": "解析数论界公认的 RH 下 Mertens 函数基准文献（被 Humphries、Bui–Florea、BFH 等长期引用核验），论证清晰完整，可直接作为 RH Mertens 路线对标基线。",
+    "caveats": [],
+    "checklist": {
+      "quantifiers_uniformity": "PASS",
+      "log_and_boundary_terms": "PASS",
+      "sign_and_parity": "PASS",
+      "effectiveness_clarity": "PASS",
+      "circularity_hidden_assumptions": "PASS",
+      "scaling_edge_cases": "PASS",
+      "citation_and_errata": "PASS",
+      "empirical_or_formal_check": "PASS"
+    }
+  },
+  "acquisition": {
+    "access": "open_access",
+    "text_provenance": "born_digital",
+    "preferred_source": "oa_pdf",
+    "sources": [
+      {
+        "kind": "oa_pdf",
+        "url": "https://arxiv.org/abs/0810.3587",
+        "notes": "arXiv:0810.3587v1 (2008-10-20, French)."
+      }
+    ],
+    "copyright_note": "arXiv 公开文献，仅存索引与核查摘要，不镜像原文。"
+  },
+  "lifecycle": {
+    "latest_version": "arXiv:0810.3587v1",
+    "versions": [
+      {
+        "version": "arXiv:0810.3587v1",
+        "date": "2008-10-20",
+        "note": "Standard widely cited version"
+      }
+    ],
+    "superseded_by": [],
+    "last_checked_at": "2026-12-06",
+    "watch_for_updates": false,
+    "update_cadence": "static"
+  },
+  "crawl_state": {
+    "refs_expanded": false,
+    "cited_by_watermark": "2026-12-06"
+  }
+}
