@@ -88,4 +88,19 @@ theorem sum_le_mul_of_forall_card_filter_le (s : Finset α) (f : α → ℕ) {n 
       ≤ ∑ _i ∈ Finset.range n, B := Finset.sum_le_sum hB
     _ = n * B := by simp [Finset.sum_const]
 
+/-- **Layer lower bound (Markov step).** If at least `m` points of `s` have
+`k ≤ f x`, then `k * m ≤ ∑ x ∈ s, f x`.  This is the lower-bound companion of
+`sum_le_mul_of_forall_card_filter_le`: a single layer already carries `k` per
+point, and the remaining points contribute nonnegative mass. -/
+theorem mul_card_filter_le_sum (s : Finset α) (f : α → ℕ) (k : ℕ) :
+    k * (s.filter (fun x => k ≤ f x)).card ≤ ∑ x ∈ s, f x := by
+  calc k * (s.filter (fun x => k ≤ f x)).card
+      = ∑ _x ∈ s.filter (fun x => k ≤ f x), k := by
+        simp [Finset.sum_const, mul_comm]
+    _ ≤ ∑ x ∈ s.filter (fun x => k ≤ f x), f x :=
+        Finset.sum_le_sum fun x hx => (Finset.mem_filter.mp hx).2
+    _ ≤ ∑ x ∈ s, f x :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+          fun _ _ _ => Nat.zero_le _
+
 end GoldbachCircleToolkit.FiniteLayerCake

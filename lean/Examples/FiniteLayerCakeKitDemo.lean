@@ -30,4 +30,11 @@ theorem finiteLayerCakeBoundDemo :
   exact FiniteLayerCake.sum_le_mul_of_forall_card_filter_le
     ({1, 2, 3} : Finset ℕ) (fun x : ℕ => x) (n := 3) (B := 3) (by decide) (by decide)
 
+/-- Lower bound: on `{1, 2, 3, 4}`, the layer `k = 3` has two points, so
+`3 * 2 = 6 ≤ 10`. -/
+theorem finiteLayerCakeLowerBoundDemo :
+    3 * ((({1, 2, 3, 4} : Finset ℕ).filter (fun x => 3 ≤ x)).card) ≤
+      ∑ x ∈ ({1, 2, 3, 4} : Finset ℕ), x := by
+  exact FiniteLayerCake.mul_card_filter_le_sum ({1, 2, 3, 4} : Finset ℕ) (fun x : ℕ => x) 3
+
 end GoldbachCircleToolkitExamples

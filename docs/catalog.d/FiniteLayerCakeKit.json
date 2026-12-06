@@ -7,7 +7,8 @@
   "symbols": [
     "GoldbachCircleToolkit.FiniteLayerCake.sum_eq_sum_card_filter_lt",
     "GoldbachCircleToolkit.FiniteLayerCake.sum_mul_eq_sum_sum_filter_lt",
-    "GoldbachCircleToolkit.FiniteLayerCake.sum_le_mul_of_forall_card_filter_le"
+    "GoldbachCircleToolkit.FiniteLayerCake.sum_le_mul_of_forall_card_filter_le",
+    "GoldbachCircleToolkit.FiniteLayerCake.mul_card_filter_le_sum"
   ],
   "references": [
     "docs/attribution.d/FiniteLayerCakeKit.md"
