@@ -1,0 +1,19 @@
+{
+  "id": "TernaryCubicAnisotropyKit",
+  "kind": "lean",
+  "stage": "verify",
+  "summary": "Infinite descent for x^3+2y^3+4z^3 over integers and rationals; every rational polynomial curve on a constant level is constant; 三元三次型无非零零点及多项式曲线排除",
+  "path": "lean/GoldbachCircleToolkit/TernaryCubicAnisotropyKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.TernaryCubicAnisotropy.two_dvd_first",
+    "GoldbachCircleToolkit.TernaryCubicAnisotropy.rotate_descent",
+    "GoldbachCircleToolkit.TernaryCubicAnisotropy.int_eq_zero_iff",
+    "GoldbachCircleToolkit.TernaryCubicAnisotropy.rat_eq_zero_iff",
+    "GoldbachCircleToolkit.TernaryCubicAnisotropy.polynomial_constant_of_cubic_eq_constant"
+  ],
+  "references": [
+    "docs/attribution.d/TernaryCubicAnisotropyKit.md"
+  ],
+  "import": "GoldbachCircleToolkit.TernaryCubicAnisotropyKit",
+  "imports": ["Mathlib"]
+}
