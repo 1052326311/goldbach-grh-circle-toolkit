@@ -2,7 +2,7 @@
   "id": "derivation_probe",
   "kind": "cli",
   "stage": "verify",
-  "summary": "评审侧推导探针：对 PR 新增或改动的每条公开定理，合并概念与文档注释两路排名得到约 40 条主线候选，写出任务文件与给 agent 的说明；评审者自己的 agent 尝试用主线定理在 Lean 中证出新定理，verify 在沙箱中逐个复核（任务不允许使用的 PR 定理证明换成 sorry，再查 #print axioms 与陈述一致）；只报告，不调用模型、不发帖、不拦截",
+  "summary": "评审侧推导探针：对 PR 新增或改动的每条公开定理（改动从分支离开主线的提交 git merge-base 算起），合并概念与文档注释两路排名得到约 40 条主线候选，写出任务文件与给 agent 的说明；可用 --flagged-only 或 --targets 只探可疑定理。评审者自己的 agent 尝试用主线定理在 Lean 中证出新定理，verify 在沙箱中逐个复核（任务不允许使用的 PR 定理证明换成 sorry，再查 #print axioms、陈述一致，并由 Lean 列出证明实际用到的主线定理）；warm 可预先把主线编译进共享缓存；只报告，不调用模型、不发帖、不拦截",
   "path": "scripts/derivation_probe.py",
   "argv": [
     "python",
@@ -11,10 +11,11 @@
     ".",
     "../pr-head",
     "--out",
-    "../probe"
+    "../probe",
+    "--flagged-only"
   ],
   "requires": "Python 3.9+; 在主线检出中运行（工具与 Lake 工程都取自主线，PR 只放在另一个只读 worktree）；build/run/verify 另需带 Mathlib 的 Lake 工程（如 .github/ci-lean-env）、elan 工具链与 macOS sandbox-exec 或 Linux bwrap",
-  "output": "prepare: tasks/<ID>.md, BRIEF.md, manifest.json; build: compiled main kits (cached) and per-task PR builds; run: one sandboxed attempt; verify --md: per theorem derived / no proof / rejected, the main theorems used, proof length against the PR's own, and the proofs",
+  "output": "prepare: tasks/<ID>.md, BRIEF.md, manifest.json; warm: main's compiled modules in the shared cache; build: compiled main kits (cached) and per-task PR builds; run: one sandboxed attempt and the main theorems it uses; verify --md: per theorem derived / derived along the PR's own route / no proof / rejected, the main theorems used, proof length against the PR's own, and the proofs",
   "references": [
     "docs/tooling/DERIVATION_PROBE.md",
     "docs/tooling/RELATED_DUPLICATE_CHECK.md",

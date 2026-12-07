@@ -1,5 +1,7 @@
 """Tests for derivation_probe.py (standard library only; no Lean is run)."""
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -119,11 +121,58 @@ class SourceTests(unittest.TestCase):
         src = ("namespace N\n\ntheorem a : True := by\n  trivial\n\ntheorem b : True := by\n  exact a\n\n"
                "theorem c : True := by\n  exact b\n\nend N\n")
         other = "namespace M\n\ntheorem d : True := by\n  exact N.c\n\nend M\n"
-        src_of = {"N.a": src, "N.b": src, "N.c": src, "M.d": other}
-        self.assertEqual(D.direct_deps(src, "N.c", list(src_of)), ["N.b"])
-        self.assertEqual(D.deps_closure("N.c", src_of), ["N.a", "N.b"])
-        self.assertEqual(D.deps_closure("M.d", src_of), ["N.a", "N.b", "N.c"])  # across files
-        self.assertEqual(D.deps_closure("N.a", src_of), [])
+        proofs = dict(D.proof_texts(src), **D.proof_texts(other))
+        self.assertEqual(D.direct_deps(src, "N.c", list(proofs)), ["N.b"])
+        self.assertEqual(D.deps_closure("N.c", proofs), ["N.a", "N.b"])
+        self.assertEqual(D.deps_closure("M.d", proofs), ["N.a", "N.b", "N.c"])  # across files
+        self.assertEqual(D.deps_closure("N.a", proofs), [])
+        # the walk goes through theorems the pull request does not change (b, on main), but only
+        # changed ones are listed: with b kept anyway, c still needs a if a is the pull request's
+        self.assertEqual(D.deps_closure("N.c", proofs, keep={"N.a", "N.c"}), ["N.a"])
+
+    def test_dot_notation_and_projections_name_theorems(self):
+        self.assertEqual(D.name_candidates("P.t7.mp"), {"P", "t7", "mp", "P.t7", "t7.mp", "P.t7.mp"})
+        self.assertEqual(D.name_candidates("Units.ext"), {"Units", "Units.ext"})  # a namespace, not dot notation
+        self.assertEqual(D.name_candidates("foo_iff.mp"), {"foo_iff", "foo_iff.mp", "mp"})
+        src = ("namespace N\n\ntheorem t7 (P : Nat) : True := by\n  trivial\n\ntheorem t6 : True ↔ True := by\n"
+               "  exact Iff.rfl\n\ntheorem t8 (P : Nat) : True := by\n  have := P.t7\n  exact t6.mp trivial\n\n"
+               "theorem t9 : True := by\n  exact Nat.t7_unrelated\n\nend N\n")
+        names = [n for n, _ in D.theorem_spans(src)[0]]
+        self.assertEqual(D.direct_deps(src, "N.t8", names), ["N.t6", "N.t7"])  # #381 T8 called T7 as `P.t7`
+        self.assertEqual(D.direct_deps(src, "N.t9", names), [])
+        by = D.by_short_name(["K.A.gcd_cusp_moduli", "K.A.cuspGcd_coprime_w", "K.B.succ_le"])
+        text = "exact (P.cuspGcd_coprime_w.coprime_dvd_right h).trans (P.gcd_cusp_moduli)"
+        self.assertEqual(D.names_in(text, by), {"K.A.gcd_cusp_moduli", "K.A.cuspGcd_coprime_w"})
+        self.assertEqual(D.names_in("Nat.succ_le", by), set())  # Mathlib's own, under a namespace
+        self.assertEqual(D.names_in("hab.succ_le", by), {"K.B.succ_le"})  # over-inclusive: verify asks Lean
+        by = D.by_short_name(["K.S.ext", "K.S.mono"])
+        self.assertEqual(D.names_in("  ext x\n  exact h.mono", by), {"K.S.mono"})  # the `ext` tactic is no name
+
+    def test_scopes_agree_with_lemma_index(self):
+        src = ("namespace GoldbachCircleToolkit.K\nnoncomputable section\nnamespace Inner\n"
+               "theorem a : True := trivial\nend Inner\nend\nmutual\ntheorem m1 : True := trivial\nend\n"
+               "theorem b : True := trivial\nend GoldbachCircleToolkit.K\n")
+        ours = [n for n, _ in D.theorem_spans(src)[0]]
+        theirs = [d["name"] for d in D.L.scan_module("GoldbachCircleToolkit.K", src)[0]]
+        self.assertEqual(ours, ["GoldbachCircleToolkit.K.Inner.a", "GoldbachCircleToolkit.K.m1",
+                                "GoldbachCircleToolkit.K.b"])
+        self.assertEqual(sorted(ours), sorted(theirs))
+
+    def test_rewrite_strips_forbidden_and_publishes_allowed_private_lemmas(self):
+        src = ("namespace N\n\nprivate theorem p : True := by\n  trivial\n\nprivate theorem q : True := by\n"
+               "  trivial\n\ntheorem main_old : True := by\n  trivial\n\ntheorem t : True := by\n  exact p\n\nend N\n")
+        text, stripped, failed = D.rewrite_module(src, {"N.q", "N.t"}, publish={"N.p"})
+        self.assertEqual((stripped, failed), (["N.q", "N.t"], []))
+        self.assertIn("\ntheorem p : True := by\n  trivial", text)  # published, proof kept
+        self.assertIn("private theorem q : True := sorry", text)  # still private, stripped
+        self.assertIn("theorem main_old : True := by\n  trivial", text)  # not forbidden: main's, kept
+        self.assertEqual(text.count("\n"), src.count("\n"))
+
+    def test_attempt_size_counts_helpers(self):
+        text = ("import Mathlib\nopen Nat\n\ntheorem helper : True := by\n  trivial\n\n"
+                "theorem probe_T1 : True := by\n  exact helper\n")
+        self.assertEqual(D.proof_lines(text, "probe_T1"), 2)  # `by` and one tactic line
+        self.assertEqual(D.helper_lines(text, "probe_T1"), 2)
 
 
 class CheckTests(unittest.TestCase):
@@ -152,29 +201,111 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(D.classify_run(mk(None), False), "compiles")
         self.assertEqual(D.lean_errors("a.lean:1:2: error: bad\na.lean:2:1: warning: w\n"), ["a.lean:1:2: error: bad"])
 
-    def test_main_theorems_are_classified_by_origin(self):
+    def test_lean_lists_need_the_nonce(self):
+        tail = D.used_tail("probe_T1", "N.target", "ab12")
+        self.assertIn("DPUSED-ab12 probe_T1", tail)
+        self.assertIn("env.find? `N.target", tail)
+        self.assertNotIn("DPTYPE", D.used_tail("probe_T1", None, "ab12"))
+        out = ("DPUSED probe_T1: K.fake\n"  # an attempt can print this with #print "..."
+               "DPUSED-ab12 probe_T1: K.A.thm_a K.Def.d\nDPTYPE-ab12 probe_T1: K.Def.d\n")
+        self.assertEqual(D.parse_used(out, "probe_T1", "ab12"), (["K.A.thm_a", "K.Def.d"], ["K.Def.d"]))
+        self.assertEqual(D.parse_used("", "probe_T1", "ab12"), (None, None))
+
+    def test_a_target_name_that_is_not_plain_is_not_put_into_lean(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "a.lean"
+            f.write_text("theorem probe_T1 : True := trivial\n", encoding="utf-8")
+            man = {"tasks": [{"id": "T1", "target": "N.x)\n#eval", "build": tmp}]}
+            res = D.run_attempt(tmp, "T1", f, man=man, check=True)
+        self.assertIn("not a plain Lean name", res["status"])
+
+    def test_main_theorems_used_come_from_lean_and_are_marked(self):
         G = "GoldbachCircleToolkit"
         with tempfile.TemporaryDirectory() as tmp:
             base, head = Path(tmp) / "base", Path(tmp) / "head"
             for root, mod, src in ((base, "A", "import Mathlib\n"), (base, "C", "import Mathlib\n"),
-                                   (base, "D", "import Mathlib\n"),
+                                   (base, "D", "import Mathlib\n"), (base, "Ext", "import Mathlib\n"),
+                                   (head, "Ext", "import Mathlib\n"),
                                    (head, "New", f"import Mathlib\nimport {G}.C\n")):
                 f = root / "lean" / G / f"{mod}.lean"
                 f.parent.mkdir(parents=True, exist_ok=True)
                 f.write_text(src, encoding="utf-8")
-            task = {"shortlist": [{"name": "K.A.thm_a", "module": f"{G}.A", "concept": [3, 0.4]}]}
-            man = {"pr_theorems": {"N.mine": f"{G}.New"}, "pr_modules": [f"{G}.New"],
-                   "base": str(base), "head": str(head)}
-            names = {"thm_a": [("K.A.thm_a", f"{G}.A")], "thm_b": [("K.A.thm_b", f"{G}.A")],
-                     "thm_c": [("K.C.thm_c", f"{G}.C")], "thm_d": [("K.D.thm_d", f"{G}.D")],
-                     "mine": [("N.mine", f"{G}.New")]}
-            text = (f"import {G}.New\nimport {G}.A\n\ntheorem probe_T1 : True := by\n  have := A.thm_a\n"
-                    "  have := K.A.thm_b\n  have := thm_d\n  exact thm_c mine -- thm_x\n")
-            # thm_c is visible through the pull request's module; D is not imported at all
-            self.assertEqual(D.visible_main_modules(text, man), {f"{G}.A", f"{G}.C"})
-            got = dict(D.main_theorems_used(text, task, man, names))
-        self.assertEqual(got, {"K.A.thm_a": "shortlist: concept 3", "K.A.thm_b": "same kit as a shortlisted theorem",
-                               "K.C.thm_c": "elsewhere on main"})
+            task = {"shortlist": [{"name": "K.A.thm_a", "module": f"{G}.A", "concept": [3, 0.4]}],
+                    "pr_uses_main": ["K.A.thm_a"]}
+            mt = {"K.A.thm_a": f"{G}.A", "K.A.thm_b": f"{G}.A", "K.C.thm_c": f"{G}.C", "K.D.thm_d": f"{G}.D",
+                  "K.Ext.old": f"{G}.Ext", "K.Ext.changed": f"{G}.Ext", "K.A.simp_lemma": f"{G}.A",
+                  "K.A.in_statement": f"{G}.A"}
+            man = {"pr_theorems": {"N.mine": f"{G}.New", "K.Ext.changed": f"{G}.Ext"},
+                   "pr_modules": [f"{G}.Ext", f"{G}.New"], "new_modules": [f"{G}.New"],
+                   "base": str(base), "head": str(head), "main_theorems": mt}
+            text = (f"import {G}.New\nimport {G}.A\nimport {G}.Ext\n\ntheorem probe_T1 : True := by\n"
+                    "  have := P.thm_a\n  have := K.A.thm_b\n  have := thm_d\n  have := Ext.old.mp\n"
+                    "  exact thm_c mine -- thm_x\n")
+            used = ["K.A.thm_a", "K.A.thm_b", "K.C.thm_c", "K.Ext.old", "K.A.simp_lemma", "K.A.in_statement",
+                    "K.Ext.changed"]
+            uses, unused = D.main_uses(text, task, man, used, ["K.A.in_statement"])
+            by = {u["name"]: u for u in uses}
+            # the extended module's unchanged theorem counts as main; its changed one does not
+            self.assertEqual(sorted(by), ["K.A.simp_lemma", "K.A.thm_a", "K.A.thm_b", "K.C.thm_c", "K.Ext.old"])
+            self.assertEqual(by["K.A.thm_a"], {"name": "K.A.thm_a", "where": "shortlist: concept 3",
+                                               "named": True, "in_pr_proof": True})  # dot notation
+            self.assertEqual(by["K.A.thm_b"]["where"], "same kit as a shortlisted theorem")
+            self.assertEqual(by["K.C.thm_c"]["where"], "elsewhere on main")  # visible through the new kit
+            self.assertFalse(by["K.A.simp_lemma"]["named"])  # a tactic brought it in
+            self.assertEqual(unused, [])  # thm_d's module D is not imported, so the word does not count
+            uses, unused = D.main_uses(text + '#print "K.A.thm_b in a string"\n', task, man, ["K.A.thm_b"], [])
+            self.assertTrue(uses[0]["named"])  # still named in the code itself
+            uses, unused = D.main_uses(f'import {G}.A\n#print "thm_b"\n', task, man, ["K.A.thm_b"], [])
+            self.assertFalse(uses[0]["named"])  # only inside a string
+            # without Lean's list, names alone count, still limited to imported modules
+            uses, _ = D.main_uses(text, task, man)
+            self.assertEqual(sorted(u["name"] for u in uses), ["K.A.thm_a", "K.A.thm_b", "K.C.thm_c", "K.Ext.old"])
+
+    def test_verify_marks_reuse_and_tactic_only_uses(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "proofs").mkdir()
+            G = "GoldbachCircleToolkit"
+            for i, body in enumerate(("exact K.A.thm_a", "exact K.A.thm_b", "simp"), 1):
+                (out / "proofs" / f"T{i}.lean").write_text(
+                    f"import {G}.A\n\ntheorem probe_T{i} : True := by\n  {body}\n", encoding="utf-8")
+            (out / "lean" / G).mkdir(parents=True)
+            (out / "lean" / G / "A.lean").write_text("import Mathlib\n", encoding="utf-8")
+            task = lambda i: {"id": f"T{i}", "target": f"N.t{i}", "pr_proof_lines": 9, "build": tmp,  # noqa: E731
+                              "shortlist": [], "pr_uses_main": ["K.A.thm_a"]}
+            man = {"tasks": [task(1), task(2), task(3)], "pr_theorems": {}, "pr_modules": [], "new_modules": [],
+                   "base": tmp, "head": tmp, "lean": {}, "main_theorems": {"K.A.thm_a": f"{G}.A",
+                                                                           "K.A.thm_b": f"{G}.A"}}
+            lean_used = {"T1": ["K.A.thm_a"], "T2": ["K.A.thm_b"], "T3": ["K.A.thm_b"]}
+            (out / "proofs" / "T2.txt").write_text("Main's thm_b follows from it:\n it generalises main.\n",
+                                                   encoding="utf-8")
+            real = D.run_attempt
+            D.run_attempt = lambda out_, tid, f, **kw: {"status": "ok", "used": lean_used[tid], "type_consts": []}
+            try:
+                rep = D.verify(out, man=man)
+            finally:
+                D.run_attempt = real
+        res = {r["task"]: r["result"] for r in rep["rows"]}
+        self.assertEqual(rep["rows"][1]["agent_note"], "Main's thm_b follows from it: it generalises main.")
+        self.assertEqual(res["T1"], "derived, through only main theorems the pull request's own proof uses")
+        self.assertEqual(res["T2"], "derived")
+        self.assertIn("only through a tactic: thm_b", res["T3"])
+        md = D.render_markdown(rep)
+        self.assertIn("`K.A.thm_a` (elsewhere on main; in the PR's own proof)", md)
+        self.assertIn("| 2 (9) |", md)
+        self.assertIn("- T2 `t2`: Main's thm_b follows from it: it generalises main.", md)
+
+    def test_flagged_main_theorems_ask_for_the_direction(self):
+        task = {"id": "T1", "target": "N.new", "module": "K.New", "path": "lean/K/New.lean", "pr_proof_lines": 9,
+                "statement": ": True", "allowed": [],
+                "shortlist": [{"name": "K.A.close", "module": "K.A", "statement": ": True", "concept": [1, 0.72]},
+                              {"name": "K.A.far", "module": "K.A", "statement": ": True", "concept": [2, 0.2]},
+                              {"name": "K.A.doc", "module": "K.A", "statement": ": True", "doc": [1, 3.0]}]}
+        md = D.task_markdown(task, {"head": "/h", "base": "/b"}, Path("/o"))
+        self.assertIn("flags these main theorems as close to this one: `K.A.close` (0.72).", md)
+        self.assertNotIn("`K.A.far` (0.2)", md)
+        task["shortlist"] = task["shortlist"][1:]
+        self.assertNotIn("flags these main theorems", D.task_markdown(task, {"head": "/h", "base": "/b"}, Path("/o")))
 
 
 class PrepareTests(unittest.TestCase):
@@ -201,6 +332,22 @@ class PrepareTests(unittest.TestCase):
                                                               "GoldbachCircleToolkit.NewKit.var_le_sq_dev"])
         self.assertEqual(tasks["var_le_sq_dev"]["pr_proof_lines"], 5)
         self.assertEqual(self.man["pr_modules"], ["GoldbachCircleToolkit.NewKit"])
+        self.assertEqual(self.man["new_modules"], ["GoldbachCircleToolkit.NewKit"])
+        self.assertIsNone(self.man["merge_base"])  # no git here: the two trees are compared
+        self.assertEqual(self.man["main_theorems"]["GoldbachCircleToolkit.Variance.centering_identity"],
+                         "GoldbachCircleToolkit.VarianceKit")
+        self.assertFalse(tasks["var_le_sq_dev"]["extends_main"])
+
+    def test_targets_and_flagged_only_choose_the_tasks(self):
+        out = Path(self.tmp.name) / "sel"
+        man = D.prepare(self.base, self.head, out=out, targets=["var_def"])
+        self.assertEqual([D.short(t["target"]) for t in man["tasks"]], ["var_def"])  # named: probed though short
+        self.assertEqual(len(man["not_selected"]), 2)
+        with self.assertRaises(SystemExit):
+            D.prepare(self.base, self.head, out=out, targets=["no_such_theorem"])
+        man = D.prepare(self.base, self.head, out=out, flagged_only=True)
+        flagged = [r for r in self.man["tasks"] if r["flagged"]]
+        self.assertEqual(len(man["tasks"]), len(flagged))
 
     def test_shortlist_merges_the_concept_and_docstring_rankings(self):
         t = self.man["tasks"][0]
@@ -216,6 +363,7 @@ class PrepareTests(unittest.TestCase):
         self.assertIn("untrusted data", brief)
         self.assertIn(f"run {self.out.resolve()} <ID>", brief)
         self.assertIn("import GoldbachCircleToolkit.NewKit", brief)
+        self.assertIn("a generalisation of it (main's\n   follows from it", brief)
         task = (self.out / "tasks" / "T1.md").read_text(encoding="utf-8")
         self.assertIn("theorem var_le_sq_dev (s : Finset ℕ)", task)
         self.assertIn("`GoldbachCircleToolkit.Variance.centering_identity`", task)
@@ -242,14 +390,14 @@ class PrepareTests(unittest.TestCase):
 
 
 class FakeSandbox:
-    def __init__(self, fail=()):
-        self.fail, self.calls = set(fail), []
+    def __init__(self, fail=(), fail_if=None):
+        self.fail, self.fail_if, self.calls = set(fail), fail_if, []
 
     def run(self, cmd, cwd, extra_env=None, timeout=0):
         src = Path(cmd[-1]).stem
         self.calls.append(src)
         out = Path(cmd[cmd.index("-o") + 1])
-        if src in self.fail:
+        if src in self.fail or (self.fail_if and self.fail_if(Path(cmd[-1]).read_text(encoding="utf-8"))):
             return subprocess.CompletedProcess(cmd, 1, "x.lean:1:1: error: boom\n", "")
         out.write_bytes(b"olean")
         return subprocess.CompletedProcess(cmd, 0, "", "")
@@ -296,6 +444,222 @@ class CompileTests(unittest.TestCase):
         D._place_tree(out2, vdir)
         self.assertEqual(sorted(p.relative_to(vdir).as_posix() for p in vdir.rglob("*.olean")),
                          ["K/A.olean", "K/AfterBad.olean", "K/B.olean", "K/Bad.olean", "K/C.olean"])
+        D._place_tree(out2, vdir)  # placing again over the same links leaves no temporary files
+        self.assertEqual([p for p in vdir.rglob("*") if ".tmp" in p.name], [])
+
+    def test_modules_that_need_code_from_outside_the_toolkit_are_blocked(self):
+        G = "GoldbachCircleToolkit"
+        write_tree(self.root, {f"lean/{G}/Twisted.lean": "import Mathlib\nimport Conjectures.Goldbach.X\n",
+                               f"lean/{G}/UsesTwisted.lean": f"import {G}.Twisted\n",
+                               f"lean/{G}/Plain.lean": "import Mathlib\n",
+                               f"lean/{G}/UsesNew.lean": f"import {G}.Changed\n",
+                               f"lean/{G}/Changed.lean": "import Mathlib\n"})
+        deps, missing, blocked, per_variant = D.main_plan(
+            self.root, [f"{G}.UsesTwisted", f"{G}.Plain", f"{G}.UsesNew"], pr_modules=[f"{G}.Changed"])
+        self.assertEqual(missing, ["Conjectures.Goldbach.X"])
+        self.assertEqual(blocked, {f"{G}.Twisted", f"{G}.UsesTwisted"})
+        self.assertEqual(per_variant, {f"{G}.UsesNew"})
+        self.assertNotIn(f"{G}.Changed", deps)
+
+    def test_jobs_follow_free_memory(self):
+        real = D.available_memory
+        try:
+            for avail, want in ((None, min(D.os.cpu_count() or 1, 4)), (3 * 2 ** 30, 1), (10.5 * 2 ** 30, 2)):
+                D.available_memory = lambda a=avail: a
+                self.assertEqual(D.default_jobs(), min(want, D.os.cpu_count() or 1))
+        finally:
+            D.available_memory = real
+
+
+EXT_V1 = """import Mathlib
+
+namespace GoldbachCircleToolkit.Ext
+
+theorem a_base (n : ℕ) : n ≤ n + 1 := by
+  omega
+
+theorem b_step (n : ℕ) : n ≤ n + 2 := by
+  omega
+
+end GoldbachCircleToolkit.Ext
+"""
+
+EXT_PR = """import Mathlib
+
+namespace GoldbachCircleToolkit.Ext
+
+theorem a_base (n : ℕ) : n ≤ n + 1 := by
+  omega
+
+theorem b_step (n : ℕ) : n ≤ n + 3 := by
+  omega
+
+private theorem helper_p (n : ℕ) : n ≤ n + 4 := by
+  omega
+
+/-- A new bound in an existing main module. -/
+theorem c_new (n : ℕ) : n ≤ n + 5 := by
+  have h := a_base n
+  have h2 := (b_step n).trans (by omega : n + 3 ≤ n + 3)
+  have h3 := helper_p n
+  omega
+
+end GoldbachCircleToolkit.Ext
+"""
+
+USES_EXT = "import GoldbachCircleToolkit.ExtKit\n\nnamespace GoldbachCircleToolkit.UsesExt\n\ntheorem u : True := trivial\n\nend GoldbachCircleToolkit.UsesExt\n"
+
+
+def git(cwd, *args):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+                    *args], cwd=cwd, check=True, capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+
+@unittest.skipUnless(shutil.which("git"), "needs git")
+class BehindMainTests(unittest.TestCase):
+    """A pull request branch that main has moved past, which also extends a main module."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        t = Path(cls.tmp.name)
+        cls.base, cls.head, cls.out = t / "main", t / "pr", t / "probe"
+        K = "lean/GoldbachCircleToolkit/"
+        cls.base.mkdir()
+        git(cls.base, "init", "-q", "-b", "main")
+        write_tree(cls.base, {K + "VarianceKit.lean": MAIN_KIT, K + "OtherKit.lean": OTHER_KIT,
+                              K + "ExtKit.lean": EXT_V1, K + "UsesExtKit.lean": USES_EXT})
+        git(cls.base, "add", "-A")
+        git(cls.base, "commit", "-q", "-m", "v1")
+        cls.v1 = subprocess.run(["git", "rev-parse", "HEAD"], cwd=cls.base, capture_output=True, text=True,
+                                encoding="utf-8", errors="replace").stdout.strip()
+        git(cls.base, "worktree", "add", "-q", "-b", "pr", str(cls.head))
+        write_tree(cls.head, {K + "ExtKit.lean": EXT_PR,
+                              K + "NewKit.lean": NEW_KIT.replace("import Mathlib\n", "import Mathlib\n"
+                                                                 "import GoldbachCircleToolkit.UsesExtKit\n", 1)})
+        git(cls.head, "add", "-A")
+        git(cls.head, "commit", "-q", "-m", "pr")
+        # main moves on after the branch: a newer OtherKit that the pull request does not have
+        write_tree(cls.base, {K + "OtherKit.lean": OTHER_KIT.replace("end GoldbachCircleToolkit.Other",
+                                                                     "theorem later : True := trivial\n\n"
+                                                                     "end GoldbachCircleToolkit.Other")})
+        git(cls.base, "commit", "-q", "-am", "v2")
+        cls.man = D.prepare(cls.base, cls.head, out=cls.out)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_git_output_is_read_as_utf8_whatever_the_locale(self):
+        # a child Python with a non-UTF-8 locale (ASCII here; Windows' code page, such as cp1252
+        # or cp936, by default): `git show` of a Lean source must still come back intact
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); from scripts import derivation_probe as D; "
+                "out = D._git(sys.argv[2], 'show', 'HEAD:lean/GoldbachCircleToolkit/ExtKit.lean'); "
+                "sys.stdout.buffer.write((out if out is not None else 'NONE').encode('utf-8'))")
+        env = dict(os.environ, PYTHONUTF8="0", PYTHONCOERCECLOCALE="0", LC_ALL="C", PYTHONDONTWRITEBYTECODE="1")
+        r = subprocess.run([sys.executable, "-c", code, str(ROOT), str(self.head)], env=env,
+                           capture_output=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
+        self.assertEqual(r.stdout.decode("utf-8"), EXT_PR)
+
+    def test_changes_are_measured_from_the_merge_base(self):
+        self.assertEqual(self.man["merge_base"], self.v1)
+        self.assertEqual(sorted(self.man["paths"]), ["lean/GoldbachCircleToolkit/ExtKit.lean",
+                                                     "lean/GoldbachCircleToolkit/NewKit.lean"])  # not OtherKit
+        self.assertEqual(sorted(D.L.changed_toolkit_files(self.base, self.head)),  # the old two-tree diff
+                         ["lean/GoldbachCircleToolkit/ExtKit.lean", "lean/GoldbachCircleToolkit/NewKit.lean",
+                          "lean/GoldbachCircleToolkit/OtherKit.lean"])
+
+    def test_only_added_or_changed_theorems_belong_to_the_pull_request(self):
+        E = "GoldbachCircleToolkit.Ext."
+        ext = sorted(n for n, m in self.man["pr_theorems"].items() if m == "GoldbachCircleToolkit.ExtKit")
+        self.assertEqual(ext, [E + "b_step", E + "c_new", E + "helper_p"])  # a_base stays main's
+        self.assertEqual(self.man["new_modules"], ["GoldbachCircleToolkit.NewKit"])
+        t1 = self.man["tasks"][0]
+        self.assertEqual(t1["target"], E + "c_new")
+        self.assertTrue(t1["extends_main"])
+        self.assertEqual(t1["allowed"], [E + "b_step", E + "helper_p"])  # found through `(b_step n).trans`
+        self.assertEqual(t1["allowed_private"], [E + "helper_p"])
+        self.assertEqual(t1["pr_uses_main"], [E + "a_base"])
+        # the extended module's own unchanged theorems can be shortlisted; its changed ones cannot
+        shortlisted = {c["name"] for c in t1["shortlist"]}
+        self.assertNotIn(E + "b_step", shortlisted)
+        self.assertTrue(all(c["module"] != "GoldbachCircleToolkit.ExtKit" or c["name"] == E + "a_base"
+                            for c in t1["shortlist"]))
+        task = (self.out / "tasks" / "T1.md").read_text(encoding="utf-8")
+        self.assertIn("private in the pull request, public in this task's build", task)
+        self.assertIn("keep their proofs and count as main theorems", task)
+        self.assertIn("already uses these main theorems: `GoldbachCircleToolkit.Ext.a_base`", task)
+
+    def _build(self, out, sb, **kw):
+        lake = Path(self.tmp.name) / "lake"
+        lake.mkdir(exist_ok=True)
+        cfg = {"lean": "lean", "prefix": str(lake), "lean_project": str(lake), "mathlib_path": "", "sandbox": "x"}
+        real = D.LeanEnv.configure, D.LeanEnv.sandbox
+        D.LeanEnv.configure = classmethod(lambda cls, *a, **k: dict(cfg))
+        D.LeanEnv.sandbox = lambda self, work, extra_reads=(): sb
+        try:
+            return D.build(out, lake, log=lambda s: None, jobs=2, **kw)
+        finally:
+            D.LeanEnv.configure, D.LeanEnv.sandbox = real
+
+    def test_build_only_the_named_tasks_and_compile_importers_per_task(self):
+        out = Path(self.tmp.name) / "probe-b"
+        shutil.copytree(self.out, out)
+        man = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+        man["tasks"] = [t for t in man["tasks"]]
+        sb = FakeSandbox()
+        man = self._build(out, sb, tasks=["T1"])
+        self.assertEqual(list(man["variants"]), ["GoldbachCircleToolkit.Ext.b_step,GoldbachCircleToolkit.Ext.helper_p"])
+        self.assertNotIn("build", man["tasks"][1])
+        self.assertEqual(man["per_variant"], ["GoldbachCircleToolkit.UsesExtKit"])
+        v = Path(man["tasks"][0]["build"])
+        ext = (v / "src" / "lean" / "GoldbachCircleToolkit" / "ExtKit.lean").read_text(encoding="utf-8")
+        self.assertIn("theorem a_base (n : ℕ) : n ≤ n + 1 := by\n  omega", ext)  # main's theorem keeps its proof
+        self.assertIn("\ntheorem helper_p", ext)  # published for the agent
+        self.assertIn("theorem c_new (n : ℕ) : n ≤ n + 5 := sorry", ext)
+        self.assertTrue((v / "src" / "lean" / "GoldbachCircleToolkit" / "UsesExtKit.lean").is_file())
+        self.assertIn("UsesExtKit", sb.calls)
+        self.assertFalse((out / "build" / "main" / "GoldbachCircleToolkit" / "UsesExtKit.olean").exists())
+        # a later build of another task keeps the first one
+        man = self._build(out, FakeSandbox(), tasks=["T2"])
+        self.assertEqual(man["tasks"][0]["build"], str(v))
+        self.assertIn("build", man["tasks"][1])
+        with self.assertRaises(SystemExit):
+            self._build(out, FakeSandbox(), tasks=["T9"])
+
+    def test_private_lemmas_stay_private_if_publishing_breaks_the_build(self):
+        out = Path(self.tmp.name) / "probe-p"
+        shutil.copytree(self.out, out)
+        sb = FakeSandbox(fail_if=lambda src: "\ntheorem helper_p" in src)
+        man = self._build(out, sb, tasks=["T1"])
+        (key, v), = man["variants"].items()
+        self.assertEqual(v["errors"], {})
+        self.assertEqual(v["notes"], ["kept GoldbachCircleToolkit.Ext.helper_p private: the build failed with them public"])
+
+    def test_warm_fills_the_store_that_build_reads(self):
+        store = Path(self.tmp.name) / "store"
+        lake = Path(self.tmp.name) / "lake"
+        lake.mkdir(exist_ok=True)
+        cfg = {"lean": "lean", "prefix": str(lake), "lean_project": str(lake), "mathlib_path": "", "sandbox": "x"}
+        real = D.LeanEnv.configure, D.LeanEnv.sandbox
+        sb = FakeSandbox()
+        D.LeanEnv.configure = classmethod(lambda cls, *a, **k: dict(cfg))
+        D.LeanEnv.sandbox = lambda self, work, extra_reads=(): sb
+        try:
+            rep = D.warm(self.base, lake, store, jobs=2, log=lambda s: None)
+            again = D.warm(self.base, lake, store, jobs=2, log=lambda s: None)
+        finally:
+            D.LeanEnv.configure, D.LeanEnv.sandbox = real
+        self.assertEqual((rep["modules"], rep["cached"], rep["failed"]), (4, 0, []))
+        self.assertEqual(again["cached"], 4)
+        self.assertEqual(len(list(store.glob("*.olean"))), 4)
+        out = Path(self.tmp.name) / "probe-w"
+        shutil.copytree(self.out, out)
+        sb2 = FakeSandbox()
+        self._build(out, sb2, cache=store, tasks=["T2"])
+        main_mods = {"VarianceKit", "OtherKit"}
+        self.assertEqual(main_mods & set(sb2.calls), set())  # main's kits came from the store
 
 
 if __name__ == "__main__":

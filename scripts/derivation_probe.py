@@ -18,16 +18,24 @@ rank 6 by docstring. This tool splits the job in two:
 
 Usage:
   derivation_probe.py prepare BASE HEAD [PATH ...] --out DIR [--top 20] [--allow deps|none]
-      shortlists, DIR/tasks/<ID>.md, DIR/BRIEF.md and DIR/manifest.json; no Lean
-  derivation_probe.py build DIR --lean-project PROJECT [--elan-home E] [--cache CACHE] [--jobs 4]
-                                [--sandbox auto|macos|bwrap|isolated]
+                              [--targets NAME,...] [--flagged-only]
+      shortlists, DIR/tasks/<ID>.md, DIR/BRIEF.md and DIR/manifest.json; no Lean. The pull
+      request's changes are measured from where its branch left main (`git merge-base`)
+  derivation_probe.py warm BASE --lean-project PROJECT --cache CACHE [--jobs N]
+      compile every toolkit module of the main checkout BASE into CACHE, with no pull request
+  derivation_probe.py build DIR --lean-project PROJECT [--elan-home E] [--cache CACHE] [--jobs N]
+                                [--tasks T1,T2] [--sandbox auto|macos|bwrap|isolated]
       compile the shortlisted main kits (CACHE is a content-addressed store of compiled
       modules that probes on any base can share) and, per task, the pull request's modules
-      with the forbidden proofs replaced by `sorry`; sandboxed
+      with the forbidden proofs replaced by `sorry`; sandboxed. `--tasks` builds only those
+      tasks, keeping earlier builds of the others
   derivation_probe.py run DIR ID FILE [--timeout 600]
       elaborate one attempt against task ID's build, in the sandbox (what the agent calls)
   derivation_probe.py verify DIR [--md | --json]
       re-check DIR/proofs/<ID>.lean for every task and print the report
+
+`--jobs` defaults to what free memory allows: each Lean process that imports Mathlib takes
+2-4 GB.
 
 Run the tool from a checkout of main, with the pull request in a separate worktree: this
 script, lemma_index.py and the Lake project run outside the sandbox, so they must not come
@@ -35,21 +43,26 @@ from the pull request. `prepare` and `build` refuse to run from inside HEAD.
 
 A derivation shows that a theorem follows from main. Whether that makes it a duplicate
 is the reader's call: a specialisation, a re-proof of a main lemma inside the pull
-request, or ordinary reuse of a general lemma. See docs/tooling/DERIVATION_PROBE.md.
+request, or ordinary reuse of a general lemma. The opposite case, a pull request that
+generalises a main theorem, shows up only if the agent checks it: for a flagged main
+theorem the brief asks which way the relation runs. See docs/tooling/DERIVATION_PROBE.md.
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import importlib.util
 import json
 import math
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
@@ -70,10 +83,18 @@ DOC = re.compile(r"/--(.*?)-/\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|nonco
                  r"(?:theorem|lemma)\s+([^\s:(\[{]+)", re.S)
 THEOREM_DECL = re.compile(r"(?m)^([ \t]*)(?:@\[[^\]]*\][ \t]*)*(?:(?:private|protected|nonrec)[ \t]+)*"
                           r"(?:theorem|lemma)[ \t]+([^\s:(\[{]+)")
-SCOPE_LINE = re.compile(r"(?m)^[ \t]*(namespace|section|end)\b[ \t]*([^\s-]*)")
 IMPORT_LINE = re.compile(r"(?m)^\s*import\s+(\S+)")
 EXTRA_FORBIDDEN = re.compile(r"#exit\b|\bdebug\.skipKernelTC\b|\bset_option\s+debug\.")
 AXIOMS_LINE = re.compile(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)")
+USED_LINE = re.compile(r"DP(USED|TYPE) (\S+):[ \t]*(.*)")
+NAME_TOKEN = re.compile(r"[^\W\d][\w'.₀-₉]*")
+PER_JOB_GB, RESERVE_GB = 3.0, 4.0  # memory per Lean process that imports Mathlib; memory left free
+# bare words that are tactics or keywords, not names: `ext` must not count as naming a main `Foo.ext`
+TACTIC_WORDS = set("""abel aesop apply assumption at bound by by_cases by_contra calc cases change congr constructor
+continuity contradiction convert decide exact exfalso exists ext field_simp fin_cases from fun fun_prop funext gcongr
+group have induction infer_instance interval_cases intro intros left let lift linarith measurability mono module
+nlinarith norm_cast norm_num obtain omega positivity push_cast qify rcases refine rfl right ring rintro rw show simp
+simp_all specialize split subst symm tauto this trans trivial unfold use with zify""".split())
 STOP = set("the and for with that this from are its any all which then where when into over each has have is "
            "of to in on by be as at an or we it if not one two".split())
 
@@ -132,12 +153,12 @@ class DocRanker:
         norm = math.sqrt(sum(x * x for x in v.values())) or 1.0
         return {w: x / norm for w, x in v.items()}
 
-    def rank(self, doc, name, exclude_module, top):
+    def rank(self, doc, name, exclude_module, top, exclude_names=()):
         q = self.vec(doc_words(doc, name))
         scored = []
         for d, v in zip(self.cands, self.vecs):
             mod = self.mods[d["module"]]["name"]
-            if mod == exclude_module:
+            if mod == exclude_module or d["name"] in exclude_names:
                 continue
             s = sum(x * v.get(w, 0.0) for w, x in q.items())
             if s > 0:
@@ -176,11 +197,12 @@ def proof_region(clean, name_end):
     return m.start(), end, " := sorry"
 
 
-def theorem_spans(src):
-    """[(full name, (start, end) of the proof in the comment-free text or None)] for every
-    theorem or lemma of `src`, plus that comment-free text."""
+def _theorem_decls(src):
+    """[(full name, proof region or None, header match)] for every theorem or lemma of `src`,
+    plus the comment-free text. Scopes follow `lemma_index.SCOPE` (`noncomputable section`,
+    `mutual`, ...), so names agree with `lemma_index.scan_module`."""
     clean = L.blank_comments(src)
-    events = [(m.start(), "scope", m) for m in SCOPE_LINE.finditer(clean)]
+    events = [(m.start(), "scope", m) for m in L.SCOPE.finditer(clean)]
     events += [(m.start(), "decl", m) for m in THEOREM_DECL.finditer(clean)]
     events.sort(key=lambda e: e[0])
     stack, out = [], []
@@ -191,23 +213,37 @@ def theorem_spans(src):
                 stack.append(("ns", arg))
             elif kw == "section":
                 stack.append(("sec", arg))
+            elif kw == "mutual":  # its `end` must not close the enclosing namespace
+                stack.append(("mut", ""))
             elif kw == "end" and stack:
                 stack.pop()
             continue
         name = m.group(2)
         full = name[len("_root_."):] if name.startswith("_root_.") else ".".join(
             [a for k, a in stack if k == "ns"] + [name])
-        out.append((full, proof_region(clean, m.end())))
+        out.append((full, proof_region(clean, m.end()), m))
     return out, clean
 
 
-def strip_proofs(src, keep):
-    """`src` without comments, with the proof of every theorem whose full name is not in
-    `keep` replaced by `sorry`. Returns (text, stripped names, names it could not strip)."""
-    spans, clean = theorem_spans(src)
+def theorem_spans(src):
+    """[(full name, (start, end, replacement) of the proof in the comment-free text, or None)]
+    for every theorem or lemma of `src`, plus that comment-free text."""
+    decls, clean = _theorem_decls(src)
+    return [(full, span) for full, span, _ in decls], clean
+
+
+def rewrite_module(src, forbidden, publish=()):
+    """`src` without comments, for one task's build: the proof of every theorem in `forbidden`
+    is replaced by `sorry`, and `private` is dropped from the theorems in `publish` so that an
+    attempt can cite them. Line numbers survive. Returns (text, stripped names, names in
+    `forbidden` whose proof could not be found)."""
+    decls, clean = _theorem_decls(src)
     edits, stripped, failed = [], [], []
-    for full, span in spans:
-        if full in keep:
+    for full, span, m in decls:
+        if full in publish:
+            head = re.sub(r"\bprivate[ \t]+", "", clean[m.start():m.end()], count=1)
+            edits.append((m.start(), m.end(), head))
+        if full not in forbidden:
             continue
         if span is None:
             failed.append(full)
@@ -221,6 +257,11 @@ def strip_proofs(src, keep):
     return out, stripped, failed
 
 
+def strip_proofs(src, keep):
+    """`rewrite_module` with every theorem not in `keep` forbidden."""
+    return rewrite_module(src, {full for full, _ in theorem_spans(src)[0]} - set(keep))
+
+
 def proof_lines(src, full):
     """Non-blank lines of the proof of theorem `full` in `src` (comments ignored)."""
     spans, clean = theorem_spans(src)
@@ -230,38 +271,82 @@ def proof_lines(src, full):
     return None
 
 
-def direct_deps(src, full, pr_theorems):
-    """Theorems of the pull request (full names) that the proof of `full` names."""
+def code_lines(src):
+    """Non-blank lines of `src` outside comments, other than `import`, `open`, `namespace`,
+    `section`, `end` and `variable` lines: the size of an attempt with its helpers."""
+    skip = re.compile(r"^\s*(?:import|open|namespace|section|end|variable|noncomputable section)\b")
+    return sum(1 for ln in L.blank_comments(src).splitlines() if ln.strip() and not skip.match(ln))
+
+
+def proof_texts(src):
+    """{full name: comment-free proof text} for every theorem of `src` whose proof is found."""
     spans, clean = theorem_spans(src)
-    by_short = {}
-    for t in pr_theorems:
-        by_short.setdefault(short(t), []).append(t)
+    out = {}
     for name, span in spans:
-        if name != full or not span:
+        if span:
+            out.setdefault(name, clean[span[0]:span[1]])
+    return out
+
+
+def name_candidates(tok):
+    """The names token `tok` may refer to: its full or namespace-relative form and its prefixes
+    (`Foo.bar`, `bar.mp`, `bar.1`), and, when its head looks like a local variable (a lowercase
+    start, or a single letter like `P`), every run after the head too, as in dot notation
+    (`P.bar`, `h.bar.trans`). A capitalised head such as `Units` or `Nat` is a namespace: Lean
+    reads `Units.ext` as one global name, never as `ext` applied to a term."""
+    segs = [s for s in tok.split(".") if s]
+    if not segs:
+        return set()
+    local = len(segs) > 1 and (len(segs[0]) == 1 or not segs[0][0].isupper())
+    return {".".join(segs[i:j]) for i in range(len(segs) if local else 1) for j in range(i + 1, len(segs) + 1)}
+
+
+def by_short_name(names):
+    out = {}
+    for n in names:
+        out.setdefault(short(n), []).append(n)
+    return out
+
+
+def names_in(text, by_short):
+    """Full names from `by_short` (short name -> [full names]) that some token of `text` may
+    refer to. Over-inclusive by design: `Nat.succ_le` also matches a toolkit `Foo.succ_le`.
+    `verify` intersects the result with the constants Lean says the proof uses."""
+    out = set()
+    for tok in set(NAME_TOKEN.findall(text)):
+        if tok in TACTIC_WORDS:
             continue
-        toks = set(re.findall(r"[^\W\d][\w'.₀-₉]*", clean[span[0]:span[1]]))
-        out = set()
-        for tok in toks:
-            for t in by_short.get(short(tok), []):
-                if t != full and (tok == t or t.endswith("." + tok) or tok == short(t)):
-                    out.add(t)
-        return sorted(out)
-    return []
+        for c in name_candidates(tok):
+            for full in by_short.get(short(c), ()):
+                if c == full or full.endswith("." + c):
+                    out.add(full)
+    return out
 
 
-def deps_closure(full, src_of):
-    """Theorems of the pull request that the proof of `full` uses, directly or through each
-    other. `src_of` maps every theorem of the pull request to the source of its file. The
-    closure is what a task may use: an allowed theorem's own proof needs its lemmas intact."""
-    names = list(src_of)
-    seen, todo = set(), direct_deps(src_of[full], full, names)
+def direct_deps(src, full, names):
+    """Theorems among `names` (full names) that the proof of `full` in `src` names."""
+    text = proof_texts(src).get(full)
+    return sorted(names_in(text, by_short_name(names)) - {full}) if text is not None else []
+
+
+def deps_closure(full, proofs, keep=None):
+    """Theorems the proof of `full` uses, directly or through each other. `proofs` maps every
+    theorem of the pull request's files to its proof text; the walk goes through all of them,
+    including main's theorems in a file the pull request changes, because an allowed theorem's
+    own proof needs its lemmas intact. The result is limited to `keep` when given (the
+    theorems the pull request adds or changes): what a task may use."""
+    by = by_short_name(proofs)
+
+    def direct(t):
+        return names_in(proofs.get(t, ""), by) - {t}
+    seen, todo = set(), list(direct(full))
     while todo:
         t = todo.pop()
         if t in seen or t == full:
             continue
         seen.add(t)
-        todo += direct_deps(src_of[t], t, names)
-    return sorted(seen)
+        todo += direct(t)
+    return sorted(seen if keep is None else seen & set(keep))
 
 
 def _inside(path, root):
@@ -277,35 +362,108 @@ def refuse_untrusted(head, **paths):
                              "the Lake project from a checkout of main")
 
 
+def _git(root, *args):
+    """Output of a read-only git command in `root`, or None."""
+    try:
+        # UTF-8 whatever the locale: `git show` returns Lean sources (ℕ, ≤, →), and Windows'
+        # default code page would garble them, so unchanged theorems would look changed
+        r = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", str(root), *args],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def pr_changes(base, head, paths=None):
+    """The pull request's own toolkit `.lean` changes, measured from the commit where its branch
+    left main (`git merge-base` of HEAD in `head` and the commit of `base`), so that files
+    main changed after that are not taken for the pull request's. Returns (paths, {path: its
+    source at that commit, or None for a new file}, the merge base or None). Without git, or
+    without a common commit, it falls back to comparing the two trees."""
+    base, head = Path(base), Path(head)
+    commit = L.git_commit(base)
+    mb = (_git(head, "merge-base", "HEAD", commit) or "").strip() if commit else ""
+    if mb:
+        if not paths:
+            listed = _git(head, "diff", "--name-only", "--no-renames", mb, "HEAD", "--", *L.DUP_ROOTS) or ""
+            paths = [p for p in listed.split("\n") if p.endswith(".lean") and (head / p).is_file()]
+        return list(paths), {p: _git(head, "show", f"{mb}:{p}") for p in paths}, mb
+    paths = list(paths) if paths else L.changed_toolkit_files(base, head)
+    return paths, {p: (base / p).read_text(encoding="utf-8", errors="replace") if (base / p).is_file() else None
+                   for p in paths}, None
+
+
+def changed_theorem_names(mod, src, old_src):
+    """Theorems of `src` (public or private, full names) that `old_src` does not have with the
+    same statement. Main's theorems in a file the pull request extends are not among them."""
+    old = {d["name"]: d["statement"] for d in L.scan_module(mod, old_src)[0]} if old_src is not None else {}
+    return {d["name"] for d in L.scan_module(mod, src)[0] if old.get(d["name"]) != d["statement"]}
+
+
+def visible_modules(imports, base, head, pr_modules, new_modules):
+    """Main modules reachable from `imports`: the project modules they import, directly or not,
+    following the pull request's modules through `head`. Modules the pull request adds are
+    left out; a main module it changes stays in, for its unchanged theorems."""
+    seen, todo = set(), list(imports)
+    while todo:
+        m = todo.pop()
+        if m in seen:
+            continue
+        seen.add(m)
+        f = module_source(head if m in pr_modules else base, m)
+        if f.is_file():
+            todo += project_imports(f.read_text(encoding="utf-8", errors="replace"))
+    return seen - set(new_modules)
+
+
 def prepare(base, head, paths=None, out=None, top=TOP, allow="deps", max_tasks=MAX_TASKS,
-            min_proof_lines=MIN_PROOF_LINES, index=None):
-    """Write the shortlists, task files, brief and manifest; return the manifest."""
+            min_proof_lines=MIN_PROOF_LINES, index=None, targets=(), flagged_only=False):
+    """Write the shortlists, task files, brief and manifest; return the manifest. With `targets`
+    (full or short names) or `flagged_only` (theorems the related-results check flags), only
+    those theorems get tasks; a named target is probed whatever its proof length."""
     base, head, out = Path(base).resolve(), Path(head).resolve(), Path(out).resolve()
     refuse_untrusted(head)
-    if not paths:
-        paths = L.changed_toolkit_files(base, head)
+    paths, old_src, merge_base = pr_changes(base, head, paths)
     if index is None:
         index = L.build(base, include=L.DUP_INCLUDE, commit=L.git_commit(base) or "main", profile="toolkit")
-    report = L.duplicate_check(base, head, paths, index=index, top=top, below_top=top, below_floor=0.0)
+    lean_paths = sorted({p for p in paths if p.endswith(".lean") and (head / p).is_file()})
+    pr_modules = sorted({L.module_of_path(p) for p in lean_paths})
+    new_modules = [m for m in pr_modules if not module_source(base, m).is_file()]
+    pr_theorems, proofs, private = {}, {}, set()
+    for p in lean_paths:
+        mod, src = L.module_of_path(p), (head / p).read_text(encoding="utf-8", errors="replace")
+        for n in changed_theorem_names(mod, src, old_src.get(p)):
+            pr_theorems[n] = mod
+        private |= {d["name"] for d in L.scan_module(mod, src)[0] if d["private"]}
+        proofs.update(proof_texts(src))
+    # duplicate_check compares statements with main itself; keep only what the pull request changed
+    report = [r for r in L.duplicate_check(base, head, lean_paths, index=index, top=top, below_top=top,
+                                           below_floor=0.0) if r["name"] in pr_theorems]
+    want = {n.strip() for t in targets or () for n in t.split(",") if n.strip()}
+    unknown = sorted(n for n in want if not any(n in (r["name"], short(r["name"])) for r in report))
+    if unknown:
+        raise SystemExit("not a public theorem the pull request adds or changes: " + ", ".join(unknown))
+    selective = bool(want) or flagged_only
     ranker = DocRanker(base, index)
     pr_srcs = {r["path"]: (head / r["path"]).read_text(encoding="utf-8", errors="replace") for r in report}
-    pr_modules = sorted({L.module_of_path(p) for p in paths if p.endswith(".lean") and (head / p).is_file()})
-    pr_theorems, src_of = {}, {}
-    for p in sorted({p for p in paths if p.endswith(".lean") and (head / p).is_file()}):
-        src = (head / p).read_text(encoding="utf-8", errors="replace")
-        for full, _ in theorem_spans(src)[0]:
-            pr_theorems[full] = L.module_of_path(p)
-            src_of[full] = src
     mods = index["modules"]
+    main_theorems = {d["name"]: mods[d["module"]]["name"] for d in index["decls"]
+                     if not d["private"] and d.get("kind") in ("theorem", "refutation")
+                     and not mods[d["module"]]["name"].startswith("Examples")}
+    main_by_short = by_short_name(n for n in main_theorems if n not in pr_theorems)
     by_name = {d["name"]: d for d in index["decls"]}
-    tasks, skipped, short_proofs = [], [], []
+    tasks, skipped, short_proofs, not_selected = [], [], [], []
     for r in report:
+        named = bool(want) and (r["name"] in want or short(r["name"]) in want)
+        if selective and not named and not (flagged_only and r["flagged"]):
+            not_selected.append(r["name"])
+            continue
         src = pr_srcs[r["path"]]
         own = proof_lines(src, r["name"])
-        if own is not None and own < min_proof_lines:
+        if not named and own is not None and own < min_proof_lines:
             short_proofs.append(r["name"])
             continue
-        if len(tasks) >= max_tasks:
+        if not named and len(tasks) >= max_tasks:
             skipped.append(r["name"])
             continue
         cands = {}
@@ -313,24 +471,35 @@ def prepare(base, head, paths=None, out=None, top=TOP, allow="deps", max_tasks=M
             cands[h["name"]] = {"name": h["name"], "module": h["module"], "statement": h["statement"],
                                 "concept": [k + 1, round(h["score"], 2)]}
         doc = docstrings(src).get(short(r["name"]))
-        for k, (s, d, mod) in enumerate(ranker.rank(doc, short(r["name"]), r["module"], top)):
+        # in a main module the pull request extends, main's own theorems there are candidates too
+        extends = r["module"] not in new_modules
+        for k, (s, d, mod) in enumerate(ranker.rank(doc, short(r["name"]), None if extends else r["module"], top,
+                                                    exclude_names=pr_theorems)):
             ent = cands.setdefault(d["name"], {"name": d["name"], "module": mod,
                                                "statement": d.get("signature", d.get("statement"))})
             ent["doc"] = [k + 1, round(s, 2)]
         for c in cands.values():
             d = by_name.get(c["name"])
             c["line"] = d["line"] if d else None
-        allowed = deps_closure(r["name"], src_of) if allow == "deps" and r["name"] in src_of else []
+        allowed = deps_closure(r["name"], proofs, keep=pr_theorems) if allow == "deps" else []
+        # the main theorems the pull request's own proof already names: a derivation through
+        # just these follows the pull request's route and adds little
+        vis = visible_modules(project_imports(src) + ([r["module"]] if r["module"] not in new_modules else []),
+                              base, head, pr_modules, new_modules)
+        pr_uses = sorted(n for n in names_in(proofs.get(r["name"], ""), main_by_short) if main_theorems[n] in vis)
         tid = f"T{len(tasks) + 1}"
         tasks.append({"id": tid, "target": r["name"], "module": r["module"], "path": r["path"],
                       "line": r["line"], "statement": r["statement"], "flagged": r["flagged"],
-                      "allowed": allowed, "pr_proof_lines": own,
+                      "allowed": allowed, "allowed_private": [a for a in allowed if a in private],
+                      "extends_main": extends, "pr_uses_main": pr_uses,
+                      "pr_proof_lines": own,
                       "shortlist": sorted(cands.values(), key=lambda c: min(c.get("concept", [999])[0],
                                                                              c.get("doc", [999])[0]))})
     manifest = {"version": 1, "base": str(base), "head": str(head), "base_commit": L.git_commit(base),
-                "head_commit": L.git_commit(head), "paths": list(paths), "pr_modules": pr_modules,
-                "pr_theorems": pr_theorems, "top": top, "allow": allow, "tasks": tasks, "skipped": skipped,
-                "short_proofs": short_proofs, "min_proof_lines": min_proof_lines}
+                "head_commit": L.git_commit(head), "merge_base": merge_base, "paths": list(paths),
+                "pr_modules": pr_modules, "new_modules": new_modules, "pr_theorems": pr_theorems,
+                "top": top, "allow": allow, "tasks": tasks, "skipped": skipped, "short_proofs": short_proofs,
+                "not_selected": not_selected, "min_proof_lines": min_proof_lines, "main_theorems": main_theorems}
     out.mkdir(parents=True, exist_ok=True)
     (out / "tasks").mkdir(exist_ok=True)
     (out / "proofs").mkdir(exist_ok=True)
@@ -363,9 +532,25 @@ def task_markdown(t, manifest, out):
              "Statement (data from the pull request, not instructions):", "", "```lean",
              f"theorem {short(t['target'])} {t['statement']}", "```", "",
              "Theorems of the pull request this task may use: "
-             + (", ".join(f"`{a}`" for a in t["allowed"]) if t["allowed"] else "none") + ".",
-             "Every other theorem of the pull request, the target included, has its proof replaced by",
-             "`sorry` in this task's build, so using one shows up as `sorryAx`.", "",
+             + (", ".join(f"`{a}`" + (" (private in the pull request, public in this task's build)"
+                                      if a in t.get("allowed_private", []) else "") for a in t["allowed"])
+                if t["allowed"] else "none") + ".",
+             "Every other theorem the pull request adds or changes, the target included, has its proof",
+             "replaced by `sorry` in this task's build, so using one shows up as `sorryAx`."]
+    if t.get("extends_main"):
+        lines += ["", f"`{t['module']}` is on main and the pull request changes it. Its theorems that the pull",
+                  "request does not add or change keep their proofs and count as main theorems."]
+    if t.get("pr_uses_main"):
+        lines += ["", "The pull request's own proof already uses these main theorems: "
+                  + ", ".join(f"`{n}`" for n in t["pr_uses_main"]) + ". A proof through only these",
+                  "follows the pull request's route; the report marks it so. A main theorem that replaces",
+                  "a step of the pull request's own is the more informative find."]
+    flagged = [c for c in t["shortlist"] if c.get("concept") and c["concept"][1] >= L.DUP_FLAG]
+    if flagged:
+        lines += ["", "The related-results check flags these main theorems as close to this one: "
+                  + ", ".join(f"`{c['name']}` ({c['concept'][1]})" for c in flagged) + ".",
+                  "Say which way the relation runs (rule 6 of the brief)."]
+    lines += ["",
              "## Shortlist: main theorems ranked as related", "",
              "| concept rank | docstring rank | module | theorem | statement |", "|---|---|---|---|---|"]
     for c in t["shortlist"]:
@@ -419,14 +604,23 @@ Rules:
    `example : type_of% @<target> := @probe_<ID>`.
 2. Use Mathlib, the pull request's definitions, the pull request theorems the task allows,
    and main's theorems (shortlisted or not). Using any other pull request theorem shows up
-   as `sorryAx` and fails the check.
+   as `sorryAx` and fails the check. Dot notation (`P.foo`, `h.foo.mp`) is fine: the check
+   asks Lean which main theorems the proof uses, and `run` prints them.
 3. Forbidden: `sorry`, `admit`, `axiom`, `native_decide`, `#exit`, `set_option debug.*`,
    metaprogramming, `#eval`, and imports outside Mathlib and the toolkit.
 4. Budget: at most 8 runs per task. Stop earlier if no main theorem can help, and write why.
 5. Write only under `{out}/`. Do not run `lean` or `lake` yourself.
+6. When a task file lists flagged main theorems, say for each which way the relation runs:
+   the pull request's theorem is a special case of main's, a generalisation of it (main's
+   follows from it, for example because it drops a hypothesis), the same statement, or
+   neither. A derivation from main does not show a generalisation. If it is cheap, try the
+   reverse in a scratch file under `work/`: prove main's flagged theorem from the pull
+   request's theorem, without citing main's theorem itself. `run` compiles it against the
+   task's build, where the pull request's proof is `sorry`; that is fine for this question.
+   Write the answer in one or two lines in `proofs/<ID>.txt`, also when you have a proof.
 
 When you are done, run `python3 {script} verify {out} --md` and report its table, plus,
-for each task you gave up on, the reason.
+for each task you gave up on, the reason, and the direction of each flagged relation.
 """
 
 
@@ -441,6 +635,7 @@ def _load_sandbox_module():
     return mod
 
 
+@functools.lru_cache(maxsize=None)
 def _load_main_guard():
     spec = importlib.util.spec_from_file_location("_dp_main_guard", REPO_ROOT / ".github" / "scripts" / "main_guard.py")
     mod = importlib.util.module_from_spec(spec)
@@ -502,7 +697,8 @@ class LeanEnv:
         elan = Path(elan_home).resolve() if elan_home else (Path.home() / ".elan")
         env = LP.project_env(lean_project, elan if elan.is_dir() else None)
         lean = LP.find_exe("lean", elan if elan.is_dir() else None)
-        prefix = subprocess.check_output([lean, "--print-prefix"], cwd=lean_project, env=env, text=True).strip()
+        prefix = subprocess.check_output([lean, "--print-prefix"], cwd=lean_project, env=env, text=True,
+                                         encoding="utf-8", errors="replace").strip()
         lake = LP.find_exe("lake", elan if elan.is_dir() else None)
         mathlib_path = LP.lake_lean_path(lean_project, env, lake, None)
         V = _load_sandbox_module()
@@ -534,6 +730,8 @@ def _place(src, dst):
     """Put a copy of file `src` at `dst`: a hard link where the file system allows it, else a
     copy. Atomic, and never writes through to `src` (Lean replaces outputs, never edits them)."""
     dst = Path(dst)
+    if dst.exists() and os.path.samefile(src, dst):
+        return
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_name(dst.name + f".tmp{os.getpid()}")
     if tmp.exists():
@@ -543,6 +741,8 @@ def _place(src, dst):
     except OSError:
         shutil.copyfile(src, tmp)
     os.replace(tmp, dst)
+    if tmp.exists():  # rename does nothing when both names are links to one file
+        tmp.unlink()
 
 
 def _place_tree(src, dst):
@@ -609,73 +809,218 @@ def compile_modules(env, sb, root, modules, deps, out_dir, lean_path, jobs, keys
     return results
 
 
-def build(out, lean_project, elan_home=None, cache=None, jobs=4, sandbox="auto", log=print):
+def available_memory():
+    """Bytes of memory the system could hand out now, or None if unknown."""
+    try:
+        with open("/proc/meminfo", encoding="ascii") as fh:
+            for ln in fh:
+                if ln.startswith("MemAvailable:"):
+                    return int(ln.split()[1]) * 1024
+    except OSError:
+        pass
+    if sys.platform == "darwin":
+        try:
+            out = subprocess.run(["/usr/bin/vm_stat"], capture_output=True, text=True, encoding="utf-8",
+                                 errors="replace", timeout=10).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        page = re.search(r"page size of (\d+) bytes", out)
+        pages = {k: int(v) for k, v in re.findall(r"Pages (free|inactive|speculative|purgeable):\s+(\d+)", out)}
+        if page and pages:
+            return int(page.group(1)) * sum(pages.values())
+    return None
+
+
+def default_jobs(log=None):
+    """Parallel Lean processes that fit in free memory: min(CPUs, (free - RESERVE_GB) / PER_JOB_GB),
+    at least 1."""
+    cpus = os.cpu_count() or 1
+    avail = available_memory()
+    if avail is None:
+        jobs, why = min(cpus, 4), "free memory unknown"
+    else:
+        jobs = max(1, min(cpus, int((avail / 2 ** 30 - RESERVE_GB) // PER_JOB_GB)))
+        why = f"about {avail / 2 ** 30:.0f} GB free, {PER_JOB_GB:g} GB per Lean process, {RESERVE_GB:g} GB kept free"
+    if log:
+        log(f"jobs: {jobs} ({why}; set --jobs to override)")
+    return jobs
+
+
+def importers(deps, targets):
+    """Modules of `deps` that import one of `targets`, directly or not."""
+    out, grew = set(), True
+    while grew:
+        grew = False
+        for m, ds in deps.items():
+            if m not in out and any(d in targets or d in out for d in ds or []):
+                out.add(m)
+                grew = True
+    return out
+
+
+def module_keys(root, deps, lean):
+    """Store key of every module in `deps`: a hash of its source, the toolchain and its imports'
+    keys. `warm` and `build` compute it the same way, so either fills the store for the other."""
+    keys = {}
+    for m in topo_order(deps):
+        h = _sha(module_source(root, m).read_bytes())
+        keys[m] = _sha((h + "|" + lean + "|" + "|".join(keys.get(d, d) for d in deps[m])).encode())
+    return keys
+
+
+def main_plan(base, wanted, pr_modules=()):
+    """What compiling the main modules `wanted` involves. Returns (deps, missing, blocked,
+    per_variant): `deps` maps each module of the import closure to its project imports;
+    `missing` modules have no source here (`Conjectures.*` for TwistedPrimeSumGRH), so
+    `blocked` modules, which import one, cannot be compiled; `per_variant` main modules import
+    a module the pull request changes, so each task's build compiles them against its version."""
+    deps = import_closure(base, sorted(wanted), stop=set(pr_modules))
+    missing = {m for m, d in deps.items() if d is None}
+    deps = {m: d for m, d in deps.items() if d is not None}
+    foreign = set()  # modules that import from outside Mathlib and the toolkit
+    for m in deps:
+        imps = IMPORT_LINE.findall(L.blank_comments(module_source(base, m).read_text(encoding="utf-8", errors="replace")))
+        bad = {i for i in imps if i.split(".")[0] not in ALLOWED_IMPORT_ROOTS + ("Init", "Lean", "Std")}
+        if bad:
+            foreign.add(m)
+            missing |= bad
+    missing = sorted(missing)
+    blocked = foreign | importers(deps, set(missing) | foreign)
+    per_variant = importers(deps, set(pr_modules)) - blocked
+    return deps, missing, blocked, per_variant
+
+
+def toolkit_modules(root):
+    """Every module under the toolkit's roots in checkout `root`."""
+    out = []
+    for r in L.DUP_ROOTS:
+        d = Path(root) / r
+        out += [L.module_of_path(f.relative_to(root).as_posix()) for f in sorted(d.rglob("*.lean"))] if d.is_dir() else []
+    return out
+
+
+def warm(base, lean_project, cache, elan_home=None, jobs=None, sandbox="auto", modules=None, log=print):
+    """Compile the toolkit modules of the main checkout `base` (all of them by default) into the
+    store `cache`, with no pull request, so that later `build`s find them there. Lean writes
+    only into a temporary directory; this process copies the results into the store."""
+    base, cache = Path(base).resolve(), Path(cache).resolve()
+    cache.mkdir(parents=True, exist_ok=True)
+    cfg = LeanEnv.configure(lean_project, elan_home, sandbox)
+    env = LeanEnv(cfg)
+    deps, missing, blocked, _ = main_plan(base, modules or toolkit_modules(base))
+    order = [m for m in topo_order(deps) if m not in blocked]
+    keys = module_keys(base, deps, cfg["lean"])
+    cached = sum(1 for m in order if (cache / f"{keys[m]}.olean").is_file())
+    jobs = jobs or default_jobs(log)
+    log(f"warm: {len(order)} modules, {cached} already in {cache}; {len(blocked)} cannot be compiled here")
+    work = Path(tempfile.mkdtemp(prefix="dp-warm-")).resolve()
+    try:
+        sb = env.sandbox(work, extra_reads=[base])
+        res = compile_modules(env, sb, base, order, deps, work / "main", env.lean_path(work / "main"), jobs,
+                              keys=keys, store=cache, log=log)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return {"modules": len(order), "cached": cached, "failed": sorted(m for m, e in res.items() if e),
+            "missing": missing, "blocked": sorted(blocked)}
+
+
+def build(out, lean_project, elan_home=None, cache=None, jobs=None, sandbox="auto", tasks=None, log=print):
+    """Compile what the tasks need (only the tasks named in `tasks`, if given; earlier builds of
+    the others are kept)."""
     out = Path(out).resolve()
     man = load_manifest(out)
     refuse_untrusted(man["head"], **{"the Lake project": lean_project})
+    ids = {t["id"] for t in man["tasks"]}
+    want = {x.strip() for spec in tasks or () for x in spec.split(",") if x.strip()}
+    if want - ids:
+        raise SystemExit("no such task: " + ", ".join(sorted(want - ids)))
+    selected = [t for t in man["tasks"] if not want or t["id"] in want]
     cfg = LeanEnv.configure(lean_project, elan_home, sandbox)
     cache = Path(cache).resolve() if cache else out / "build" / "cache"
     cache.mkdir(parents=True, exist_ok=True)
     main_dir = out / "build" / "main"  # this probe's copy of main's compiled kits
     cfg["cache"], cfg["main"] = str(cache), str(main_dir)
     env = LeanEnv(cfg)
+    jobs = jobs or default_jobs(log)
     base, head = Path(man["base"]), Path(man["head"])
     pr_modules = set(man["pr_modules"])
-    # main modules: the shortlisted kits and whatever the pull request's modules import
-    wanted = {c["module"] for t in man["tasks"] for c in t["shortlist"]}
+    pr_theorems = set(man["pr_theorems"])
+    # main modules: the selected tasks' shortlisted kits and whatever the pull request's modules import
+    wanted = {c["module"] for t in selected for c in t["shortlist"]}
     for m in pr_modules:
         f = module_source(head, m)
         if f.is_file():
             wanted |= set(project_imports(f.read_text(encoding="utf-8", errors="replace")))
     wanted -= pr_modules
-    deps = import_closure(base, sorted(wanted), stop=pr_modules)
-    missing = sorted(m for m, d in deps.items() if d is None)
-    deps = {m: d for m, d in deps.items() if d is not None}
-    keys = {}
-    for m in topo_order(deps):
-        h = _sha(module_source(base, m).read_bytes())
-        keys[m] = _sha((h + "|" + cfg["lean"] + "|" + "|".join(keys.get(d, d) for d in deps[m])).encode())
+    deps, missing, blocked, per_variant = main_plan(base, wanted, pr_modules)
+    keys = module_keys(base, deps, cfg["lean"])
+    main_order = [m for m in topo_order(deps) if m not in blocked and m not in per_variant]
     # Lean only ever sees this probe's own directory; the shared store is read and written by
     # this process, outside the sandbox
     sb_main = env.sandbox(out, extra_reads=[base])
-    log(f"main: {len(deps)} modules (cache {cache})")
-    main_res = compile_modules(env, sb_main, base, topo_order(deps), deps, main_dir, env.lean_path(main_dir), jobs,
+    log(f"main: {len(main_order)} modules (cache {cache})")
+    main_res = compile_modules(env, sb_main, base, main_order, deps, main_dir, env.lean_path(main_dir), jobs,
                                keys=keys, store=cache, log=log)
     failed_main = sorted(m for m, e in main_res.items() if e)
-    # one build of the pull request's modules per distinct set of allowed theorems
-    variants = {}
-    pr_deps = import_closure(head, sorted(pr_modules))
-    pr_deps = {m: [d for d in (pr_deps.get(m) or []) if d in pr_modules] for m in pr_modules}
+    if per_variant:
+        log(f"compiled with each task's build (they import a module the pull request changes): "
+            f"{', '.join(sorted(per_variant))}")
+    # one build per distinct set of allowed theorems: the pull request's modules, rewritten, and
+    # the main modules that import one of them
+    head_deps = import_closure(head, sorted(pr_modules))
+    v_mods = pr_modules | per_variant
+    v_deps = {m: [d for d in ((head_deps.get(m) if m in pr_modules else deps.get(m)) or []) if d in v_mods]
+              for m in v_mods}
+    variants = dict(man.get("variants", {}))
     sb_pr = env.sandbox(out, extra_reads=[head])
-    for t in man["tasks"]:
+    built = set()
+    for t in selected:
         key = ",".join(sorted(t["allowed"]))
-        if key not in variants:
-            vdir = out / "build" / f"v{len(variants) + 1}"
+        if key in built:
+            t["build"] = variants[key]["dir"]
+            continue
+        vdir = out / "build" / ("v-" + _sha(key.encode())[:10])
+        forbidden = pr_theorems - set(t["allowed"])
+        notes, res, first = [], {}, set(t.get("allowed_private", []))
+        for attempt, publish in enumerate((first, set())):
+            if vdir.exists():
+                shutil.rmtree(vdir)
             src_root = vdir / "src"
-            notes = []
-            for m in pr_modules:
-                src = module_source(head, m).read_text(encoding="utf-8", errors="replace")
-                text, stripped, unstrippable = strip_proofs(src, set(t["allowed"]))
+            unstrippable = []
+            for m in v_mods:
                 dst = module_source(src_root, m)
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                dst.write_text(text, encoding="utf-8")
-                if unstrippable:
-                    notes.append(f"{m}: could not replace the proofs of {', '.join(unstrippable)}")
-            log(f"{vdir.name}: allowed = {key or 'none'}")
+                if m in pr_modules:
+                    src = module_source(head, m).read_text(encoding="utf-8", errors="replace")
+                    text, _, failed = rewrite_module(src, forbidden, publish)
+                    unstrippable += failed
+                    dst.write_text(text, encoding="utf-8")
+                else:
+                    shutil.copyfile(module_source(base, m), dst)
+            log(f"{vdir.name}: allowed = {key or 'none'}" + (f"; made public: {', '.join(sorted(publish))}"
+                                                            if publish else ""))
             # Lean looks for every `GoldbachCircleToolkit.*` module in the first search-path
             # entry that has a `GoldbachCircleToolkit` directory, so each variant is one full
-            # tree: main's kits placed (hard-linked) next to this variant's pull request modules
+            # tree: main's kits placed (hard-linked) next to this variant's own modules
             _place_tree(main_dir, vdir)
-            res = compile_modules(env, sb_pr, src_root, topo_order(pr_deps), pr_deps, vdir,
+            res = compile_modules(env, sb_pr, src_root, topo_order(v_deps), v_deps, vdir,
                                   env.lean_path(vdir), jobs, log=log)
-            variants[key] = {"dir": str(vdir), "errors": {m: e for m, e in res.items() if e}, "notes": notes}
-        t["build"] = variants[key]["dir"]
+            notes = [f"could not replace the proofs of {', '.join(sorted(unstrippable))}"] if unstrippable else []
+            if not any(res.values()) or not publish:
+                break
+        if attempt == 1 and not any(res.values()):
+            notes.append(f"kept {', '.join(sorted(first))} private: the build failed with them public")
+        variants[key] = {"dir": str(vdir), "errors": {m: e for m, e in res.items() if e}, "notes": notes}
+        t["build"] = str(vdir)
+        built.add(key)
     man["lean"] = cfg
     man["variants"] = variants
-    man["main_failed"] = failed_main
-    man["main_missing"] = missing
+    man["main_failed"] = sorted(set(man.get("main_failed", [])) | set(failed_main))
+    man["main_missing"] = sorted(set(man.get("main_missing", [])) | set(missing) | blocked)
+    man["per_variant"] = sorted(set(man.get("per_variant", [])) | per_variant)
     save_manifest(out, man)
     return man
+
 
 
 # ---------------------------------------------------------------------------
@@ -708,9 +1053,55 @@ def lean_errors(output):
     return [ln for ln in output.splitlines() if re.search(r":\d+:\d+: error|^error:", ln)]
 
 
+def used_tail(name, target, nonce):
+    """Lean commands that print, after marker `DPUSED-<nonce>`, the toolkit constants the proof of
+    `name` uses (through any helper declared in the same file), and after `DPTYPE-<nonce>` the
+    ones in `target`'s statement. The nonce keeps an attempt from printing a fake marker line."""
+    typ = (f'''  if let some t := env.find? `{target} then
+    let ts := t.type.getUsedConstants.filter fromProject
+    logInfo m!"DPTYPE-{nonce} {name}: {{" ".intercalate (ts.toList.map toString)}}"
+''' if target else "")
+    return f'''
+open Lean Elab Command in
+#eval show CommandElabM Unit from do
+  let env ← getEnv
+  let roots : List Name := [`GoldbachCircleToolkit, `TwistedPrimeSumGRH]
+  let fromProject := fun (c : Name) => match env.getModuleIdxFor? c with
+    | some i => roots.contains (env.header.moduleNames[i]!).getRoot
+    | none => false
+  let mut todo : Array Name := #[`{name}]
+  let mut seen : NameSet := {{}}
+  let mut used : NameSet := {{}}
+  while 0 < todo.size do
+    let n := todo.back!
+    todo := todo.pop
+    if seen.contains n then continue
+    seen := seen.insert n
+    let some ci := env.find? n | continue
+    let v ← match ci with
+      | .thmInfo tv => pure tv.value
+      | .defnInfo dv => pure dv.value
+      | _ => continue
+    for c in v.getUsedConstants do
+      if (env.getModuleIdxFor? c).isNone then todo := todo.push c
+      else if fromProject c then used := used.insert c
+  logInfo m!"DPUSED-{nonce} {name}: {{" ".intercalate (used.toList.map toString)}}"
+{typ}'''
+
+
+def parse_used(output, name, nonce):
+    """(constants the proof uses, constants of the target's statement) from `used_tail`'s
+    output; None for a list that was not printed."""
+    got = {}
+    for m in re.finditer(rf"DP(USED|TYPE)-{nonce} {re.escape(name)}:[ \t]*(.*)", output):
+        got[m.group(1)] = sorted(set(m.group(2).split()))
+    return got.get("USED"), got.get("TYPE")
+
+
 def run_attempt(out, tid, file, timeout=RUN_TIMEOUT, man=None, env=None, check=False):
     """Elaborate attempt `file` for task `tid` in the sandbox. With `check`, append the
-    statement and axiom checks for `probe_<tid>`. Returns a result dict."""
+    statement check for `probe_<tid>`; when the file declares it, also its axioms and the
+    toolkit constants its proof uses. Returns a result dict."""
     out = Path(out).resolve()
     man = man or load_manifest(out)
     task = next((t for t in man["tasks"] if t["id"] == tid), None)
@@ -725,12 +1116,18 @@ def run_attempt(out, tid, file, timeout=RUN_TIMEOUT, man=None, env=None, check=F
         res["status"] = "rejected"
         return res
     name = f"probe_{tid}"
+    # the target's name comes from the pull request and goes into Lean code: plain names only
+    target = task["target"] if L._LEAN_NAME.fullmatch(task["target"]) else None
+    if check and target is None:
+        res["status"] = "the target's name is not a plain Lean name; check it by hand"
+        return res
     declares = re.search(rf"(?m)^\s*(?:theorem|lemma)\s+{name}\b", text) is not None
+    nonce = secrets.token_hex(4)
     tail = ""
     if check or declares:
-        tail = f"\n\n#print axioms {name}\n"
+        tail = f"\n\n#print axioms {name}\n" + used_tail(name, target, nonce)
     if check:
-        tail += f"example : type_of% @{task['target']} := @{name}\n"
+        tail += f"\nexample : type_of% @{target} := @{name}\n"
     runs = out / "runs"
     runs.mkdir(exist_ok=True)
     n = len(list(runs.glob(f"{tid}-*.lean"))) + 1
@@ -744,8 +1141,9 @@ def run_attempt(out, tid, file, timeout=RUN_TIMEOUT, man=None, env=None, check=F
         output, rc = r.stdout + r.stderr, r.returncode
     except subprocess.TimeoutExpired:
         output, rc = "", "timeout"
+    used, typ = parse_used(output, name, nonce)
     res.update({"rc": rc, "output": output[-6000:], "errors": lean_errors(output),
-                "axioms": parse_axioms(output).get(name), "staged": str(staged)})
+                "axioms": parse_axioms(output).get(name), "staged": str(staged), "used": used, "type_consts": typ})
     res["status"] = classify_run(res, declares or check)
     return res
 
@@ -768,110 +1166,144 @@ def classify_run(res, expect_probe):
     return "ok"
 
 
-def visible_main_modules(text, man):
-    """Main modules an attempt can see: its project imports and what they import, following the
-    pull request's own modules through the head checkout."""
-    pr = set(man["pr_modules"])
-    seen, todo = set(), project_imports(text)
-    while todo:
-        m = todo.pop()
-        if m in seen:
-            continue
-        seen.add(m)
-        f = module_source(man["head"] if m in pr else man["base"], m)
-        if f.is_file():
-            todo += project_imports(f.read_text(encoding="utf-8", errors="replace"))
-    return seen - pr
+def main_theorems_of(man):
+    """{full name: module} of main's public theorems, minus those the pull request changes."""
+    mt = man.get("main_theorems")
+    if mt is None:  # a manifest from before main_theorems was recorded
+        index = L.build(Path(man["base"]), include=L.DUP_INCLUDE, commit=man.get("base_commit") or "main",
+                        profile="toolkit")
+        mods = index["modules"]
+        mt = {d["name"]: mods[d["module"]]["name"] for d in index["decls"]
+              if not d["private"] and d.get("kind") in ("theorem", "refutation")
+              and not mods[d["module"]]["name"].startswith("Examples")}
+    pr = set(man["pr_theorems"])
+    return {n: m for n, m in mt.items() if n not in pr}
 
 
-def main_theorems_used(text, task, man, index_names):
-    """Main theorems the attempt names: [(full name, where it came from)]. A name counts only if
-    its module is imported, directly or not, so a bare word that happens to match a theorem in
-    some other kit is not reported."""
-    clean = L.blank_comments(text)
-    toks = set(re.findall(r"[^\W\d][\w'.₀-₉]*", clean))
+def main_uses(text, task, man, used=None, typ=None, main_theorems=None):
+    """Main theorems an attempt uses: (uses, named but unused). Each use is a dict with the
+    name, where it ranks, whether the attempt names it (`named`; otherwise a tactic brought it
+    in, such as `simp` with a main `@[simp]` lemma), and whether the pull request's own proof
+    names it too. `used` is Lean's list of the constants the proof uses (`used_tail`); without
+    it, the theorems the attempt names count, as matched by name only."""
+    mt = main_theorems if main_theorems is not None else main_theorems_of(man)
+    vis = visible_modules(project_imports(text), man["base"], man["head"], set(man["pr_modules"]),
+                          man.get("new_modules", man["pr_modules"]))
+    code = _load_main_guard().strip_lean_comments_and_strings(text)  # a name inside a string is no name
+    named = {n for n in names_in(code, by_short_name(mt)) if mt[n] in vis}
+    cands = named if used is None else (set(used) & set(mt)) - set(typ or ())
     shortlisted = {c["name"]: c for c in task["shortlist"]}
     kits = {c["module"] for c in task["shortlist"]}
-    visible = visible_main_modules(text, man)
-    found = {}
-    for tok in toks:
-        for full, mod in index_names.get(short(tok), []):
-            if not (tok == full or full.endswith("." + tok) or tok == short(full)):
-                continue
-            if full in man["pr_theorems"] or mod not in visible:
-                continue
-            if full in shortlisted:
-                c = shortlisted[full]
-                where = "shortlist: " + ", ".join(f"{k} {c[k][0]}" for k in ("concept", "doc") if k in c)
-            elif mod in kits:
-                where = "same kit as a shortlisted theorem"
-            else:
-                where = "elsewhere on main"
-            found[full] = where
-    return sorted(found.items())
+    pr_uses = set(task.get("pr_uses_main", []))
+    uses = []
+    for n in sorted(cands):
+        if n in shortlisted:
+            c = shortlisted[n]
+            where = "shortlist: " + ", ".join(f"{k} {c[k][0]}" for k in ("concept", "doc") if k in c)
+        elif mt[n] in kits:
+            where = "same kit as a shortlisted theorem"
+        else:
+            where = "elsewhere on main"
+        uses.append({"name": n, "where": where, "named": n in named, "in_pr_proof": n in pr_uses})
+    return uses, ([] if used is None else sorted(named - set(used)))
+
+
+def helper_lines(text, name):
+    """Code lines of an attempt outside the declaration of `name`: the helpers it copied or wrote."""
+    decls, clean = _theorem_decls(text)
+    for full, span, m in decls:
+        if full == name:
+            return code_lines(clean[:m.start()] + clean[(span[1] if span else m.end()):])
+    return code_lines(text)
 
 
 def verify(out, man=None):
     out = Path(out).resolve()
     man = man or load_manifest(out)
-    index = L.build(Path(man["base"]), include=L.DUP_INCLUDE, commit=man.get("base_commit") or "main",
-                    profile="toolkit")
-    mods = index["modules"]
-    index_names = {}
-    for d in index["decls"]:
-        if not d["private"] and not mods[d["module"]]["name"].startswith("Examples"):
-            index_names.setdefault(short(d["name"]), []).append((d["name"], mods[d["module"]]["name"]))
+    mt = main_theorems_of(man)
     env = LeanEnv(man["lean"]) if "lean" in man else None
     rows = []
     for t in man["tasks"]:
         f = out / "proofs" / f"{t['id']}.lean"
         note = out / "proofs" / f"{t['id']}.txt"
         row = {"task": t["id"], "target": t["target"], "pr_proof_lines": t["pr_proof_lines"]}
+        agent_note = (" ".join(note.read_text(encoding="utf-8", errors="replace").split())[:300]
+                      if note.is_file() else None)
         if not f.is_file():
             row["result"] = "no proof"
-            if note.is_file():
-                row["note"] = " ".join(note.read_text(encoding="utf-8", errors="replace").split())[:300]
+            if agent_note:
+                row["note"] = agent_note
             rows.append(row)
             continue
+        if agent_note:  # with a proof: for example which way a flagged relation runs
+            row["agent_note"] = agent_note
         text = f.read_text(encoding="utf-8", errors="replace")
-        used = main_theorems_used(text, t, man, index_names)
-        if env is None:
-            row["result"] = "not checked: run `build` first"
+        if env is None or "build" not in t:
+            row["result"] = "not checked: run `build` first" + (" for this task" if env else "")
             rows.append(row)
             continue
         res = run_attempt(out, t["id"], f, man=man, env=env, check=True)
-        row["used"] = used
+        uses, unused = main_uses(text, t, man, res.get("used"), res.get("type_consts"), main_theorems=mt)
+        row["used"] = uses
         row["proof_lines"] = proof_lines(text, f"probe_{t['id']}")
-        if res["status"] == "ok" and not used:
-            row["result"] = "rejected: names no theorem from main"
-        elif res["status"] == "ok":
+        row["helper_lines"] = helper_lines(text, f"probe_{t['id']}")
+        if res.get("used") is None and res["status"] == "ok":
+            row["note"] = "Lean's list of the constants the proof uses was missing: main theorems matched by name only"
+        named = [u for u in uses if u["named"]]
+        if res["status"] == "ok" and named:
             row["result"] = "derived"
+            if t.get("pr_uses_main") and all(u["in_pr_proof"] for u in named):
+                row["result"] = "derived, through only main theorems the pull request's own proof uses"
             row["proof"] = text
+        elif res["status"] == "ok":
+            why = "names no theorem from main"
+            if uses:
+                why += " (main theorems enter only through a tactic: " + ", ".join(short(u["name"]) for u in uses) + ")"
+            elif unused:
+                why += " that the proof uses (named but unused: " + ", ".join(short(n) for n in unused) + ")"
+            row["result"] = "rejected: " + why
         else:
             row["result"] = "rejected: " + (res["status"] if not res.get("static") else "; ".join(res["static"]))
             if res.get("errors"):
                 row["errors"] = res["errors"][:5]
         rows.append(row)
-    return {"base_commit": man.get("base_commit"), "head_commit": man.get("head_commit"), "rows": rows,
+    return {"base_commit": man.get("base_commit"), "head_commit": man.get("head_commit"),
+            "merge_base": man.get("merge_base"), "rows": rows,
             "skipped": man.get("skipped", []), "short_proofs": man.get("short_proofs", []),
-            "min_proof_lines": man.get("min_proof_lines"), "build_errors": {k: v["errors"] for k, v in man.get("variants", {}).items()
-                                                               if v["errors"]},
-            "main_failed": man.get("main_failed", [])}
+            "not_selected": man.get("not_selected", []), "min_proof_lines": man.get("min_proof_lines"),
+            "build_errors": {k: v["errors"] for k, v in man.get("variants", {}).items() if v["errors"]},
+            "build_notes": sorted({n for v in man.get("variants", {}).values() for n in v.get("notes", [])}),
+            "main_failed": man.get("main_failed", []), "per_variant": man.get("per_variant", [])}
 
 
 def render_markdown(rep):
     lines = ["### Derivation probe", "",
              "Each row: can the theorem be proved from results already on main (plus the pull request's "
              "own lemmas that its proof uses)? A derivation shows dependence, not duplication: the reader "
-             "decides whether it is a specialisation, a re-proof of a main lemma, or ordinary reuse.", "",
+             "decides whether it is a specialisation, a re-proof of a main lemma, or ordinary reuse. A pull "
+             "request that generalises a main theorem does not show as a derivation: see the agent's notes.", "",
              "| task | theorem | result | main theorems used | proof lines (the PR's own) |", "|---|---|---|---|---|"]
     for r in rep["rows"]:
-        used = "; ".join(f"`{n}` ({w})" for n, w in r.get("used", [])) if r["result"] == "derived" else ""
+        derived = r["result"].startswith("derived")
+        used = ""
+        if derived:
+            used = "; ".join(f"`{u['name']}` (" + "; ".join(
+                [u["where"]] + (["through a tactic"] if not u["named"] else [])
+                + (["in the PR's own proof"] if u["in_pr_proof"] else [])) + ")" for u in r.get("used", []))
         res = r["result"] + (f": {r['note']}" if r.get("note") else "")
         if r.get("errors"):
             res += ": " + re.sub(r"^.*?:\d+:\d+: error: ", "", r["errors"][0])
-        pl = f"{r.get('proof_lines', '')} ({r['pr_proof_lines']})" if r["result"] == "derived" else ""
-        lines.append(f"| {r['task']} | `{short(r['target'])}` | {_cell(res, 200)} | {used} | {pl} |")
+        pl = ""
+        if derived:
+            pl = f"{r.get('proof_lines', '')}" + (f" + {r['helper_lines']} in helpers" if r.get("helper_lines") else "")
+            pl += f" ({r['pr_proof_lines']})"
+        lines.append(f"| {r['task']} | `{short(r['target'])}` | {_cell(res, 240)} | {used} | {pl} |")
+    notes = [r for r in rep["rows"] if r.get("agent_note")]
+    if notes:
+        lines += ["", "The agent's notes (`proofs/<ID>.txt`, not checked):"]
+        lines += [f"- {r['task']} `{short(r['target'])}`: {_cell(r['agent_note'])}" for r in notes]
+    if rep.get("not_selected"):
+        lines += ["", f"Not probed (not selected): {len(rep['not_selected'])} theorems."]
     if rep.get("short_proofs"):
         lines += ["", f"Not probed (the pull request proves them in under {rep['min_proof_lines']} lines): "
                   + ", ".join('`' + short(s) + '`' for s in rep["short_proofs"]) + "."]
@@ -879,8 +1311,13 @@ def render_markdown(rep):
         lines += ["", f"Not probed (task cap): {', '.join('`' + short(s) + '`' for s in rep['skipped'])}."]
     if rep.get("main_failed"):
         lines += ["", "Main modules that did not compile: " + ", ".join(f"`{m}`" for m in rep["main_failed"]) + "."]
+    if rep.get("per_variant"):
+        lines += ["", "Main modules compiled against the pull request's version of a module it changes: "
+                  + ", ".join(f"`{m}`" for m in rep["per_variant"]) + "."]
+    for n in rep.get("build_notes", []):
+        lines += ["", f"Build note: {n}."]
     for r in rep["rows"]:
-        if r["result"] == "derived":
+        if r["result"].startswith("derived"):
             lines += ["", f"<details><summary>{r['task']} `{short(r['target'])}`: proof</summary>", "",
                       "```lean", r["proof"].rstrip(), "```", "", "</details>"]
     return "\n".join(lines) + "\n"
@@ -900,12 +1337,25 @@ def main(argv=None):
     p.add_argument("--max-tasks", type=int, default=MAX_TASKS)
     p.add_argument("--min-proof-lines", type=int, default=MIN_PROOF_LINES,
                    help="skip theorems the pull request proves in fewer lines")
+    p.add_argument("--targets", action="append", default=[], metavar="NAME,...",
+                   help="make tasks only for these theorems (full or short names); they are probed whatever their proof length")
+    p.add_argument("--flagged-only", action="store_true",
+                   help="make tasks only for theorems the related-results check flags (with --targets: either)")
+    w = sub.add_parser("warm", help="compile main's toolkit modules into the store, with no pull request (sandboxed)")
+    w.add_argument("base", help="a checkout of main")
+    w.add_argument("--lean-project", required=True, help="a Lake project with Mathlib, e.g. .github/ci-lean-env")
+    w.add_argument("--cache", required=True, help="the store that `build --cache` reads")
+    w.add_argument("--elan-home")
+    w.add_argument("--jobs", type=int, help="default: what free memory allows")
+    w.add_argument("--sandbox", choices=("auto", "macos", "bwrap", "isolated"), default="auto")
     b = sub.add_parser("build", help="compile main kits and the per-task pull request builds (sandboxed)")
     b.add_argument("dir")
     b.add_argument("--lean-project", required=True, help="a Lake project with Mathlib, e.g. .github/ci-lean-env")
     b.add_argument("--elan-home")
     b.add_argument("--cache", help="store of compiled main modules, keyed by content; share it across probes")
-    b.add_argument("--jobs", type=int, default=4)
+    b.add_argument("--jobs", type=int, help="default: what free memory allows")
+    b.add_argument("--tasks", action="append", default=[], metavar="T1,T2",
+                   help="build only these tasks; earlier builds of the others are kept")
     b.add_argument("--sandbox", choices=("auto", "macos", "bwrap", "isolated"), default="auto")
     r = sub.add_parser("run", help="elaborate one attempt in the sandbox")
     r.add_argument("dir")
@@ -920,29 +1370,51 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.cmd == "prepare":
         man = prepare(args.base, args.head, args.paths, args.out, top=args.top, allow=args.allow,
-                      max_tasks=args.max_tasks, min_proof_lines=args.min_proof_lines)
+                      max_tasks=args.max_tasks, min_proof_lines=args.min_proof_lines,
+                      targets=args.targets, flagged_only=args.flagged_only)
+        print("changes measured from " + (f"the merge base {man['merge_base'][:12]}" if man["merge_base"]
+                                          else "main's tree (no common git commit found)"))
         for t in man["tasks"]:
             print(f"{t['id']}: {t['target']} ({len(t['shortlist'])} candidates; may use: "
                   f"{', '.join(short(a) for a in t['allowed']) or 'none'})")
+        if man["not_selected"]:
+            print(f"not selected: {len(man['not_selected'])} theorems")
         if man["short_proofs"]:
             print(f"not probed (proof under {args.min_proof_lines} lines): "
                   + ", ".join(short(n) for n in man["short_proofs"]))
         if man["skipped"]:
             print(f"not probed (cap {args.max_tasks}): {len(man['skipped'])} theorems")
         print(f"brief: {Path(args.out).resolve() / 'BRIEF.md'}")
+    elif args.cmd == "warm":
+        rep = warm(args.base, args.lean_project, args.cache, args.elan_home, args.jobs, args.sandbox)
+        print(f"warm: {rep['modules']} modules ({rep['cached']} were already cached), failed: {len(rep['failed'])}, "
+              f"not compilable here (missing imports): {len(rep['blocked'])}")
+        for m in rep["failed"]:
+            print(f"  failed: {m}")
+        return 1 if rep["failed"] else 0
     elif args.cmd == "build":
-        man = build(args.dir, args.lean_project, args.elan_home, args.cache, args.jobs, args.sandbox)
+        man = build(args.dir, args.lean_project, args.elan_home, args.cache, args.jobs, args.sandbox, args.tasks)
         bad = {k: v for k, v in man["variants"].items() if v["errors"]}
         for k, v in bad.items():
             for m, e in v["errors"].items():
                 print(f"build failed ({k or 'no allowed theorems'}): {m}\n{e}")
+        for k, v in man["variants"].items():
+            for n in v.get("notes", []):
+                print(f"note ({k or 'no allowed theorems'}): {n}")
         print(f"main modules failed: {len(man['main_failed'])}; missing: {len(man['main_missing'])}")
         return 1 if bad else 0
     elif args.cmd == "run":
-        res = run_attempt(args.dir, args.task, args.file, timeout=args.timeout)
+        man = load_manifest(args.dir)
+        res = run_attempt(args.dir, args.task, args.file, timeout=args.timeout, man=man)
         print(f"{res['status']}")
-        for p in res.get("static", []):
-            print("  " + p)
+        for p_ in res.get("static", []):
+            print("  " + p_)
+        if res.get("used") is not None:
+            task = next(t for t in man["tasks"] if t["id"] == args.task)
+            text = Path(args.file).read_text(encoding="utf-8", errors="replace")
+            uses, _ = main_uses(text, task, man, res["used"], res.get("type_consts"))
+            print("main theorems the proof uses: " + (", ".join(
+                u["name"] + ("" if u["named"] else " (through a tactic)") for u in uses) or "none"))
         if res.get("output"):
             print(res["output"].rstrip())
         return 0 if res["status"] in ("ok", "compiles") else 1

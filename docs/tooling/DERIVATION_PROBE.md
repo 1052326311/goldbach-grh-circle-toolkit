@@ -7,7 +7,7 @@ The related-results check ([`RELATED_DUPLICATE_CHECK.md`](RELATED_DUPLICATE_CHEC
 
 Adding signals for each miss would never end. `scripts/derivation_probe.py` asks a different question instead: **can the new theorem be proved from results already on main?** The work is split in three:
 
-1. **A deterministic shortlist (no Lean, no model).** For each public theorem a pull request adds or changes, the tool takes the concept top 20 (the gate's own ranking) and the docstring top 20, and merges them into about 40 candidates. It writes one task file per theorem and a brief for an agent.
+1. **A deterministic shortlist (no Lean, no model).** For each public theorem a pull request adds or changes, the tool takes the concept top 20 (the gate's own ranking) and the docstring top 20, and merges them into about 40 candidates. It writes one task file per theorem and a brief for an agent. The pull request's changes are measured from the commit where its branch left main (`git merge-base`), so a branch that is behind main is not credited with main's newer files.
 2. **A proof attempt, by whatever agent the reviewer runs** (any model, or a person). The agent tries to prove the theorem in Lean using at least one main theorem.
 3. **A mechanical check.** `verify` recompiles every claimed proof in a sandbox and checks it, so the agent does not have to be trusted.
 
@@ -17,13 +17,16 @@ The tool never calls a model and never posts anything. It is a reviewer-side too
 
 | step | who | what |
 |---|---|---|
-| 1 | reviewer | `prepare` the pull request against a main checkout: task files and `BRIEF.md` |
-| 2 | reviewer | `build` once per pull request: main's shortlisted kits (cached across pull requests) and the pull request's modules, in the sandbox |
+| 0 | reviewer, optional | `warm` the shared cache from main before a batch where you expect several probes. Otherwise the first `build` after main moves compiles the changed kits itself. A scheduled `warm` mostly prepares for probes that never happen: about 13 minutes of Lean at `--jobs 1` |
+| 1 | reviewer | pick the targets: theorems the related-results check flags (`--flagged-only`) or ones the reviewer suspects (`--targets`); then `prepare` against a main checkout: task files and `BRIEF.md` |
+| 2 | reviewer | `build` the tasks: main's shortlisted kits (from the cache) and the pull request's modules, in the sandbox. `--tasks` builds only some of them |
 | 3 | the reviewer's agent | reads `BRIEF.md`, works through the tasks with `run` (sandboxed), writes `proofs/<ID>.lean`, or `proofs/<ID>.txt` with a reason when it gives up |
 | 4 | reviewer | `verify --md`; the table and the proofs go into the review |
-| 5 | reviewer | for each derived theorem: is it a specialisation, a re-proof of a main lemma inside the pull request, or ordinary reuse of a general lemma? Ask for a bridge or a proof via the main theorem where it helps (as in #179 and #182). |
+| 5 | reviewer | for each derived theorem: is it a specialisation of a main theorem, a re-proof of a main lemma inside the pull request, or ordinary reuse of a general lemma? A fourth case does not show as a derivation: the pull request **generalises** a main theorem, which then follows from the new one (#381 dropped a hypothesis of two flagged main theorems). For flagged theorems the agent reports which way the relation runs, in `proofs/<ID>.txt` and its report. Ask for a bridge, a proof via the main theorem, or main's theorem as a corollary of the new one, where it helps (as in #179 and #182). |
 
 The run costs tokens, so it is worth claiming on the review bus before starting, so that two reviewers don't both pay. Nothing here blocks a merge.
+
+A blanket run on every theorem is rarely worth it: the review desk's field test (below) found the controls cheap but uninformative. Probe the one to three theorems the reviewer actually doubts.
 
 ## Commands
 
@@ -34,9 +37,9 @@ Run everything from a checkout of main: it is the base, and it holds the copy of
 git fetch upstream pull/123/head:pr-123
 git worktree add ../pr-123 pr-123                          # the head; never run its scripts
 
-python3 scripts/derivation_probe.py prepare . ../pr-123 --out ../probe-123
-python3 scripts/derivation_probe.py build ../probe-123 --lean-project .github/ci-lean-env \
-    --cache ../probe-cache --jobs 4
+python3 scripts/derivation_probe.py warm . --lean-project .github/ci-lean-env --cache ../probe-cache   # optional: before a batch of probes
+python3 scripts/derivation_probe.py prepare . ../pr-123 --out ../probe-123 --flagged-only
+python3 scripts/derivation_probe.py build ../probe-123 --lean-project .github/ci-lean-env --cache ../probe-cache
 # hand ../probe-123/BRIEF.md to the agent; it calls:
 python3 scripts/derivation_probe.py run ../probe-123 T1 ../probe-123/work/T1.lean
 # then:
@@ -45,13 +48,19 @@ python3 scripts/derivation_probe.py verify ../probe-123 --md
 
 - **Why from main:** `prepare` only reads the pull request's files as text, and Lean compiles them only inside the sandbox. But `derivation_probe.py`, `lemma_index.py` and the Lake project (whose `lakefile` runs when `build` asks Lake for Mathlib's path) run outside the sandbox. Taking them from the pull request would run its code unsandboxed.
 - `prepare` options:
+  - `--targets NAME,...`: tasks only for these theorems (full or short names). A named target is probed whatever its proof length and the task cap.
+  - `--flagged-only`: tasks only for the theorems the related-results check flags (score 0.45 or more). With `--targets`, either kind.
   - `--top N` (per channel, default 20);
   - `--max-tasks N` (default 20);
   - `--min-proof-lines N`: theorems the pull request proves in fewer lines are not probed (default 4: membership and `rfl` lemmas);
   - `--allow deps|none`.
+  - Without git, or when the two checkouts share no commit, `prepare` compares the two trees instead of using the merge base, and says so.
 - `build` needs a Lake project with Mathlib, for example `.github/ci-lean-env` after `lake exe cache get`, and an elan toolchain (`--elan-home`, default `~/.elan`).
   - `--cache` is a store of compiled main modules, each file named by a hash of its source, its imports' hashes and the toolchain. Probes on any base can share it: an unchanged kit is copied from the store, and a changed one is compiled and added next to the old version.
   - Lean itself never sees the store. Each probe gets its own copy of the kits it needs under `build/main`, and the sandbox can write only inside the probe directory.
+  - `--tasks T1,T2` builds only those tasks' modules and keeps earlier builds of the others, so a reviewer can start with one target and add more.
+- `warm BASE --cache DIR` compiles every toolkit module of the main checkout BASE into the store, with no pull request. Lean writes into a temporary directory inside the sandbox, and the tool copies the results into the store. `warm` and `build` name the files in the same way, so a warm store serves every later `build` on that main commit.
+- `--jobs` (for `build` and `warm`) defaults to what free memory allows: min(CPUs, (free memory − 4 GB) / 3 GB), at least 1. Each Lean process that imports Mathlib takes 2–4 GB, and on an 18 GB machine running other Lean work, `--jobs 4` swapped. Pass `--jobs` to override.
 - `run` and `verify` read their settings from the probe directory.
 
 ## What a task allows
@@ -60,6 +69,10 @@ Each task may use:
 - Mathlib and every theorem on main;
 - the pull request's definitions;
 - with `--allow deps` (the default), the pull request theorems that the target's own proof uses, directly or through each other. The set has to be closed this way: if an allowed lemma's own proof used a theorem whose proof had been replaced by `sorry`, using the lemma would bring in `sorryAx` too.
+  - Uses are read from the proof's text, including dot notation (`P.lemma`, `h.lemma.trans`) and projections (`lemma.mp`).
+  - An allowed lemma the pull request marks `private` is made public in that task's build, so an attempt can cite it instead of copying it. If the build fails that way, it is rebuilt with the lemma private, and the report says so.
+
+"The pull request's theorems" are the theorems it adds or whose statement it changes, compared with the merge base. In a main module the pull request extends, main's own theorems keep their proofs and count as main theorems. Main kits that import such a module are compiled in each task's build, against the pull request's version.
 
 So the question a task asks is: can main replace the step this theorem adds on top of its own lemmas? A theorem whose redundancy comes only through an earlier lemma is then not derived again. That lemma has its own task.
 
@@ -77,12 +90,17 @@ For every `proofs/<ID>.lean`:
    - So a proof that uses one of them, directly or through a `simp` attribute, depends on `sorryAx`.
 3. **`#print axioms probe_<ID>`** must list only `propext`, `Classical.choice` and `Quot.sound`.
 4. **`example : type_of% @Target := @probe_<ID>`**: the proof is of the target's statement.
-5. **At least one main theorem is named**, from a module the proof imports directly or through other imports. It is reported as shortlisted (with its ranks), from the same kit as a shortlisted theorem, or from elsewhere on main.
+5. **At least one main theorem is used and named.**
+   - Lean lists the toolkit constants the proof term uses, through any helper declared in the same file. The list is printed after a marker with a random nonce, so an attempt cannot fake it.
+   - Of those, the main theorems count, other than any in the target's own statement. Definitions don't count.
+   - Each must also be named in the attempt's text: in full, relative to an open namespace, by dot notation, or with a projection. A main theorem that only a tactic brought in (for example `simp` with a main `@[simp]` lemma, or `ext`) is listed as "through a tactic" and does not count by itself.
+   - Each is reported as shortlisted (with its ranks), from the same kit as a shortlisted theorem, or from elsewhere on main.
+   - If every main theorem the attempt uses also appears in the pull request's own proof, the result reads "derived, through only main theorems the pull request's own proof uses". Such a derivation follows the pull request's route and adds little. The task file lists those theorems, so the agent can look for one that replaces a step of the pull request's own.
 
 The report lists, per theorem:
 - the result;
 - the main theorems used;
-- the proof's length against the pull request's own proof;
+- the proof's length against the pull request's own proof, plus the lines of any helpers the attempt declares;
 - the proof itself, in a collapsed block.
 
 ## Measured (2026-12-06)
@@ -130,18 +148,48 @@ On 2026-12-07, on #357 (base e277d81) and #353 (base 2d2cae2), on an Apple M3 Pr
   - `build` of #353 on its older base, same cache: 89 main modules, of which 56 came from the cache and 33 were compiled. 12 minutes in all, with five pull request variants.
   - `run`: 20–60 s. `verify` with three proofs: 45–115 s.
 
+After the field-test fixes (below), a run on a test pull request written for the purpose. It started one commit behind main, extended `AnalyticTricksKit` with a private helper and a new theorem, and added a kit importing `VinogradovReciprocalKit` (which imports `AnalyticTricksKit`).
+
+- `warm` filled the store from main. `build --tasks T2` and then `--tasks T1` took every main kit from it (30–32 each), and compiled the main kits that import `AnalyticTricksKit` in each task's build: 5 and 9 kits, 3.5 and 4.5 minutes with one job.
+- T1's proof cites the private helper, made public in its build: derived.
+- T2's proof reaches `circleKernel_pos` only through a helper lemma in the same file. Lean's list found it: derived, "1 + 2 in helpers".
+- A T2 attempt using T1's theorem: `sorryAx`.
+- A T2 attempt that prints a fake marker line (`#print "DPUSED probe_T2: …circleKernel_pos"`) and uses no main theorem: rejected.
+
+## Field test by the review desk (2026-12-07)
+
+The review desk ran the tool on #378–#383, against main dab3ba9.
+
+- **Controls** (#378, #379, #382): the agents answered "no main theorem helps", cheaply, with reasons.
+- **#381:** the related-results check flagged two theorems (scores 0.72 and 0.52).
+  - The agent derived both, but only from lower-level main lemmas, by the pull request's own route, and from neither flagged theorem.
+  - The new theorems generalise main's by dropping a hypothesis, which went into the review as "not a duplicate".
+- **Waiting:** 16 minutes passed before the first proof attempt, for about 4 minutes of proof work. The causes were memory swapping, a cold cache, building tasks nobody needed, and the first problem below.
+
+Changed since:
+- A branch behind main was credited with main's newer files. Changes are now measured from the merge base.
+- Dot notation was not recognised, either for the main theorems an attempt names (`P.gcd_cusp_moduli`) or for the pull request lemmas a task may use. #381's eighth task got "may use: none" and the agent copied a 50-line lemma.
+- A private allowed lemma could not be cited. It is now made public in that task's build.
+- A derivation along the pull request's own route looked like a finding. It is now marked.
+- In a pull request that extends a main module, all of that module's theorems counted as the pull request's: 111 in #380, now 14. Main kits that import the changed module failed to compile; they are now compiled in each task's build.
+- `--targets`, `--flagged-only`, `--tasks`, `warm` and the memory-aware `--jobs` cut the waiting.
+
+Not done: a reverse task, checking whether main's flagged theorem follows from the pull request's. In #381 that was the real finding, made by the agent's judgement.
+
 ## Cost
 
 - **Building main's shortlisted kits:** 36–89 modules per pull request in the runs above, 37–58 CPU-minutes the first time (about 11 minutes with `--jobs 4`). After that they come from `--cache`, and a new base recompiles only the kits that changed and the kits that import them (33 of 89 for #353).
-- **The pull request's own modules:** 30–60 s per distinct allowed set; #353 has five.
+- **`warm`:** on main 4d9494a, 165 modules, of which 126 were already in the store (from main dab3ba9, four pull requests earlier). It compiled the other 39 in 13 minutes, one at a time: the memory default picked one job, with about 5 GB free on an 18 GB machine. The 5 `TwistedPrimeSumGRH` modules were listed as missing an import.
+- **The pull request's own modules:** 30–60 s per distinct allowed set; #353 has five. Main kits that import a module the pull request changes are compiled again for each set, so `--tasks` matters most for such pull requests.
 - **One `run`:** 20–60 s, most of it loading Mathlib.
 - **The agent:** about 45k tokens per theorem in the measurement above. `--max-tasks` and `--min-proof-lines` bound it.
 
 ## Limits
 
 - **Small sample:** 5 positives, all found by reviewers first, and 3 controls.
-- **"Essential use" is not checked mechanically.** `verify` checks that a main theorem is named, and the reader judges whether it does the work.
+- **"Essential use" is not checked mechanically.** `verify` checks that a main theorem is used and named, and the reader judges whether it does the work.
+- **Dot notation is read from text.** A token like `h.lemma` counts when its head looks like a local variable: a lowercase start, or a single letter like `P`. A capitalised head like `Units` or `Nat` is read as a namespace. Text matching only finds candidates: in `verify`, Lean's own list decides what is used. For the allowed set in `prepare`, a wrong match only allows one more lemma.
 - **A theorem with neither `:=` nor `| pattern =>` alternatives** can't have its proof replaced. `build` lists any such theorem, and a proof that uses one is not caught by `sorryAx`.
-- **`TwistedPrimeSumGRH` can't be built from a toolkit checkout.** It imports `Conjectures.Goldbach.GmSmoothedExplicitFormula` from goldbach-proofs, which the toolkit doesn't have. `build` lists its modules as not compiled. Their theorems still appear on the shortlist, but a proof can't import them.
-- **A pull request that changes an existing main module:** main kits that import that module are compiled from main's version.
+- **`TwistedPrimeSumGRH` can't be built from a toolkit checkout.** It imports `Conjectures.Goldbach.GmSmoothedExplicitFormula` from goldbach-proofs, which the toolkit doesn't have. `build` and `warm` list it as missing an import and don't try to compile it. Its theorems still appear on the shortlist, but a proof can't import them.
+- **A theorem whose statement is unchanged but whose proof the pull request rewrote** counts as main's and keeps the pull request's proof. If that proof now uses a new theorem of the pull request, using it brings in `sorryAx` unless that theorem is allowed.
 - **Main's kits must be compiled once.** Without a warm `--cache`, the first `build` is the expensive step. After that, a new base only recompiles the kits that changed and the kits that import them.
