@@ -113,6 +113,30 @@ class PremiseProbeTest(unittest.TestCase):
         self.assertEqual(hyps["1"], "∀ (x1 : ℕ), x1 ≤ 1 → x1 = 0 ∨ x1 = 1")
         self.assertEqual(hyps["2"], "∀ (x1 : ℕ), 1 < x1 → ∃ x2 : ℕ, x1 < x2")
 
+    def test_parse_cuts_reads_named_premises_in_declaration_order(self) -> None:
+        cuts = self.repo / "lean" / "Conjectures" / "Cuts"
+        (cuts / "CutNamed.lean").write_text(
+            """-- child 1 zh: upper
+-- child 2 zh: lower
+theorem Conjectures.Cuts.CutNamed
+    (hUpper : ∀ (n : Nat), n ≤ n)
+    (hLower : True) : True := by
+  have helper (h₁ : False) : False := h₁
+  exact hLower
+""",
+            encoding="utf-8",
+        )
+        found = premise_probe.parse_cuts(self.repo)
+        self.assertEqual(found["upper"][0]["statement"], "∀ (n : Nat), n ≤ n")
+        self.assertEqual(found["lower"][0]["statement"], "True")
+
+    def test_extract_hypotheses_ignores_numbered_binders_in_proof_body(self) -> None:
+        text = CUT_A.replace("  trivial", "  have helper (h₁ : False) : False := h₁\n  trivial")
+        self.assertEqual(
+            premise_probe.extract_hypotheses(text)["1"],
+            "∀ (x1 : ℕ), x1 ≤ 1 → x1 = 0 ∨ x1 = 1",
+        )
+
     def test_resolve_flags_ambiguity_and_orphans(self) -> None:
         by_summary = premise_probe.parse_cuts(self.repo)
         rows = premise_probe.resolve(premise_probe.load_tasks(self.tasks), by_summary)

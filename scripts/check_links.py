@@ -11,7 +11,7 @@ Skipped targets (never reported as broken):
   * absolute paths (``/...``);
   * empty targets.
 
-Code inside fenced blocks (``` or ~~~) is ignored, so example links in
+Code inside fenced blocks (``` or ~~~) and single-line code spans is ignored, so example links in
 documentation do not fail the check. A relative target is resolved against the
 directory containing the Markdown file; ``#fragment`` suffixes are stripped
 before the existence check, and the target may be a file or a directory.
@@ -35,8 +35,12 @@ from urllib.parse import unquote
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIR_NAMES = {".git", "__pycache__", "node_modules"}
 FENCE_RE = re.compile(r"^(`{3,}|~{3,})(.*)$")
-# Inline link/image: [text](target) or ![alt](target), with an optional title.
-LINK_RE = re.compile(r"!?\[[^\]]*\]\(\s*([^)\s]+?)(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)")
+# Consume a whole code span before checking for links inside it.
+INLINE_RE = re.compile(
+    r"(?<![\\`])(?P<fence>`+)(?!`).*?(?<!`)(?P=fence)(?!`)"
+    r"|!?\[[^\]]*\]\(\s*(?:<(?P<angle>[^<>]*)>|(?P<bare>[^<>\s)]+?))"
+    r"(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)"
+)
 
 
 def iter_markdown(root: Path) -> list[Path]:
@@ -96,8 +100,8 @@ def check_file(path: Path, root: Path) -> tuple[int, list[str]]:
                 fence = None
             continue
 
-        for match in LINK_RE.finditer(line):
-            target = match.group(1)
+        for match in INLINE_RE.finditer(line):
+            target = match['angle'] if match['angle'] is not None else match['bare']
             if _is_skipped(target):
                 continue
             checked += 1
