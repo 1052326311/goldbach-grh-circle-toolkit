@@ -1271,6 +1271,9 @@
       "summary": "通用奇模 q'→2q' Chebyshev ψ 误差转移、奇偶 Dirichlet 特征正交与对称窗反对称权消没、素数 Dirichlet 多项式 2k 阶矩 ≤ k!(∑|a_p|²)^k、迭代盒核指数衰减及 Ramanujan/GCD 二次尾和与区间计数界",
       "path": "lean/GoldbachCircleToolkit/DirichletMomentParityReductionKit.lean",
       "symbols": [
+        "psiAP_le_of_dvd",
+        "psiAP_error_upper_of_dvd",
+        "psiAP_two_mul_error_upper_of_odd",
         "psiAP_two_mul_error_of_odd",
         "dirichletChar_odd_orthogonality",
         "oddChar_symmetric_window_vanish",
@@ -1280,7 +1283,9 @@
         "gcd_gt_interval_card_le"
       ],
       "references": [
-        "README.md"
+        "README.md",
+        "docs/attribution.d/DirichletMomentParityReductionKit.md",
+        "lean/Examples/DirichletMomentParityReductionKitDemo.lean"
       ],
       "import": "GoldbachCircleToolkit.DirichletMomentParityReductionKit",
       "imports": [

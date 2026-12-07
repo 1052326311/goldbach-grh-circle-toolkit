@@ -1,6 +1,10 @@
 /-
 Copyright (c) 2026 Crescent12138. All rights reserved.
+Copyright (c) 2026 qdvtn. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+
+Modulus-divisibility and upper-error interfaces contributed by qdvtn,
+adapted from an independently authored generic auxiliary proof.
 
 Pure-Mathlib Lean 4.36.0 Even-Modulus Chebyshev AP Reduction, Odd/Even
 Dirichlet Character Orthogonality & Antisymmetric Weight Cancellation,
@@ -8,7 +12,9 @@ Dirichlet Character Orthogonality & Antisymmetric Weight Cancellation,
 and Ramanujan Tail / GCD-Shift Sieve Bounds Toolkit.
 
 Contents:
-  - Section 1: Universal 2q'-from-q' Chebyshev psi AP reduction (odd q'):
+  - Section 1: Chebyshev psi AP modulus divisibility and odd-modulus doubling:
+    `psiAP_le_of_dvd`, `psiAP_error_upper_of_dvd`,
+    `psiAP_two_mul_error_upper_of_odd`,
     `sum_even_vonMangoldt_le_log`, `psiAP_odd_sub_two_mul_bounds`,
     `psiAP_two_mul_error_of_odd`.
   - Section 2: Odd/even Dirichlet character orthogonality & antisymmetric cancellation:
@@ -32,12 +38,44 @@ open scoped BigOperators
 
 namespace GoldbachCircleToolkit
 
-/-! ### Section 1: Universal `2q'`-from-`q'` Chebyshev `ψ` AP reduction -/
+/-! ### Section 1: Chebyshev `ψ` AP modulus divisibility and parity reduction -/
 
 /-- Chebyshev `ψ(x; q, a)` sum over `n ≤ ⌊x⌋` congruent to `a (mod q)`. -/
 noncomputable def psiAP (q a : ℕ) (x : ℝ) : ℝ :=
   ∑ n ∈ (Finset.range (Nat.floor x + 1)).filter (fun n => HMod.hMod n q = HMod.hMod a q),
     ArithmeticFunction.vonMangoldt n
+
+/-- A residue class for a multiple modulus is contained in the corresponding class
+for its divisor. No positivity or coprimality assumptions are needed. -/
+theorem psiAP_le_of_dvd {m q : ℕ} (hmq : m ∣ q) (a : ℕ) (x : ℝ) :
+    psiAP q a x ≤ psiAP m a x := by
+  unfold psiAP
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · intro n hn
+    rcases Finset.mem_filter.mp hn with ⟨hnx, hna⟩
+    refine Finset.mem_filter.mpr ⟨hnx, ?_⟩
+    have h := congrArg (fun v => HMod.hMod v m) hna
+    simpa [Nat.mod_mod_of_dvd _ hmq] using h
+  · intro n _ _
+    exact ArithmeticFunction.vonMangoldt_nonneg
+
+/-- If the two moduli have equal totients, an upper error bound transfers
+from a divisor to its multiple with the same bound. -/
+theorem psiAP_error_upper_of_dvd {m q a : ℕ} (hmq : m ∣ q)
+    (htot : q.totient = m.totient) {x B : ℝ}
+    (h : psiAP m a x - x / (m.totient : ℝ) ≤ B) :
+    psiAP q a x - x / (q.totient : ℝ) ≤ B := by
+  rw [htot]
+  exact (sub_le_sub_right (psiAP_le_of_dvd hmq a x) _).trans h
+
+/-- For an odd modulus, doubling transfers any upper error bound without loss.
+The residue need not be coprime to either modulus, and the cutoff is arbitrary. -/
+theorem psiAP_two_mul_error_upper_of_odd {m a : ℕ} (hm : Odd m) {x B : ℝ}
+    (h : psiAP m a x - x / (m.totient : ℝ) ≤ B) :
+    psiAP (2 * m) a x - x / ((2 * m).totient : ℝ) ≤ B := by
+  apply psiAP_error_upper_of_dvd (dvd_mul_left m 2) ?_ h
+  rw [Nat.totient_mul hm.coprime_two_left]
+  simp
 
 /-- Every even integer `n` with `Λ(n) ≠ 0` is a positive power of `2`, so
 `∑_{n ≤ x, 2 ∣ n} Λ(n) ≤ log x` for all `x ≥ 1`. -/
