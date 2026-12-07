@@ -300,6 +300,26 @@ class LitIndexTest(unittest.TestCase):
             self.assertEqual(rc, 0, err)
             self.assertIn("Summary: RED=1 | YELLOW=0 | GRAY=0 | BLACK=0 | TOTAL=1", out)
 
+    def test_board_skips_shard_with_invalid_year_and_keeps_valid_entries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _build_fixture(root)
+            bad = root / "docs/literature/index.d/bad-year.json"
+            _write_json(bad, {"id": "bad-year", "year": "unknown",
+                              "audit": {"status": "VERIFIED_SOUND"}})
+
+            rc, out, err = self._run_cli(["--root", str(root), "--board"])
+            self.assertEqual(rc, 0, err)
+            self.assertIn("TOTAL=3", out)
+            self.assertIn("alpha-1975-sieve", out)
+            self.assertNotIn("bad-year", out)
+            self.assertIn(str(bad), err)
+            self.assertIn("invalid year", err)
+
+            rc, out, _ = self._run_cli(["--root", str(root), "--id", "bad-year"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(out)[0]["year"], "unknown")
+
 
 if __name__ == "__main__":
     unittest.main()

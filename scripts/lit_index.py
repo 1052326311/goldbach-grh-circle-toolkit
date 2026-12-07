@@ -32,7 +32,9 @@ def _configure_utf8_stdio() -> None:
                 pass
 
 
-def _load_json_shards(directory: Path, pool: str) -> list[dict[str, Any]]:
+def _load_json_shards(
+    directory: Path, pool: str, *, require_year: bool = False,
+) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
     if not directory.is_dir():
         return entries
@@ -47,17 +49,24 @@ def _load_json_shards(directory: Path, pool: str) -> list[dict[str, Any]]:
         if not isinstance(obj, dict) or not isinstance(obj.get("id"), str):
             print(f"warning: skipping malformed literature shard {shard}", file=sys.stderr)
             continue
+        if require_year:
+            year = obj.get("year")
+            if type(year) is not int or not 1742 <= year <= 2100:
+                print(f"warning: skipping literature shard {shard}: invalid year {year!r}", file=sys.stderr)
+                continue
         record = dict(obj)
         record["_pool"] = pool
         entries.append(record)
     return entries
 
 
-def load_entries(root: Path = REPO_ROOT, include_rejected: bool = False) -> list[dict[str, Any]]:
+def load_entries(
+    root: Path = REPO_ROOT, include_rejected: bool = False, *, require_year: bool = False,
+) -> list[dict[str, Any]]:
     root = root.resolve()
-    rows = _load_json_shards(root / INDEX_DIR_REL, pool="accepted")
+    rows = _load_json_shards(root / INDEX_DIR_REL, pool="accepted", require_year=require_year)
     if include_rejected:
-        rows.extend(_load_json_shards(root / REJECTED_DIR_REL, pool="rejected"))
+        rows.extend(_load_json_shards(root / REJECTED_DIR_REL, pool="rejected", require_year=require_year))
     return rows
 
 
@@ -380,7 +389,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
 
     audit_set = {s.strip() for s in args.audit.split(",") if s.strip()} if args.audit else None
-    rows = load_entries(root, include_rejected=(args.include_rejected or args.board))
+    rows = load_entries(
+        root, include_rejected=(args.include_rejected or args.board), require_year=args.board,
+    )
     matched = filter_entries(
         rows,
         entry_id=args.entry_id,
