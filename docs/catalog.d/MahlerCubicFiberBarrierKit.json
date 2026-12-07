@@ -1,0 +1,24 @@
+{
+  "id": "MahlerCubicFiberBarrierKit",
+  "kind": "lean",
+  "stage": "polynomial",
+  "summary": "Mahler 1936 construction as a formal barrier: the cubic fiber over k^12 carries Omega(M^(1/4)) representations with pairwise distinct linear sums, so no pointwise cubic-fiber bound with exponent below 1/4 can hold.",
+  "path": "lean/GoldbachCircleToolkit/MahlerCubicFiberBarrierKit.lean",
+  "import": "GoldbachCircleToolkit.MahlerCubicFiberBarrierKit",
+  "imports": [
+    "Mathlib"
+  ],
+  "symbols": [
+    "GoldbachCircleToolkit.MahlerCubicFiber.mahler_identity",
+    "GoldbachCircleToolkit.MahlerCubicFiber.mahlerLinearSum",
+    "GoldbachCircleToolkit.MahlerCubicFiber.mahlerLinearSum_eq",
+    "GoldbachCircleToolkit.MahlerCubicFiber.mahlerTriple",
+    "GoldbachCircleToolkit.MahlerCubicFiber.mahler_range",
+    "GoldbachCircleToolkit.MahlerCubicFiber.mahlerLinearSum_injective",
+    "GoldbachCircleToolkit.MahlerCubicFiber.mahler_fiber_barrier"
+  ],
+  "references": [
+    "lean/Examples/MahlerCubicFiberBarrierKitDemo.lean",
+    "docs/attribution.d/MahlerCubicFiberBarrierKit.md"
+  ]
+}
