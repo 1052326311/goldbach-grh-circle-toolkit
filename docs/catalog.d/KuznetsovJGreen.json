@@ -1,0 +1,32 @@
+{
+  "id": "KuznetsovJGreen",
+  "kind": "lean",
+  "stage": "harmonic",
+  "summary": "Maass J 变换的 Bessel 算子转移、迭代恒等式与任意阶谱衰减",
+  "path": "lean/GoldbachCircleToolkit/KuznetsovJGreen.lean",
+  "symbols": [
+    "maassJTestOperator",
+    "maassJTransform_testOperator",
+    "norm_maassJTransform_le_testOperator_div_spectral_sq",
+    "tsupport_maassJTestOperator_subset",
+    "contDiff_maassJTestOperator",
+    "contDiff_iterate_maassJTestOperator",
+    "tsupport_iterate_maassJTestOperator_subset",
+    "maassJTransform_iterate_testOperator",
+    "norm_maassJTransform_le_iterate_testOperator",
+    "maassJPositiveAxisTransform_eq_window",
+    "norm_maassJPositiveAxisTransform_le_iterate_testOperator"
+  ],
+  "references": [
+    "docs/attribution.d/KuznetsovJGreen.md",
+    "docs/BESSEL_KUZNETSOV_DI.md"
+  ],
+  "import": "GoldbachCircleToolkit.KuznetsovJGreen",
+  "imports": [
+    "GoldbachCircleToolkit.KuznetsovJDecayKit",
+    "Mathlib.Analysis.Calculus.ContDiff.Deriv",
+    "Mathlib.Analysis.Calculus.Deriv.Support",
+    "Mathlib.Analysis.Complex.RealDeriv",
+    "Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts"
+  ]
+}
