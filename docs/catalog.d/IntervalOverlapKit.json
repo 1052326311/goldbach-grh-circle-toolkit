@@ -1,0 +1,23 @@
+{
+  "id": "IntervalOverlapKit",
+  "kind": "lean",
+  "stage": "explicit-bounds",
+  "summary": "实数区间交长 overlap a b x y = max 0 (min b y − max a x) 的望远镜恒等式与分割可加性：单调分划下的交长之和等于段长；另含 Fin 前缀和到 range 和的转换与截断望远镜。",
+  "path": "lean/GoldbachCircleToolkit/IntervalOverlapKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.IntervalOverlap.overlap",
+    "GoldbachCircleToolkit.IntervalOverlap.overlap_eq",
+    "GoldbachCircleToolkit.IntervalOverlap.overlap_split",
+    "GoldbachCircleToolkit.IntervalOverlap.sum_overlap_eq",
+    "GoldbachCircleToolkit.IntervalOverlap.sum_fin_le",
+    "GoldbachCircleToolkit.IntervalOverlap.sum_prefix_telescope_nat"
+  ],
+  "references": [
+    "docs/attribution.d/IntervalOverlapKit.md",
+    "lean/Examples/IntervalOverlapKitDemo.lean"
+  ],
+  "import": "GoldbachCircleToolkit.IntervalOverlapKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
