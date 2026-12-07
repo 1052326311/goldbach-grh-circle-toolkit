@@ -142,14 +142,23 @@ square-root fiber has exactly `2 * p ^ multiplicity p r.val` elements.
 uniform bound to every prime, including `2`. Subtracting the equations for
 two roots limits the roots to two residue classes modulo
 `p ^ ((k + 1) / 2)`.
-The Weil-type bound of Lemma 2.6 remains open.
+`localCuspSum_mul` splits the localized sum over arbitrary coprime factors.
+The Bézout twists preserve the common gcd of the two frequencies and the
+local modulus. This gives
+`norm_cuspKloostermanSum_le_of_primePowerWeilBounds`, which derives (2.18)
+for the canonical finite cusp sum from bounds on its prime-power factors.
+`norm_localCuspSum_le_cuspWeilMajorant_of_dvd_gcdWQ` supplies the local
+hypothesis whenever the prime power divides `gcdWQ`. The remaining local
+cases are open.
 For the first Proposition 3 estimate, the positive
 gcd-kernel summation step is now proved in `DIHybridLargeSieveKit`: a divisor
 decomposition, a row-sum bound on the real dyadic interval, and a symmetric
 Schur estimate reduce a pointwise Weil-type kernel bound to the stated
 `τ(c)^2 c^(1/2) N` energy shape. The conditional reduction is
-`DIProposition3.norm_proposition3B_le_weil_gcd_energy`. Closing (1.25)
-requires the arithmetic bound of Lemma 2.6. Estimate (1.27) still
+`DIProposition3.norm_proposition3B_le_weil_gcd_energy`.
+`norm_cuspProposition3BPaper_le_of_primePowerWeilBounds` applies that reduction
+to the canonical cusp sum and obtains the (1.25) energy bound, with constant
+`2`, under the same prime-power hypotheses. Estimate (1.27) still
 needs the oscillatory and Poisson summation argument.
 
 The next finite-frequency reduction is now machine-checked in

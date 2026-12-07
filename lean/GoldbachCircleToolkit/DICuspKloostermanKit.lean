@@ -1295,6 +1295,104 @@ private theorem cuspKloostermanSum_eq_local (P : CuspParameters) [NeZero P.modul
         · simp
       · simp [hr]
 
+private theorem localModEq_mul {d e : ℕ} (hde : d.Coprime e) (a : ℕ) (x y : ℤ) :
+    Int.ModEq (Nat.gcd a (d * e) : ℤ) x y ↔
+      Int.ModEq (Nat.gcd a d : ℤ) x y ∧ Int.ModEq (Nat.gcd a e : ℤ) x y := by
+  rw [Int.modEq_and_modEq_iff_modEq_mul (by simpa using hde.gcd_both a a),
+    ← Nat.cast_mul, ← hde.gcd_mul]
+
+private theorem localDeltaAdmissible_mul (P : CuspParameters) {d e : ℕ}
+    (hde : d.Coprime e) (δ : ℕ) :
+    P.localDeltaAdmissible (d * e) δ ↔ P.localDeltaAdmissible d δ ∧ P.localDeltaAdmissible e δ := by
+  unfold CuspParameters.localDeltaAdmissible
+  rw [localModEq_mul hde]
+  simp only [Int.isCoprime_iff_nat_coprime, Int.natAbs_natCast, hde.gcd_mul,
+    Nat.coprime_mul_iff_right]
+  tauto
+
+private theorem localAlphaSpec_mul (P : CuspParameters) {d e : ℕ}
+    (hde : d.Coprime e) (δ x : ℕ) :
+    P.localAlphaSpec (d * e) δ x ↔ P.localAlphaSpec d δ x ∧ P.localAlphaSpec e δ x := by
+  unfold CuspParameters.localAlphaSpec
+  rw [localModEq_mul hde, localModEq_mul hde]
+  tauto
+
+/-- The finite local sum splits by CRT over any coprime product. -/
+theorem localCuspSum_mul (P : CuspParameters) {d e : ℕ}
+    [NeZero d] [NeZero e] [NeZero (d * e)] (hde : d.Coprime e) (m n : ZMod (d * e)) :
+    let cr := ZMod.chineseRemainder hde
+    localCuspSum P (d * e) m n =
+      localCuspSum P d ((Nat.gcdB d e : ZMod d) * (cr m).1) ((Nat.gcdB d e : ZMod d) * (cr n).1) *
+      localCuspSum P e ((Nat.gcdA d e : ZMod e) * (cr m).2) ((Nat.gcdA d e : ZMod e) * (cr n).2) := by
+  dsimp only
+  classical
+  let cr := ZMod.chineseRemainder hde
+  let crPair : ZMod (d * e) × ZMod (d * e) ≃
+      (ZMod d × ZMod d) × (ZMod e × ZMod e) :=
+    (Equiv.prodCongr cr.toEquiv cr.toEquiv).trans (Equiv.prodProdProdComm _ _ _ _)
+  have hcr (z : ZMod (d * e)) : cr z = ((z.val : ZMod d), (z.val : ZMod e)) := by
+    conv_lhs => rw [← ZMod.natCast_zmod_val z, map_natCast]
+    rfl
+  have hmod₁ (z : ZMod (d * e)) : Nat.ModEq d z.val (cr z).1.val := by
+    apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
+    rw [ZMod.natCast_zmod_val, hcr]
+  have hmod₂ (z : ZMod (d * e)) : Nat.ModEq e z.val (cr z).2.val := by
+    apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
+    rw [ZMod.natCast_zmod_val, hcr]
+  have hchar (z : ZMod (d * e)) : ZMod.stdAddChar z =
+      ZMod.stdAddChar ((Nat.gcdB d e : ZMod d) * (cr z).1) *
+      ZMod.stdAddChar ((Nat.gcdA d e : ZMod e) * (cr z).2) := by
+    exact stdAddChar_crt hde z
+  unfold localCuspSum
+  rw [Fintype.sum_mul_sum, ← Fintype.sum_prod_type']
+  apply Fintype.sum_equiv crPair
+  rintro ⟨δ, x⟩
+  change (if P.localDeltaAdmissible (d * e) δ.val ∧
+      P.localAlphaSpec (d * e) δ.val x.val then _ else 0) =
+    (if P.localDeltaAdmissible d (cr δ).1.val ∧
+      P.localAlphaSpec d (cr δ).1.val (cr x).1.val then _ else 0) *
+    (if P.localDeltaAdmissible e (cr δ).2.val ∧
+      P.localAlphaSpec e (cr δ).2.val (cr x).2.val then _ else 0)
+  have hlocal : P.localDeltaAdmissible (d * e) δ.val ∧
+      P.localAlphaSpec (d * e) δ.val x.val ↔
+    (P.localDeltaAdmissible d (cr δ).1.val ∧ P.localAlphaSpec d (cr δ).1.val (cr x).1.val) ∧
+    (P.localDeltaAdmissible e (cr δ).2.val ∧ P.localAlphaSpec e (cr δ).2.val (cr x).2.val) := by
+    rw [localDeltaAdmissible_mul P hde,
+      localAlphaSpec_mul P hde,
+      P.localDeltaAdmissible_modEq (hmod₁ δ), P.localDeltaAdmissible_modEq (hmod₂ δ),
+      P.localAlphaSpec_modEq (hmod₁ δ) (hmod₁ x), P.localAlphaSpec_modEq (hmod₂ δ) (hmod₂ x)]
+    tauto
+  let D := P.localDeltaAdmissible d (cr δ).1.val ∧
+    P.localAlphaSpec d (cr δ).1.val (cr x).1.val
+  let E := P.localDeltaAdmissible e (cr δ).2.val ∧
+    P.localAlphaSpec e (cr δ).2.val (cr x).2.val
+  change (if P.localDeltaAdmissible (d * e) δ.val ∧
+      P.localAlphaSpec (d * e) δ.val x.val then _ else 0) =
+    (if D then _ else 0) * (if E then _ else 0)
+  change _ ↔ D ∧ E at hlocal
+  rw [if_congr hlocal rfl rfl]
+  by_cases hd : D
+  · by_cases he : E
+    · rw [ite_eq_left ⟨hd, he⟩, ite_eq_left hd, ite_eq_left he]
+      rw [hchar]
+      have hphase : cr (m * x + n * δ) =
+          cr m * cr x + cr n * cr δ := by
+        simp only [map_add, map_mul]
+      rw [hphase]
+      change ZMod.stdAddChar ((Nat.gcdB d e : ZMod d) *
+          ((cr m).1 * (cr x).1 + (cr n).1 * (cr δ).1)) *
+        ZMod.stdAddChar ((Nat.gcdA d e : ZMod e) *
+          ((cr m).2 * (cr x).2 + (cr n).2 * (cr δ).2)) =
+        ZMod.stdAddChar ((Nat.gcdB d e : ZMod d) * (cr m).1 * (cr x).1 +
+          (Nat.gcdB d e : ZMod d) * (cr n).1 * (cr δ).1) *
+          ZMod.stdAddChar ((Nat.gcdA d e : ZMod e) * (cr m).2 * (cr x).2 +
+            (Nat.gcdA d e : ZMod e) * (cr n).2 * (cr δ).2)
+      simp only [mul_add, mul_assoc]
+    · have h : ¬ (D ∧ E) := fun h ↦ he h.2
+      rw [ite_eq_right h, ite_eq_right he, mul_zero]
+  · have h : ¬ (D ∧ E) := fun h ↦ hd h.1
+    rw [ite_eq_right h, ite_eq_right hd, zero_mul]
+
 /-- For `d * e = c` with coprime factors, the cusp Kloosterman sum factors
 into its two local sums after extracting the unit-norm phase in (2.14).
 The Bézout coefficients `gcdB d e` and `gcdA d e` are the inverses of `e`
@@ -1304,88 +1402,17 @@ theorem cuspKloostermanSum_eq_mul_local (P : CuspParameters) {d e : ℕ}
     cuspKloostermanSum P P.paperSelector m n = prefactor P m n *
       (localCuspSum P d ((Nat.gcdB d e : ZMod d) * m) ((Nat.gcdB d e : ZMod d) * n) *
         localCuspSum P e ((Nat.gcdA d e : ZMod e) * m) ((Nat.gcdA d e : ZMod e) * n)) := by
-  classical
   let : NeZero P.modulusC := ⟨P.modulusC_pos.ne'⟩
-  let : NeZero (d * e) := ⟨mul_ne_zero (NeZero.ne d) (NeZero.ne e)⟩
-  let cr : ZMod P.modulusC ≃+* ZMod d × ZMod e :=
-    (ZMod.ringEquivCongr hc.symm).trans (ZMod.chineseRemainder hde)
-  let crPair : ZMod P.modulusC × ZMod P.modulusC ≃
-      (ZMod d × ZMod d) × (ZMod e × ZMod e) :=
-    (Equiv.prodCongr cr.toEquiv cr.toEquiv).trans (Equiv.prodProdProdComm _ _ _ _)
-  have hcr (z : ZMod P.modulusC) : cr z = ((z.val : ZMod d), (z.val : ZMod e)) := by
-    conv_lhs => rw [← ZMod.natCast_zmod_val z, map_natCast]
-    rfl
-  have hmod₁ (z : ZMod P.modulusC) : Nat.ModEq d z.val (cr z).1.val := by
-    apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
-    rw [ZMod.natCast_zmod_val, hcr]
-  have hmod₂ (z : ZMod P.modulusC) : Nat.ModEq e z.val (cr z).2.val := by
-    apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
-    rw [ZMod.natCast_zmod_val, hcr]
-  have hchar (z : ZMod P.modulusC) : ZMod.stdAddChar z =
-      ZMod.stdAddChar ((Nat.gcdB d e : ZMod d) * (cr z).1) *
-      ZMod.stdAddChar ((Nat.gcdA d e : ZMod e) * (cr z).2) := by
-    have hz := stdAddChar_crt hde (ZMod.ringEquivCongr hc.symm z)
-    change ZMod.stdAddChar (ZMod.ringEquivCongr hc.symm z) = _ at hz
-    have hzchar : ZMod.stdAddChar (ZMod.ringEquivCongr hc.symm z) = ZMod.stdAddChar z := by
-      obtain ⟨a, rfl⟩ : ∃ a : ℕ, (a : ZMod P.modulusC) = z :=
-        ⟨z.val, ZMod.natCast_zmod_val z⟩
-      rw [map_natCast]
-      have hd := stdAddChar_intCast_eq_phase (q := d * e) (a : ℤ)
-      have hc' := stdAddChar_intCast_eq_phase (q := P.modulusC) (a : ℤ)
-      simp only [Int.cast_natCast] at hd hc'
-      rw [hd, hc', hc]
-    exact hzchar.symm.trans hz
   rw [cuspKloostermanSum_eq_local]
   congr 1
-  unfold localCuspSum
-  rw [Fintype.sum_mul_sum, ← Fintype.sum_prod_type']
-  apply Fintype.sum_equiv crPair
-  rintro ⟨δ, x⟩
-  change (if P.localDeltaAdmissible P.modulusC δ.val ∧
-      P.localAlphaSpec P.modulusC δ.val x.val then _ else 0) =
-    (if P.localDeltaAdmissible d (cr δ).1.val ∧
-      P.localAlphaSpec d (cr δ).1.val (cr x).1.val then _ else 0) *
-    (if P.localDeltaAdmissible e (cr δ).2.val ∧
-      P.localAlphaSpec e (cr δ).2.val (cr x).2.val then _ else 0)
-  have hlocal : P.localDeltaAdmissible P.modulusC δ.val ∧
-      P.localAlphaSpec P.modulusC δ.val x.val ↔
-    (P.localDeltaAdmissible d (cr δ).1.val ∧ P.localAlphaSpec d (cr δ).1.val (cr x).1.val) ∧
-    (P.localDeltaAdmissible e (cr δ).2.val ∧ P.localAlphaSpec e (cr δ).2.val (cr x).2.val) := by
-    rw [P.localDeltaAdmissible_full_iff, P.deltaAdmissible_iff_local hde hc,
-      P.localAlphaSpec_iff_split hde hc,
-      P.localDeltaAdmissible_modEq (hmod₁ δ), P.localDeltaAdmissible_modEq (hmod₂ δ),
-      P.localAlphaSpec_modEq (hmod₁ δ) (hmod₁ x), P.localAlphaSpec_modEq (hmod₂ δ) (hmod₂ x)]
-    tauto
-  let D := P.localDeltaAdmissible d (cr δ).1.val ∧
-    P.localAlphaSpec d (cr δ).1.val (cr x).1.val
-  let E := P.localDeltaAdmissible e (cr δ).2.val ∧
-    P.localAlphaSpec e (cr δ).2.val (cr x).2.val
-  change (if P.localDeltaAdmissible P.modulusC δ.val ∧
-      P.localAlphaSpec P.modulusC δ.val x.val then _ else 0) =
-    (if D then _ else 0) * (if E then _ else 0)
-  change _ ↔ D ∧ E at hlocal
-  rw [if_congr hlocal rfl rfl]
-  by_cases hd : D
-  · by_cases he : E
-    · rw [ite_eq_left ⟨hd, he⟩, ite_eq_left hd, ite_eq_left he]
-      rw [hchar]
-      have hphase : cr ((m : ZMod P.modulusC) * x + (n : ZMod P.modulusC) * δ) =
-          (m : ZMod d × ZMod e) * cr x + (n : ZMod d × ZMod e) * cr δ := by
-        simp only [map_add, map_mul, map_natCast]
-      rw [hphase]
-      change ZMod.stdAddChar ((Nat.gcdB d e : ZMod d) *
-          ((m : ZMod d) * (cr x).1 + (n : ZMod d) * (cr δ).1)) *
-        ZMod.stdAddChar ((Nat.gcdA d e : ZMod e) *
-          ((m : ZMod e) * (cr x).2 + (n : ZMod e) * (cr δ).2)) =
-        ZMod.stdAddChar ((Nat.gcdB d e : ZMod d) * (m : ZMod d) * (cr x).1 +
-          (Nat.gcdB d e : ZMod d) * (n : ZMod d) * (cr δ).1) *
-          ZMod.stdAddChar ((Nat.gcdA d e : ZMod e) * (m : ZMod e) * (cr x).2 +
-            (Nat.gcdA d e : ZMod e) * (n : ZMod e) * (cr δ).2)
-      simp only [mul_add, mul_assoc]
-    · have h : ¬ (D ∧ E) := fun h ↦ he h.2
-      rw [ite_eq_right h, ite_eq_right he, mul_zero]
-  · have h : ¬ (D ∧ E) := fun h ↦ hd h.1
-    rw [ite_eq_right h, ite_eq_right hd, zero_mul]
+  have split (c : ℕ) [NeZero c] (h : d * e = c) :
+      localCuspSum P c m n =
+        localCuspSum P d ((Nat.gcdB d e : ZMod d) * m) ((Nat.gcdB d e : ZMod d) * n) *
+        localCuspSum P e ((Nat.gcdA d e : ZMod e) * m) ((Nat.gcdA d e : ZMod e) * n) := by
+    subst c
+    simpa only [map_natCast, Prod.fst_natCast, Prod.snd_natCast] using
+      localCuspSum_mul P hde (m : ZMod (d * e)) (n : ZMod (d * e))
+  exact split _ hc
 
 /-- If a local modulus divides the first determinant modulus and is coprime
 to the cusp denominator, its allowed pairs are precisely a unit and its inverse. -/
@@ -1889,6 +1916,178 @@ theorem norm_localCuspSum_le_two_mul_prime_pow_of_dvd_gcdWQ
   exact_mod_cast PrimePowerSquareRoots.card_zmod_monic_quadratic_le
     ((P.reducedGamma : ZMod (p ^ k)) * (P.reducedU : ZMod (p ^ k))⁻¹)
 
+/-- Divisor tests on a residue are invariant under twisting by a unit. -/
+theorem dvd_val_unit_mul_iff {d c : ℕ} [NeZero c] (hd : d ∣ c)
+    (u x : ZMod c) (hu : IsUnit u) : d ∣ (u * x).val ↔ d ∣ x.val := by
+  let reduce := ZMod.castHom hd (ZMod d)
+  have cast_val (a : ZMod c) : (a.val : ZMod d) = reduce a := by
+    rw [← map_natCast reduce, ZMod.natCast_zmod_val]
+  rw [← ZMod.natCast_eq_zero_iff, ← ZMod.natCast_eq_zero_iff x.val d,
+    cast_val, cast_val, map_mul]
+  calc
+    _ ↔ reduce u * reduce x = reduce u * 0 := by rw [mul_zero]
+    _ ↔ _ := (hu.map reduce).mul_right_inj
+
+/-- The common gcd in the local Weil bound depends only on the two residues
+and is preserved when both frequencies are twisted by the same unit. -/
+theorem gcd_unit_mul_frequencies {c : ℕ} [NeZero c] (u m n : ZMod c)
+    (hu : IsUnit u) :
+    Nat.gcd (Nat.gcd (u * m).val (u * n).val) c = Nat.gcd (Nat.gcd m.val n.val) c := by
+  apply Nat.dvd_antisymm
+  · set d := Nat.gcd (Nat.gcd (u * m).val (u * n).val) c
+    have hd : d ∣ c := Nat.gcd_dvd_right _ _
+    have hmn : d ∣ Nat.gcd (u * m).val (u * n).val := Nat.gcd_dvd_left _ _
+    exact Nat.dvd_gcd (Nat.dvd_gcd
+      ((dvd_val_unit_mul_iff hd u m hu).mp (hmn.trans (Nat.gcd_dvd_left _ _)))
+      ((dvd_val_unit_mul_iff hd u n hu).mp (hmn.trans (Nat.gcd_dvd_right _ _)))) hd
+  · set d := Nat.gcd (Nat.gcd m.val n.val) c
+    have hd : d ∣ c := Nat.gcd_dvd_right _ _
+    have hmn : d ∣ Nat.gcd m.val n.val := Nat.gcd_dvd_left _ _
+    exact Nat.dvd_gcd (Nat.dvd_gcd
+      ((dvd_val_unit_mul_iff hd u m hu).mpr (hmn.trans (Nat.gcd_dvd_left _ _)))
+      ((dvd_val_unit_mul_iff hd u n hu).mpr (hmn.trans (Nat.gcd_dvd_right _ _)))) hd
+
+/-- The Bézout coefficient twisting the frequencies modulo `d` is a unit. -/
+theorem isUnit_crt_frequency_twist {d e : ℕ} (hde : d.Coprime e) :
+    IsUnit (Nat.gcdB d e : ZMod d) := by
+  have h := congrArg (fun x : ℤ ↦ (x : ZMod d)) (Nat.gcd_eq_gcd_ab d e)
+  rw [hde.gcd_eq_one] at h
+  push_cast at h
+  rw [ZMod.natCast_self, zero_mul, zero_add] at h
+  exact ⟨⟨_, (e : ZMod d), by rw [mul_comm]; exact h.symm, h.symm⟩, rfl⟩
+
+theorem gcd_crt_frequency_twist {d e : ℕ} [NeZero d] (hde : d.Coprime e)
+    (m n : ZMod d) :
+    Nat.gcd (Nat.gcd ((Nat.gcdB d e : ZMod d) * m).val ((Nat.gcdB d e : ZMod d) * n).val) d =
+      Nat.gcd (Nat.gcd m.val n.val) d :=
+  gcd_unit_mul_frequencies _ m n (isUnit_crt_frequency_twist hde)
+
+private theorem gcd_modulus_val_natCast (d m n : ℕ) :
+    Nat.gcd (Nat.gcd (m : ZMod d).val (n : ZMod d).val) d = Nat.gcd (Nat.gcd m n) d := by
+  have mod_gcd (a : ℕ) : Nat.gcd (a % d) d = Nat.gcd a d := by
+    rw [← Nat.gcd_rec, Nat.gcd_comm]
+  rw [ZMod.val_natCast, ZMod.val_natCast, Nat.gcd_assoc, mod_gcd,
+    ← Nat.gcd_assoc, Nat.gcd_comm (m % d) n, Nat.gcd_assoc, mod_gcd,
+    ← Nat.gcd_assoc, Nat.gcd_comm n m]
+
+/-- The numeric factor in DI (2.18) is multiplicative in coprime moduli. -/
+noncomputable def cuspWeilMajorant (m n c : ℕ) : ℝ :=
+  Real.sqrt (Nat.gcd (Nat.gcd m n) c : ℝ) * Real.sqrt c * (c.divisors.card : ℝ)
+
+theorem cuspWeilMajorant_mul {d e : ℕ} (hde : d.Coprime e) (m n : ℕ) :
+    cuspWeilMajorant m n (d * e) = cuspWeilMajorant m n d * cuspWeilMajorant m n e := by
+  unfold cuspWeilMajorant
+  rw [hde.gcd_mul, hde.card_divisors_mul]
+  push_cast
+  rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_mul (Nat.cast_nonneg d)]
+  ring
+
+/-- The fully shared prime-power factors satisfy the majorant of DI (2.18). -/
+theorem norm_localCuspSum_le_cuspWeilMajorant_of_dvd_gcdWQ (P : CuspParameters)
+    {p k : ℕ} [Fact p.Prime] [NeZero (p ^ k)] (hk : 0 < k) (hd : p ^ k ∣ P.gcdWQ)
+    (m n : ZMod (p ^ k)) :
+    ‖localCuspSum P (p ^ k) m n‖ ≤ cuspWeilMajorant m.val n.val (p ^ k) := by
+  have hp : p.Prime := Fact.out
+  have hpow : (p : ℝ) ^ (k / 2) ≤ Real.sqrt ((p : ℝ) ^ k) := by
+    calc
+      _ = Real.sqrt (((p : ℝ) ^ (k / 2)) ^ 2) :=
+        (Real.sqrt_sq (by positivity)).symm
+      _ ≤ _ := by
+        rw [← pow_mul]
+        exact Real.sqrt_le_sqrt (pow_le_pow_right₀ (by exact_mod_cast hp.one_lt.le) (by omega))
+  have hpos : 0 < Nat.gcd (Nat.gcd m.val n.val) (p ^ k) :=
+    Nat.gcd_pos_of_pos_right _ (pow_pos hp.pos _)
+  have hgcd : 1 ≤ Real.sqrt (Nat.gcd (Nat.gcd m.val n.val) (p ^ k) : ℝ) := by
+    simpa only [Real.sqrt_one] using Real.sqrt_le_sqrt (by exact_mod_cast hpos :
+      (1 : ℝ) ≤ (Nat.gcd (Nat.gcd m.val n.val) (p ^ k) : ℝ))
+  have hcard : (p ^ k).divisors.card = k + 1 := by
+    rw [← ArithmeticFunction.sigma_zero_apply, ArithmeticFunction.sigma_zero_apply_prime_pow hp]
+  have htwo : (2 : ℝ) ≤ (k : ℝ) + 1 := by exact_mod_cast (show 2 ≤ k + 1 by omega)
+  refine (norm_localCuspSum_le_two_mul_prime_pow_of_dvd_gcdWQ P hd m n).trans ?_
+  unfold cuspWeilMajorant
+  rw [hcard]
+  push_cast
+  calc
+    _ ≤ 2 * Real.sqrt ((p : ℝ) ^ k) := mul_le_mul_of_nonneg_left hpow (by norm_num)
+    _ ≤ Real.sqrt ((p : ℝ) ^ k) * ((k : ℝ) + 1) := by
+      rw [mul_comm 2]
+      exact mul_le_mul_of_nonneg_left htwo (Real.sqrt_nonneg _)
+    _ ≤ _ := by
+      rw [mul_assoc]
+      simpa only [one_mul] using mul_le_mul_of_nonneg_right hgcd
+        (show 0 ≤ Real.sqrt ((p : ℝ) ^ k) * ((k : ℝ) + 1) by positivity)
+
+
+/-- The local bound at `1` supplies the empty prime factorization case. -/
+private theorem localWeilOne (P : CuspParameters) (m n : ZMod 1) :
+    ‖localCuspSum P 1 m n‖ ≤ cuspWeilMajorant m.val n.val 1 := by
+  rw [Subsingleton.elim m 0, Subsingleton.elim n 0]
+  classical
+  simp [localCuspSum, CuspParameters.localAlphaSpec, CuspParameters.localDeltaAdmissible,
+    cuspWeilMajorant]
+  exact (Finset.card_le_univ _).trans (by simp)
+
+set_option maxHeartbeats 1000000 in
+/-- The finite DI cusp estimate reduces to the Weil bounds on prime-power
+divisors. It applies to the paper's frequencies without a change to the gcd. -/
+theorem norm_cuspKloostermanSum_le_of_primePowerWeilBounds (P : CuspParameters)
+    (hprime : ∀ {p k : ℕ} [Fact p.Prime] [NeZero (p ^ k)],
+      0 < k → p ^ k ∣ P.modulusC → ∀ x y : ZMod (p ^ k),
+      ‖localCuspSum P (p ^ k) x y‖ ≤ cuspWeilMajorant x.val y.val (p ^ k))
+    (m n : ℕ) :
+    ‖cuspKloostermanSum P P.paperSelector m n‖ ≤ cuspWeilMajorant m n P.modulusC := by
+  have localWeil (c : ℕ) (hc : c ≠ 0) (hdiv : c ∣ P.modulusC) :
+      letI : NeZero c := ⟨hc⟩
+      ∀ m n : ZMod c, ‖localCuspSum P c m n‖ ≤ cuspWeilMajorant m.val n.val c := by
+    induction c using Nat.recOnPosPrimePosCoprime with
+    | zero => exact (hc rfl).elim
+    | one => exact localWeilOne P
+    | prime_pow p k hp hk =>
+      let : Fact p.Prime := ⟨hp⟩
+      let : NeZero (p ^ k) := ⟨hc⟩
+      exact hprime hk hdiv
+    | coprime d e hd he hde ihd ihe =>
+      intro m n
+      let : NeZero d := ⟨by omega⟩
+      let : NeZero e := ⟨by omega⟩
+      let : NeZero (d * e) := ⟨hc⟩
+      let cr := ZMod.chineseRemainder hde
+      have hd' := ihd (NeZero.ne d) ((dvd_mul_right d e).trans hdiv)
+        ((Nat.gcdB d e : ZMod d) * (cr m).1) ((Nat.gcdB d e : ZMod d) * (cr n).1)
+      have he' := ihe (NeZero.ne e) ((dvd_mul_left e d).trans hdiv)
+        ((Nat.gcdA d e : ZMod e) * (cr m).2) ((Nat.gcdA d e : ZMod e) * (cr n).2)
+      have hunit : IsUnit (Nat.gcdA d e : ZMod e) := by
+        have h := congrArg (fun x : ℤ ↦ (x : ZMod e)) (Nat.gcd_eq_gcd_ab d e)
+        rw [hde.gcd_eq_one] at h
+        push_cast at h
+        rw [ZMod.natCast_self, zero_mul, add_zero] at h
+        exact ⟨⟨_, (d : ZMod e), by rw [mul_comm]; exact h.symm, h.symm⟩, rfl⟩
+      have hcr (z : ZMod (d * e)) : cr z = ((z.val : ZMod d), (z.val : ZMod e)) := by
+        conv_lhs => rw [← ZMod.natCast_zmod_val z, map_natCast]
+        rfl
+      unfold cuspWeilMajorant at hd' he'
+      rw [gcd_crt_frequency_twist hde, hcr m, hcr n, gcd_modulus_val_natCast] at hd'
+      rw [gcd_unit_mul_frequencies _ _ _ hunit, hcr m, hcr n, gcd_modulus_val_natCast] at he'
+      have hprod := mul_le_mul hd' he'
+        (norm_nonneg (localCuspSum P e ((Nat.gcdA d e : ZMod e) * (m.val : ZMod e))
+          ((Nat.gcdA d e : ZMod e) * (n.val : ZMod e))))
+        (by positivity)
+      change ‖localCuspSum P (d * e) m n‖ ≤ cuspWeilMajorant m.val n.val (d * e)
+      rw [localCuspSum_mul P hde m n, norm_mul, cuspWeilMajorant_mul hde]
+      change ‖localCuspSum P d ((Nat.gcdB d e : ZMod d) * (cr m).1)
+          ((Nat.gcdB d e : ZMod d) * (cr n).1)‖ *
+        ‖localCuspSum P e ((Nat.gcdA d e : ZMod e) * (cr m).2)
+          ((Nat.gcdA d e : ZMod e) * (cr n).2)‖ ≤ _
+      rw [hcr m, hcr n]
+      exact hprod
+  let : NeZero P.modulusC := ⟨P.modulusC_pos.ne'⟩
+  rw [cuspKloostermanSum_eq_local, norm_mul, prefactor_norm, one_mul]
+  have h := localWeil _ P.modulusC_pos.ne' (dvd_refl _) (m : ZMod P.modulusC)
+    (n : ZMod P.modulusC)
+  unfold cuspWeilMajorant at h ⊢
+  rwa [gcd_modulus_val_natCast] at h
+
+
 private theorem prefactor_eq_phase_mul (P : CuspParameters) (m n : ℕ) :
     prefactor P m n =
       phase (1 * (m : ℝ) * (P.gcdWQ : ℝ) / ((P.u * (P.q : ℤ) : ℤ) : ℝ)) *
@@ -2031,6 +2230,27 @@ external CRT data. -/
 noncomputable def cuspProposition3BPaper (P : CuspParameters)
     (N θ : ℝ) (b : ℕ → ℂ) : ℂ :=
   cuspProposition3B P P.paperSelector N θ b
+
+/-- Prime-power Weil estimates suffice for DI (1.25) in the canonical finite
+cusp model, with the explicit constant from the dyadic Schur estimate. -/
+theorem norm_cuspProposition3BPaper_le_of_primePowerWeilBounds (P : CuspParameters)
+    {N : ℝ} (hN : 0 < N) (θ : ℝ) (b : ℕ → ℂ)
+    (hprime : ∀ {p k : ℕ} [Fact p.Prime] [NeZero (p ^ k)],
+      0 < k → p ^ k ∣ P.modulusC → ∀ x y : ZMod (p ^ k),
+      ‖localCuspSum P (p ^ k) x y‖ ≤ cuspWeilMajorant x.val y.val (p ^ k)) :
+    ‖cuspProposition3BPaper P N θ b‖ ≤
+      2 * (P.modulusC.divisors.card : ℝ) ^ 2 * Real.sqrt P.modulusC * N *
+        DIProposition3.proposition3CoefficientEnergy N b := by
+  have hK (m n : ℕ) :
+      ‖cuspKloostermanSum P P.paperSelector m n‖ ≤
+        1 * (P.modulusC.divisors.card : ℝ) * Real.sqrt P.modulusC *
+          Real.sqrt (Nat.gcd (Nat.gcd m n) P.modulusC : ℝ) := by
+    have h := norm_cuspKloostermanSum_le_of_primePowerWeilBounds P hprime m n
+    simpa only [cuspWeilMajorant, one_mul, mul_comm, mul_left_comm, mul_assoc] using h
+  simpa only [cuspProposition3BPaper, cuspProposition3B, mul_one] using
+    DIProposition3.norm_proposition3B_le_weil_gcd_energy N θ hN P.modulusC P.modulusC_pos
+      b (cuspKloostermanSum P P.paperSelector) (by norm_num : (0 : ℝ) ≤ 1)
+      (fun m _ n _ ↦ hK m n)
 
 theorem cuspProposition3B_eq_double_sum (P : CuspParameters)
     (A : AlphaSelector P) (N θ : ℝ) (b : ℕ → ℂ) :
