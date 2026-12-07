@@ -1,0 +1,18 @@
+{
+  "id": "ResidueClassMangoldtKit",
+  "kind": "lean",
+  "stage": "residue",
+  "summary": "将任意剩余类上的 von Mangoldt 和写成素数幂的双重和，每个满足同余条件的素数幂 p^k 贡献 log p，适用于任意非负实数上限。",
+  "path": "lean/GoldbachCircleToolkit/ResidueClassMangoldtKit.lean",
+  "import": "GoldbachCircleToolkit.ResidueClassMangoldtKit",
+  "imports": [
+    "Mathlib.NumberTheory.Chebyshev"
+  ],
+  "symbols": [
+    "GoldbachCircleToolkit.ResidueClassMangoldt.sum_vonMangoldt_modEq_eq_sum_prime_powers"
+  ],
+  "references": [
+    "lean/Examples/ResidueClassMangoldtKitDemo.lean",
+    "docs/attribution.d/ResidueClassMangoldtKit.md"
+  ]
+}
