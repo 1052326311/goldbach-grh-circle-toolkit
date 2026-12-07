@@ -1,0 +1,12 @@
+{
+  "id": "DERIVATION_PROBE_GUIDE",
+  "kind": "document",
+  "stage": "verify",
+  "summary": "推导探针说明：相似度只用来列候选（概念与文档注释两路各前 20），再由评审者自己的 agent 尝试用主线定理在 Lean 中证出 PR 新定理，verify 在沙箱里复核；含评审流程、任务允许范围、检查项、2026-12-06 盲测结果（#353/#357 五个重叠全部推出，#178 对照为空）、成本与局限",
+  "path": "docs/tooling/DERIVATION_PROBE.md",
+  "references": [
+    "scripts/derivation_probe.py",
+    "docs/tooling/RELATED_DUPLICATE_CHECK.md",
+    "docs/attribution.d/derivation_probe.md"
+  ]
+}

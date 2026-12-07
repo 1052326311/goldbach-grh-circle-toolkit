@@ -13,6 +13,7 @@
 | [`WINDOWS_WORKFLOW.md`](./WINDOWS_WORKFLOW.md) | Windows + PowerShell 本地工作流：代理 / HTTP2 断流、工作区复用、提交前两道本地检查。 |
 | [`DECENTRALIZED_VERIFICATION_SPEC.md`](./DECENTRALIZED_VERIFICATION_SPEC.md) | 沙箱化分布式增量 Lean 内核验真与透明账本协议（强制离线沙箱、`loadExts := false`、`allowed_signers` 与 STH 一致性证明）。 |
 | [`RANKING_SNAPSHOT.md`](./RANKING_SNAPSHOT.md) | 周期性 S–D 客观引用分级引擎规范（完整定理名+陈述签名比对、防注水多样性与前沿路线豁免）。 |
+| [`DERIVATION_PROBE.md`](./DERIVATION_PROBE.md) | 评审侧推导探针：合并候选表 + 评审者自己的 agent 尝试用主线定理证出 PR 新定理 + 沙箱复核（`scripts/derivation_probe.py`）。 |
 
 ## 2. 工具目录（单一事实源）
 
