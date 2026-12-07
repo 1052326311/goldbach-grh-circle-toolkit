@@ -22,7 +22,7 @@ import re
 import sys
 from pathlib import Path
 
-IMPORT_RE = re.compile(r"^\s*import\s+([A-Za-z0-9_.]+)", re.MULTILINE)
+from assemble_module import _scan_header
 
 # A real cut task id looks like L-goldbach-cut-<24 lowercase hex>. Matching the
 # id shape (instead of the "-cut-" substring) keeps ordinary task names that
@@ -71,7 +71,9 @@ def community_closure(lean_dir: Path, root_mod: str, cache: dict[str, set[str]])
             if cp not in missing:
                 missing.append(cp)
             continue
-        for imp in IMPORT_RE.findall(cp.read_text(encoding="utf-8", errors="ignore")):
+        imports, _, _ = _scan_header(cp.read_text(encoding="utf-8"))
+        for line in imports:
+            imp = line.removeprefix("import ")
             if imp.startswith("Conjectures.") and imp not in seen:
                 seen.add(imp)
                 stack.append(imp)
@@ -172,6 +174,9 @@ def main() -> int:
         except ModuleSourceMissing as exc:
             for path in exc.paths:
                 print(f"error: module source not found: {path}", file=sys.stderr)
+            return 2
+        except (OSError, ValueError) as exc:
+            print(f"error: cannot read module header: {exc}", file=sys.stderr)
             return 2
         print(f"{args.check_module}: {len(cl)} Conjectures.* transitive imports")
         for m in cl:

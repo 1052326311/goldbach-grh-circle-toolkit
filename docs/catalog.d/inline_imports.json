@@ -13,11 +13,12 @@
     "-o",
     "work/Delivery.flat.lean"
   ],
-  "requires": "goldbach-proofs 的 lean/ 源码目录；不内联的前缀用 --keep（默认 Mathlib，GRH 库可加 --keep Main --keep New）",
+  "requires": "goldbach-proofs 的 lean/ 源码目录；不内联的前缀用 --keep（默认 Mathlib，GRH 库可加 --keep Main --keep New）；重名 private 的限定名、插值字符串或精确引用该名称的引号标识符需先在源模块改名，否则明确拒绝内联",
   "output": "flattened .lean via -o; module count, kept imports and size on stdout",
   "references": [
     "docs/attribution.d/inline_imports.md",
     "tests/test_inline_imports.py",
-    "scripts/prune_decls.py"
+    "scripts/prune_decls.py",
+    "scripts/minify_lean.py"
   ]
 }

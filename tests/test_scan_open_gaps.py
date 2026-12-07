@@ -90,6 +90,37 @@ class ScanOpenGapsCliTest(unittest.TestCase):
         self.assertNotIn(CUT_ID, proc.stdout)
         self.assertIn("(1 cut-shaped gap(s) skipped; pass --include-cuts to include them)", proc.stdout)
 
+    def test_closure_reads_all_real_imports_and_ignores_examples(self) -> None:
+        source = self.repo / 'lean' / 'Conjectures'
+        source.mkdir()
+        (source / 'Root.lean').write_text(
+            '\ufeff/-\nimport Conjectures.Phantom\n/- nested -/\n-/\n'
+            'import /- dependency note -/ Conjectures.A\nimport Conjectures.B\n'
+            'def exampleText := "first\nimport Conjectures.Ghost\nlast"\n',
+            encoding='utf-8')
+        (source / 'A.lean').write_text('import Conjectures.C\n', encoding='utf-8')
+        (source / 'B.lean').write_text('import Mathlib\n', encoding='utf-8')
+        (source / 'C.lean').write_text('import Mathlib\n', encoding='utf-8')
+        proc = self.run_cli('--repo', str(self.repo), '--check-module', 'Conjectures.Root')
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stderr, '')
+        self.assertEqual(proc.stdout.splitlines(), [
+            'Conjectures.Root: 3 Conjectures.* transitive imports',
+            '  Conjectures.A', '  Conjectures.B', '  Conjectures.C'])
+
+    def test_invalid_module_header_is_reported_without_traceback(self) -> None:
+        source = self.repo / 'lean' / 'Conjectures'
+        source.mkdir()
+        path = source / 'Root.lean'
+        for contents in (b'import /- unclosed', b'import \xff\n'):
+            with self.subTest(contents=contents):
+                path.write_bytes(contents)
+                proc = self.run_cli('--repo', str(self.repo), '--check-module', 'Conjectures.Root')
+                self.assertEqual(proc.returncode, 2)
+                self.assertIn('cannot read module header', proc.stderr)
+                self.assertNotIn('Traceback', proc.stderr)
+                self.assertEqual(proc.stdout, '')
+
     def test_checkout_root_gaps_json_takes_precedence(self) -> None:
         """The historical root layout wins when both candidate files exist."""
         write_gaps(self.repo / "gaps.json", {"gaps": GAPS[:1]})
