@@ -2,7 +2,7 @@
   "id": "VonMangoldtNoncoprimeAndLogSeriesKit",
   "kind": "lean",
   "stage": "sieve-linnik",
-  "summary": "非互素 von Mangoldt 和的精确素因子分解与 (log₂ X)·log q / ω(q)·log N 显式上界，以及双曲反正切型快速收敛对数级数 log(1+a⁻¹) 与双侧截断余项界（沉淀自上游 32 次重复手证簇，Issue #175 候选包 F，L2 解析数论基础工具）",
+  "summary": "非互素 von Mangoldt 和的精确素因子分解与 (log₂ X)·log q / ω(q)·log N 显式上界，以及双曲反正切型快速收敛对数级数 log(1+a⁻¹) 与双侧截断余项界（沉淀自上游 32 次重复手证簇，Issue #175 候选包 F，L2 解析数论基础工具）；任意 0≤x<1 的实数/有理数奇次幂部分和下界",
   "path": "lean/GoldbachCircleToolkit/VonMangoldtNoncoprimeAndLogSeriesKit.lean",
   "import": "GoldbachCircleToolkit.VonMangoldtNoncoprimeAndLogSeriesKit",
   "imports": [
@@ -10,7 +10,8 @@
   ],
   "references": [
     "lean/Examples/VonMangoldtNoncoprimeAndLogSeriesDemo.lean",
-    "docs/attribution.d/VonMangoldtNoncoprimeAndLogSeriesKit.md"
+    "docs/attribution.d/VonMangoldtNoncoprimeAndLogSeriesKit.md",
+    "lean/Examples/LogPartialSumDemo.lean"
   ],
   "symbols": [
     "GoldbachCircleToolkit.VonMangoldtLogSeries.vonMangoldt_noncoprime_sum_eq",
@@ -20,6 +21,8 @@
     "GoldbachCircleToolkit.VonMangoldtLogSeries.hasSum_log_one_add_div_one_sub",
     "GoldbachCircleToolkit.VonMangoldtLogSeries.hasSum_log_one_add_inv'",
     "GoldbachCircleToolkit.VonMangoldtLogSeries.log_one_add_inv_ge_partial_sum",
-    "GoldbachCircleToolkit.VonMangoldtLogSeries.log_one_add_inv_sub_partial_sum_le"
+    "GoldbachCircleToolkit.VonMangoldtLogSeries.log_one_add_inv_sub_partial_sum_le",
+    "GoldbachCircleToolkit.VonMangoldtLogSeries.partial_sum_le_log_sub_log",
+    "GoldbachCircleToolkit.VonMangoldtLogSeries.rat_partial_sum_le_log_sub_log"
   ]
 }

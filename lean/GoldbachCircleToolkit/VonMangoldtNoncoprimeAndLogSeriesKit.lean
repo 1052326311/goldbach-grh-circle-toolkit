@@ -232,6 +232,30 @@ theorem hasSum_log_one_add_div_one_sub {x : ℝ} (hx : |x| < 1) :
   refine h.congr_fun fun k => ?_
   ring
 
+/-- Every finite odd-power sum is a lower bound for the logarithm difference on
+`0 ≤ x < 1`, including the zero endpoint and the empty sum.
+
+Contributed by Runfeng Tsui; the proof uses Mathlib's logarithm series directly. -/
+theorem partial_sum_le_log_sub_log {x : ℝ} (hx : 0 ≤ x) (hx1 : x < 1) (N : ℕ) :
+    (∑ j ∈ Finset.range N, 2 * x ^ (2 * j + 1) / (2 * (j : ℝ) + 1)) ≤
+      Real.log (1 + x) - Real.log (1 - x) := by
+  have habs : |x| < 1 := by rwa [abs_of_nonneg hx]
+  have hs := Real.hasSum_log_sub_log_of_abs_lt_one habs
+  have hle := hs.summable.sum_le_tsum (Finset.range N) (fun j _ => by positivity)
+  rw [hs.tsum_eq] at hle
+  convert hle using 1
+  apply Finset.sum_congr rfl
+  intro j _
+  ring
+
+/-- The same bound for a finite sum evaluated in `ℚ` and then cast to `ℝ`.
+Both the rational argument and the truncation length are arbitrary. -/
+theorem rat_partial_sum_le_log_sub_log {x : ℚ} (hx : 0 ≤ x) (hx1 : x < 1) (N : ℕ) :
+    ((∑ j ∈ Finset.range N, 2 * x ^ (2 * j + 1) / (2 * (j : ℚ) + 1) : ℚ) : ℝ) ≤
+      Real.log (1 + (x : ℝ)) - Real.log (1 - (x : ℝ)) := by
+  push_cast
+  exact partial_sum_le_log_sub_log (by exact_mod_cast hx) (by exact_mod_cast hx1) N
+
 /-- **Fast-Converging Logarithm Series for `log(1 + a⁻¹)`** (`a > 0`, derived from Mathlib's
 `Real.hasSum_log_one_add_inv`):
 `HasSum (fun k : ℕ => (2 : ℝ) / (2 * k + 1 : ℝ) * (2 * a + 1)⁻¹ ^ (2 * k + 1)) (Real.log (1 + a⁻¹))`. -/
@@ -243,7 +267,7 @@ theorem hasSum_log_one_add_inv' {a : ℝ} (ha : 0 < a) :
   ring
 
 /-- **Partial-Sum Lower Bound for `log(1 + a⁻¹)`**:
-For every `a > 0` and truncation `N : ℕ`, the `N`-th partial sum of `hasSum_log_one_add_inv'` is a
+For every `a > 0` and truncation `N : ℕ`, the `N`-th finite sum of `hasSum_log_one_add_inv'` is a
 certified lower bound for `Real.log (1 + a⁻¹)`. -/
 theorem log_one_add_inv_ge_partial_sum {a : ℝ} (ha : 0 < a) (N : ℕ) :
     (∑ k ∈ Finset.range N, (2 : ℝ) / (2 * k + 1 : ℝ) * (2 * a + 1)⁻¹ ^ (2 * k + 1)) ≤
