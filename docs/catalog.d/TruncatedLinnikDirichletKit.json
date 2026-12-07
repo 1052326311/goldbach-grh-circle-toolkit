@@ -1,0 +1,29 @@
+{
+  "id": "TruncatedLinnikDirichletKit",
+  "kind": "lean",
+  "stage": "sieve-linnik",
+  "summary": "通用纯 Mathlib Dirichlet 对数导数（Leibniz/幂律）、支撑传播、互素滤子与 Möbius 卷积逆、任意阶截断 Linnik 卷积恒等式与二次筛分裂恒等式、有限乘积对数分箱界及素数幂平均对数导子公式（100% 独立原创，零任务常数）",
+  "path": "lean/GoldbachCircleToolkit/TruncatedLinnikDirichletKit.lean",
+  "import": "GoldbachCircleToolkit.TruncatedLinnikDirichletKit",
+  "imports": [
+    "Mathlib"
+  ],
+  "symbols": [
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.dirichletLogDeriv",
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.dirichletLogDeriv_mul",
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.dirichletLogDeriv_pow_succ",
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.pow_succ_apply_eq_zero_of_support_ge",
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.coprimeFilter_mul_inv",
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.dirichletLogDeriv_coprimeFilter_mul_inv",
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.linnikTrunc_exact_remainder",
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.truncated_linnik_conv_identity",
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.truncated_sieve_splitting_identity",
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.log_binning_prod_bounds",
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.prime_power_totient_weighted_sum",
+    "GoldbachCircleToolkit.TruncatedLinnikDirichlet.avgLogConductorPrimePower_eq"
+  ],
+  "references": [
+    "lean/Examples/TruncatedLinnikDirichletKitDemo.lean",
+    "docs/attribution.d/TruncatedLinnikDirichletKit.md"
+  ]
+}
