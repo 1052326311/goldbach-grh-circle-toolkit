@@ -1,0 +1,28 @@
+{
+  "id": "QuaternionQuadraticKit",
+  "kind": "lean",
+  "stage": "polynomial",
+  "summary": "四元数二次式 q(1−q) 的实部/虚部分量公式，q(1−q) 为实数且 q.re≠1/2 时 q 的虚部全为零；以及实抛物线 a(1−a) 在区间 (c,1)（c>1/2）上的严格单调性与值域刻画 (0, c(1−c))。",
+  "path": "lean/GoldbachCircleToolkit/QuaternionQuadraticKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.QuaternionQuadratic.re_mul_one_sub",
+    "GoldbachCircleToolkit.QuaternionQuadratic.imI_mul_one_sub",
+    "GoldbachCircleToolkit.QuaternionQuadratic.imJ_mul_one_sub",
+    "GoldbachCircleToolkit.QuaternionQuadratic.imK_mul_one_sub",
+    "GoldbachCircleToolkit.QuaternionQuadratic.imI_eq_zero_of_imI_mul_one_sub_eq_zero",
+    "GoldbachCircleToolkit.QuaternionQuadratic.imJ_eq_zero_of_imJ_mul_one_sub_eq_zero",
+    "GoldbachCircleToolkit.QuaternionQuadratic.imK_eq_zero_of_imK_mul_one_sub_eq_zero",
+    "GoldbachCircleToolkit.QuaternionQuadratic.imI_imJ_imK_eq_zero_of_mul_one_sub_im_eq_zero",
+    "GoldbachCircleToolkit.QuaternionQuadratic.mul_one_sub_lt_mul_one_sub",
+    "GoldbachCircleToolkit.QuaternionQuadratic.exists_mul_one_sub_eq",
+    "GoldbachCircleToolkit.QuaternionQuadratic.exists_mul_one_sub_eq_iff"
+  ],
+  "references": [
+    "docs/attribution.d/QuaternionQuadraticKit.md",
+    "lean/Examples/QuaternionQuadraticKitDemo.lean"
+  ],
+  "import": "GoldbachCircleToolkit.QuaternionQuadraticKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
