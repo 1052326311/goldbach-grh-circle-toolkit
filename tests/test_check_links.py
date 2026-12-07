@@ -88,6 +88,24 @@ class CheckLinksCliTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 1)
         self.assertIn("doc.md:1: images/missing.png", proc.stdout)
 
+    def test_inline_code_is_ignored_but_neighboring_links_are_checked(self) -> None:
+        self.write("doc.md", "`` `[sample](literal.md)` `` [real](missing.md)\n")
+        proc = self.run_cli()
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("doc.md:1: missing.md", proc.stdout)
+        self.assertIn("checked 1 links in 1 files, broken 1", proc.stdout)
+        self.assertNotIn("literal.md", proc.stdout)
+
+    def test_angle_destinations_allow_spaces_and_parentheses(self) -> None:
+        self.write("notes (draft).md", "# Notes\n")
+        self.write("doc.md", '[valid](<notes (draft).md#notes> "notes")\n'
+                   '[encoded](<notes%20%28draft%29.md>)\n'
+                   '[broken](<missing notes.md>)\n')
+        proc = self.run_cli()
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("doc.md:3: missing notes.md", proc.stdout)
+        self.assertIn("checked 3 links in 2 files, broken 1", proc.stdout)
+
     def test_fenced_code_blocks_are_ignored(self) -> None:
         """Links inside ``` and ~~~ fences are examples, not broken links."""
         self.write("target.md", "")
