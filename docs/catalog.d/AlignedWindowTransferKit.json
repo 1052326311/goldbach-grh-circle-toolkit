@@ -1,0 +1,20 @@
+{
+  "id": "AlignedWindowTransferKit",
+  "kind": "lean",
+  "stage": "sieve-linnik",
+  "summary": "Transfer nonnegative mass and capped negative-error counts from aligned blocks to closed windows at an arbitrary power scale.",
+  "path": "lean/GoldbachCircleToolkit/AlignedWindowTransferKit.lean",
+  "import": "GoldbachCircleToolkit.AlignedWindowTransferKit",
+  "imports": ["Mathlib"],
+  "symbols": [
+    "GoldbachCircleToolkit.AlignedWindowTransfer.window_sum_le_block_sum",
+    "GoldbachCircleToolkit.AlignedWindowTransfer.window_sum_power_bound",
+    "GoldbachCircleToolkit.AlignedWindowTransfer.clippedDeficit_le_first_moment",
+    "GoldbachCircleToolkit.AlignedWindowTransfer.clippedDeficit_le_second_moment",
+    "GoldbachCircleToolkit.AlignedWindowTransfer.window_card_power_bound_of_deficits"
+  ],
+  "references": [
+    "lean/Examples/AlignedWindowTransferKitDemo.lean",
+    "docs/attribution.d/AlignedWindowTransferKit.md"
+  ]
+}
