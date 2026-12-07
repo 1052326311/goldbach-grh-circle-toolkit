@@ -4,7 +4,7 @@
 Three mechanical steps, then a recompile that checks every root keeps its type hash and
 axioms (the check of `prune_decls.py`):
 
-1. strip comments and doc comments, trailing blanks and empty lines;
+1. strip comments and doc comments, trailing blanks and empty lines outside literals;
 2. give the file's own theorems short names (`zq0`, `zq1`, ...). A name is renamed only if
    it is a theorem that owns its source block alone, is not a root and is not mentioned in
    a root block or a root's type, is at least 5 characters, is the last component of
@@ -15,6 +15,8 @@ axioms (the check of `prune_decls.py`):
    when that saves bytes.
 
 Run `prune_decls.py` first; minifying dead code is wasted effort.
+Literal contents are preserved. Names mentioned inside literals (including
+interpolation expressions) are conservatively excluded from own-name shortening.
 
 Usage:
   python scripts/minify_lean.py IN.lean --root Foo.main --project <goldbach-proofs>/lean -o OUT.lean
@@ -38,36 +40,117 @@ from prune_decls import block_text, dump, owner_map  # noqa: E402
 IMPORT = re.compile(r"^import\s+\S+\s*$")
 
 
-def strip_comments(src: str) -> str:
-    """Drop `--` and (nested) `/- -/` comments outside string literals, then blank lines."""
-    out, i, n = [], 0, len(src)
-    while i < n:
-        if src.startswith('"', i):  # string literal: copy through the closing quote
-            j = i + 1
-            while j < n and src[j] != '"':
-                j += 2 if src[j] == "\\" else 1
-            out.append(src[i:j + 1])
-            i = j + 1
-        elif src.startswith("/-", i):
-            start = i
-            depth, i = 1, i + 2
-            while i < n and depth:
-                if src.startswith("/-", i):
-                    depth, i = depth + 1, i + 2
-                elif src.startswith("-/", i):
-                    depth, i = depth - 1, i + 2
-                else:
-                    i += 1
-            # Comments separate tokens, and their newlines participate in Lean layout.
-            out.append("\n" * src[start:i].count("\n") or " ")
-        elif src.startswith("--", i):
-            while i < n and src[i] != "\n":
-                i += 1
+def _block_end(src: str, i: int) -> int:
+    depth, i = 1, i + 2
+    while i < len(src) and depth:
+        if src.startswith("/-", i):
+            depth, i = depth + 1, i + 2
+        elif src.startswith("-/", i):
+            depth, i = depth - 1, i + 2
         else:
-            out.append(src[i])
             i += 1
+    if depth:
+        raise ValueError("Unterminated Lean block comment")
+    return i
+
+
+def _literal_end(src: str, i: int) -> int | None:
+    """Find strings, character literals and quoted identifiers without rewriting them."""
+    raw = re.match(r'r(#{0,})"', src[i:]) if (
+        src[i] == "r" and (i == 0 or not re.match(r"[\w']", src[i-1]))
+    ) else None
+    if raw:
+        closing = '"' + raw.group(1)
+        end = src.find(closing, i + raw.end())
+        if end < 0:
+            raise ValueError("Unterminated Lean raw string")
+        return end + len(closing)
+    if src[i] == "«":
+        end = src.find("»", i + 1)
+        if end < 0:
+            raise ValueError("Unterminated Lean quoted identifier")
+        return end + 1
+    if src[i] == "'" and (i == 0 or not re.match(r"[\w']", src[i-1])):
+        char = re.match(r"'(?:[^'\\\r\n]|\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|[^\r\n]))'", src[i:])
+        if char:
+            return i + char.end()
+    if src[i] != '"':
+        return None
+    # Keep interpolation expressions intact too. Their identifiers are protected
+    # from own-name shortening below, since we deliberately do not rewrite them.
+    interpolated = i > 0 and src[i-1] == "!"
+    depth, j = 0, i + 1
+    while j < len(src):
+        if depth:
+            if src.startswith("/-", j):
+                j = _block_end(src, j)
+                continue
+            if src.startswith("--", j):
+                end = src.find("\n", j)
+                j = len(src) if end < 0 else end
+                continue
+            end = _literal_end(src, j)
+            if end is not None:
+                j = end
+                continue
+            if src[j] == "{":
+                depth += 1
+            elif src[j] == "}":
+                depth -= 1
+        elif src[j] == "\\":
+            j += 2
+            continue
+        elif src[j] == '"':
+            return j + 1
+        elif interpolated and src.startswith("{{", j):
+            j += 2
+            continue
+        elif interpolated and src[j] == "{":
+            depth = 1
+        j += 1
+    raise ValueError("Unterminated Lean string")
+
+
+def _source_parts(src: str):
+    """Yield code/literal/comment spans, preserving every source byte."""
+    start = i = 0
+    while i < len(src):
+        kind, end = "literal", None
+        if src.startswith("/-", i):
+            kind, end = "comment", _block_end(src, i)
+        elif src.startswith("--", i):
+            kind, end = "comment", src.find("\n", i)
+            if end < 0:
+                end = len(src)
+        else:
+            end = _literal_end(src, i)
+        if end is None:
+            i += 1
+            continue
+        if start < i:
+            yield "code", src[start:i]
+        yield kind, src[i:end]
+        start = i = end
+    if start < len(src):
+        yield "code", src[start:]
+
+
+def strip_comments(src: str) -> str:
+    """Remove comments and empty code lines, preserving literals byte-for-byte."""
+    out, literals = [], []
+    for kind, part in _source_parts(src):
+        if kind == "literal":
+            out.append(f"\x00LITERAL{len(literals)}\x00")
+            literals.append(part)
+        elif kind == "comment":
+            out.append("\n" * part.count("\n") or " ")
+        else:
+            out.append(part)
     lines = [ln.rstrip() for ln in "".join(out).split("\n")]
-    return "\n".join(ln for ln in lines if ln) + "\n"
+    result = "\n".join(ln for ln in lines if ln) + "\n"
+    for index, literal in enumerate(literals):
+        result = result.replace(f"\x00LITERAL{index}\x00", literal)
+    return result
 
 
 KEYWORDS = set("""at by calc do else end export fun have if in instance let match namespace open
@@ -84,8 +167,15 @@ def token_re(name: str) -> re.Pattern:
 
 
 def sub_outside_commands(pattern: re.Pattern, repl: str, text: str) -> str:
-    """Substitute on every line except `open`/`namespace`/`end`/... command lines."""
-    return "\n".join(ln if COMMAND_LINE.match(ln) else pattern.sub(repl, ln) for ln in text.split("\n"))
+    """Substitute code tokens except command lines; preserve literals and comments."""
+    result, command_line = [], False
+    for kind, part in _source_parts(text):
+        for line in part.splitlines(keepends=True):
+            command_line = command_line or bool(COMMAND_LINE.match(line))
+            result.append(pattern.sub(repl, line) if kind == "code" and not command_line else line)
+            if line.endswith("\n"):
+                command_line = False
+    return "".join(result)
 
 
 def short_names(prefix: str, taken: set[str]):
@@ -117,6 +207,8 @@ def rename_own(src: str, recs: list[dict], roots: list[str], keep_names: set[str
     by_name = {r["n"]: r for r in recs}
     protected = {c for x in roots for c in x.split(".")} | set(keep_names)
     protected |= {c for x in roots for t in by_name.get(x, {}).get("t", []) for c in t.split(".")}
+    protected |= {token for kind, part in _source_parts(src) if kind == "literal"
+                  for token in re.findall(r"[\w']+", part)}
     taken = set(re.findall(r"[\w']+", src))
     fresh = short_names("zq", taken)
     for n in own:
@@ -130,7 +222,12 @@ def rename_own(src: str, recs: list[dict], roots: list[str], keep_names: set[str
 def alias_outside(src: str, recs: list[dict]) -> str:
     module = {r["n"] for r in recs}
     used = {d for r in recs for d in r["d"]} - module
-    head_end = max((i for i, ln in enumerate(src.split("\n")) if IMPORT.match(ln)), default=-1) + 1
+    # Mask literal/comment contents when locating the real import header. An
+    # import example inside a multiline string must not receive inserted opens.
+    code = "".join(part if kind == "code" else
+                   "".join("\n" if char == "\n" else " " for char in part)
+                   for kind, part in _source_parts(src))
+    head_end = max((i for i, ln in enumerate(code.split("\n")) if IMPORT.match(ln)), default=-1) + 1
     lines = src.split("\n")
     header, body = lines[:head_end], "\n".join(lines[head_end:])
     taken = set(re.findall(r"[\w']+", src))
@@ -141,7 +238,7 @@ def alias_outside(src: str, recs: list[dict]) -> str:
         if not ns or last in KEYWORDS or not all(IDENT.fullmatch(c) and c not in KEYWORDS for c in full.split(".")):
             continue
         pat = token_re(full)
-        hits = sum(len(pat.findall(ln)) for ln in body.split("\n") if not COMMAND_LINE.match(ln))
+        hits = sub_outside_commands(pat, "\x00HIT\x00", body).count("\x00HIT\x00")
         alias = f"yq{len(groups)}"  # length estimate only
         if hits and hits * (len(full) - len(alias)) > len(last) + len(alias) + 4:
             new = next(fresh)

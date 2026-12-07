@@ -465,11 +465,13 @@ class DedupIndex:
         authors = cand.get("authors") if isinstance(cand.get("authors"), list) else []
         cand_surname = normalize_author_surname(authors[0], self.translit) if authors else ""
         cand_year = cand.get("year") if isinstance(cand.get("year"), int) else None
-        cand_title = normalize_title(cand.get("title") or "")
+        cand_titles = [normalize_title(t) for t in
+                       [cand.get("title") or ""] + list(cand.get("title_alt") or [])]
+        cand_titles = [t for t in cand_titles if t]
 
         best_sim = 0.0
         best_hit: dict[str, Any] | None = None
-        if cand_title:
+        if cand_titles:
             for existing in self.records:
                 if cand_year is not None and existing["year"] is not None:
                     if abs(cand_year - existing["year"]) > 3:
@@ -480,7 +482,7 @@ class DedupIndex:
                     or cand_surname == existing["first_surname"]
                 )
                 for etitle in existing["norm_titles"]:
-                    sim = trigram_cosine(cand_title, etitle)
+                    sim = max(trigram_cosine(title, etitle) for title in cand_titles)
                     if not author_compatible:
                         # Require stricter title match if first-author surname differs
                         sim *= 0.85

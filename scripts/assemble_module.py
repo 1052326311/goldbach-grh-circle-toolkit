@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 from pathlib import Path
+import re
 
 
 def _scan_header(text: str) -> tuple[list[str], str, str]:
@@ -21,7 +22,8 @@ def _scan_header(text: str) -> tuple[list[str], str, str]:
     dashes, block comments delimited by ``/-`` and ``-/`` (including
     nested blocks and doc comments), and import commands. Scanning stops at the
     first other token, even when it follows a block comment on the same line.
-    Import commands occupy the rest of their line. A leading UTF-8 BOM is ignored.
+    Each module in an import command is returned separately. Comments between
+    modules are preserved as header comments. A leading UTF-8 BOM is ignored.
     """
     text = normalize_lf(text)
     imports: list[str] = []
@@ -56,10 +58,35 @@ def _scan_header(text: str) -> tuple[list[str], str, str]:
             comments.append(text[start:i])
             continue
         if text.startswith("import", i) and (i + 6 == len(text) or text[i + 6].isspace()):
-            end = text.find("\n", i)
-            end = len(text) if end == -1 else end
-            imports.append(" ".join(text[i:end].split()))
-            i = end
+            i += 6
+            count = 0
+            while i < len(text) and text[i] != "\n":
+                if text[i].isspace():
+                    i += 1
+                elif text.startswith("--", i):
+                    break  # let the outer scanner preserve the comment
+                elif text.startswith("/-", i):
+                    start, depth = i, 1
+                    i += 2
+                    while i < len(text) and depth:
+                        if text.startswith("/-", i):
+                            depth, i = depth + 1, i + 2
+                        elif text.startswith("-/", i):
+                            depth, i = depth - 1, i + 2
+                        else:
+                            i += 1
+                    if depth:
+                        raise ValueError("Unterminated block comment in Lean file header")
+                    comments.append(text[start:i])
+                else:
+                    name = re.match(r"(?:«[^»]+»|[\w']+)(?:\.(?:«[^»]+»|[\w']+))*", text[i:])
+                    if name is None:
+                        raise ValueError("Unsupported Lean import syntax")
+                    imports.append("import " + name.group())
+                    count += 1
+                    i += name.end()
+            if not count:
+                raise ValueError("Expected a module name after import")
             continue
         break
     # Keep indentation when the first body token starts on its own line.

@@ -113,6 +113,7 @@ def _infer_filename(entry_id: str, src: dict[str, Any]) -> str:
 def download_source(entry_id: str, src: dict[str, Any], out_dir: Path, timeout: int = 30) -> dict[str, Any]:
     url = str(src["url"])
     expected_sha = src.get("sha256")
+    expected_sha = expected_sha.strip().lower() if isinstance(expected_sha, str) else ""
     target_dir = out_dir / entry_id
     target_dir.mkdir(parents=True, exist_ok=True)
     dest = target_dir / _infer_filename(entry_id, src)
@@ -121,10 +122,10 @@ def download_source(entry_id: str, src: dict[str, Any], out_dir: Path, timeout: 
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = resp.read()
     actual_sha = _sha256_bytes(data)
-    if isinstance(expected_sha, str) and expected_sha.strip():
-        if actual_sha.lower() != expected_sha.strip().lower():
+    if expected_sha:
+        if actual_sha.lower() != expected_sha:
             raise ValueError(
-                f"SHA-256 mismatch for {entry_id}: expected {expected_sha.strip().lower()}, got {actual_sha}"
+                f"SHA-256 mismatch for {entry_id}: expected {expected_sha}, got {actual_sha}"
             )
     dest.write_bytes(data)
     manifest = {

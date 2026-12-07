@@ -29,6 +29,8 @@ import re
 import sys
 from pathlib import Path
 
+from assemble_module import _scan_header
+
 IMPORT = re.compile(r"^import\s+(\S+)\s*$")
 OPENER = re.compile(r"^(?:noncomputable\s+)?(?:section|namespace|mutual)\b")
 CLOSER = re.compile(r"^end\b")
@@ -36,11 +38,11 @@ PRIVATE = re.compile(r"\bprivate\s+(?:noncomputable\s+)?(?:theorem|lemma|def|abb
 
 
 def split_header(text: str) -> tuple[list[str], str]:
-    """Return (imported modules, body) — the header is everything up to the last `import` line."""
-    lines = text.replace("\r\n", "\n").split("\n")
-    last = max((i for i, ln in enumerate(lines) if IMPORT.match(ln)), default=-1)
-    mods = [IMPORT.match(ln).group(1) for ln in lines[: last + 1] if IMPORT.match(ln)]
-    return mods, "\n".join(lines[last + 1:])
+    """Read only the leading header, retaining comments and the entire body."""
+    imports, comments, body = _scan_header(text)
+    return [line.removeprefix("import ") for line in imports], "\n".join(
+        part for part in (comments, body) if part
+    )
 
 
 def open_scopes(body: str) -> int:
