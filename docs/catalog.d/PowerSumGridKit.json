@@ -1,0 +1,22 @@
+{
+  "id": "PowerSumGridKit",
+  "kind": "lean",
+  "stage": "polynomial",
+  "summary": "Finite real power sums: Lipschitz control, nearest-grid certificates and cancellation-aware grouped error budgets on [0,1].",
+  "path": "lean/GoldbachCircleToolkit/PowerSumGridKit.lean",
+  "symbols": [
+    "powerSum_sub_le",
+    "nearest_grid_point",
+    "powerSum_bound_of_grid",
+    "grouped_slopeBudget_le",
+    "powerSum_bound_of_grouped_grid",
+    "powerSum_lt_of_grouped_grid"
+  ],
+  "references": [
+    "docs/attribution.d/PowerSumGridKit.md"
+  ],
+  "import": "GoldbachCircleToolkit.PowerSumGridKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
