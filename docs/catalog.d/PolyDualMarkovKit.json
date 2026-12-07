@@ -1,0 +1,19 @@
+{
+  "id": "PolyDualMarkovKit",
+  "kind": "lean",
+  "stage": "polynomial",
+  "summary": "Node duality for the functional P ↦ P'(0) on polynomials of degree at most K, and attainability of the sharp K^2 Markov barrier by a rescaled Chebyshev polynomial.",
+  "path": "lean/GoldbachCircleToolkit/PolyDualMarkovKit.lean",
+  "symbols": [
+    "PolyDualMarkov.exists_coeffs_derivative_eval_zero",
+    "PolyDualMarkov.exists_markov_barrier_poly"
+  ],
+  "import": "GoldbachCircleToolkit.PolyDualMarkovKit",
+  "imports": [
+    "Mathlib",
+    "GoldbachCircleToolkit.ChebyshevOperatorKit"
+  ],
+  "references": [
+    "docs/attribution.d/PolyDualMarkovKit.md"
+  ]
+}
