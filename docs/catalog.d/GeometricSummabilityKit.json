@@ -1,0 +1,20 @@
+{
+  "id": "GeometricSummabilityKit",
+  "kind": "lean",
+  "stage": "explicit-bounds",
+  "summary": "几何支配 |a n| ≤ C·l^n（0 ≤ l < 1）下 p 次方级数 ∑|a n|^p 对任意 p > 0 的可和性，附显式尾界 ∑' |a n|^p ≤ C^p/(1 − l^p)，以及把支配写成存在量词形式的一般推论。",
+  "path": "lean/GoldbachCircleToolkit/GeometricSummabilityKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.GeometricSummability.summable_abs_rpow_of_geometric_bound",
+    "GoldbachCircleToolkit.GeometricSummability.tsum_abs_rpow_le",
+    "GoldbachCircleToolkit.GeometricSummability.summable_abs_rpow_of_exists_geometric_bound"
+  ],
+  "references": [
+    "docs/attribution.d/GeometricSummabilityKit.md",
+    "lean/Examples/GeometricSummabilityKitDemo.lean"
+  ],
+  "import": "GoldbachCircleToolkit.GeometricSummabilityKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
