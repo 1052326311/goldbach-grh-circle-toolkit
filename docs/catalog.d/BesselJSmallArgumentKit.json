@@ -1,0 +1,24 @@
+{
+  "id": "BesselJSmallArgumentKit",
+  "kind": "lean",
+  "stage": "harmonic",
+  "summary": "固定复阶 Bessel J 的归一化解析因子、任意阶小参数展开与余项估计",
+  "path": "lean/GoldbachCircleToolkit/BesselJSmallArgumentKit.lean",
+  "symbols": [
+    "normalizedBesselJ",
+    "analyticAt_normalizedBesselJ",
+    "besselJ_eq_cpow_mul_normalizedBesselJ",
+    "normalizedBesselJ_zero",
+    "normalizedBesselJ_sub_sum_isBigO",
+    "besselJ_sub_sum_isBigO_nhdsGT_zero"
+  ],
+  "references": [
+    "docs/attribution.d/BesselJSmallArgumentKit.md",
+    "docs/BESSEL_KUZNETSOV_DI.md"
+  ],
+  "import": "GoldbachCircleToolkit.BesselJSmallArgumentKit",
+  "imports": [
+    "Mathlib.Analysis.SpecialFunctions.Bessel",
+    "Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics"
+  ]
+}
