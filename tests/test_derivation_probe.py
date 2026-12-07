@@ -662,5 +662,231 @@ class BehindMainTests(unittest.TestCase):
         self.assertEqual(main_mods & set(sb2.calls), set())  # main's kits came from the store
 
 
+ENERGY_KIT = """import Mathlib
+
+namespace GoldbachCircleToolkit.Energy
+
+/-- A sum of squares is nonnegative. -/
+theorem sum_sq_nonneg (s : Finset ℕ) (f : ℕ → ℝ) : 0 ≤ ∑ x ∈ s, f x ^ 2 := by
+  apply Finset.sum_nonneg
+  intro x _
+  positivity
+
+theorem other_fact (n : ℕ) : n ≤ n + 1 := by
+  omega
+
+end GoldbachCircleToolkit.Energy
+"""
+
+USES_ENERGY = """import GoldbachCircleToolkit.EnergyKit
+
+namespace GoldbachCircleToolkit.UsesEnergy
+
+theorem via (s : Finset ℕ) (f : ℕ → ℝ) : 0 ≤ ∑ x ∈ s, f x ^ 2 := Energy.sum_sq_nonneg s f
+
+end GoldbachCircleToolkit.UsesEnergy
+"""
+
+WEIGHTED_KIT = """import Mathlib
+import GoldbachCircleToolkit.UsesEnergyKit
+
+namespace GoldbachCircleToolkit.Weighted
+
+/-- A weighted sum of squares with nonnegative weights is nonnegative. -/
+theorem weighted_sum_sq_nonneg (s : Finset ℕ) (w f : ℕ → ℝ) (hw : ∀ x, 0 ≤ w x) :
+    0 ≤ ∑ x ∈ s, w x * f x ^ 2 := by
+  apply Finset.sum_nonneg
+  intro x _
+  have := hw x
+  positivity
+
+end GoldbachCircleToolkit.Weighted
+"""
+
+
+class ReverseTests(unittest.TestCase):
+    """A pull request whose new theorem generalises a main theorem: does main's follow from it?"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        t = Path(cls.tmp.name)
+        cls.base, cls.head, cls.out = t / "base", t / "head", t / "probe"
+        K = "lean/GoldbachCircleToolkit/"
+        files = {K + "EnergyKit.lean": ENERGY_KIT, K + "UsesEnergyKit.lean": USES_ENERGY}
+        write_tree(cls.base, files)
+        write_tree(cls.head, dict(files, **{K + "WeightedKit.lean": WEIGHTED_KIT}))
+        cls.man = D.prepare(cls.base, cls.head, out=cls.out, reverse=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_flagged_pairs_get_reverse_tasks(self):
+        W, E = "GoldbachCircleToolkit.Weighted.", "GoldbachCircleToolkit.Energy."
+        self.assertEqual([t["id"] for t in self.man["tasks"]], ["T1", "R1", "R2"])
+        r1, r2 = self.man["tasks"][1:]
+        self.assertEqual((r1["kind"], r1["target"], r1["uses"], r1["strip_main"]),
+                         ("reverse", E + "sum_sq_nonneg", W + "weighted_sum_sq_nonneg", E + "sum_sq_nonneg"))
+        self.assertEqual(r1["module"], "GoldbachCircleToolkit.EnergyKit")
+        self.assertEqual(r1["allowed"], [W + "weighted_sum_sq_nonneg"])
+        self.assertEqual(r1["main_proof_lines"], 4)
+        self.assertGreaterEqual(r1["score"], D.L.DUP_FLAG)
+        # the second flagged pair: main's importer restates the theorem
+        self.assertEqual((r2["target"], r2["module"]), ("GoldbachCircleToolkit.UsesEnergy.via",
+                                                        "GoldbachCircleToolkit.UsesEnergyKit"))
+        self.assertLessEqual(r2["score"], r1["score"])
+        task = (self.out / "tasks" / "R1.md").read_text(encoding="utf-8")
+        self.assertIn("The proof must use `" + W + "weighted_sum_sq_nonneg`", task)
+        self.assertIn("main's own proof of the theorem is replaced by `sorry`", task)
+        self.assertIn("Write `probe_R1` with main's statement", task)
+        brief = (self.out / "BRIEF.md").read_text(encoding="utf-8")
+        self.assertIn("For each task (T1) try", brief)
+        self.assertIn("Reverse tasks (R1, R2) ask the other way round", brief)
+        self.assertIn("the reverse task is that try", brief)
+        plain = D.prepare(self.base, self.head, out=Path(self.tmp.name) / "plain")
+        self.assertEqual([t["id"] for t in plain["tasks"]], ["T1"])
+        plain_brief = (Path(self.tmp.name) / "plain" / "BRIEF.md").read_text(encoding="utf-8")
+        self.assertNotIn("Reverse tasks", plain_brief)
+        self.assertNotIn("the reverse task is that try", plain_brief)
+
+    def test_no_reverse_task_when_the_pull_requests_proof_cites_mains_theorem(self):
+        K = "lean/GoldbachCircleToolkit/"
+        double = ("import GoldbachCircleToolkit.EnergyKit\n\nnamespace GoldbachCircleToolkit.Double\n\n"
+                  "/-- Twice a sum of squares is nonnegative. -/\n"
+                  "theorem two_sum_sq_nonneg (s : Finset ℕ) (f : ℕ → ℝ) : 0 ≤ 2 * ∑ x ∈ s, f x ^ 2 := by\n"
+                  "  have := Energy.sum_sq_nonneg s f\n  positivity\n\nend GoldbachCircleToolkit.Double\n")
+        head = Path(self.tmp.name) / "head-c"
+        shutil.copytree(self.head, head)
+        write_tree(head, {K + "DoubleKit.lean": double})
+        out = Path(self.tmp.name) / "probe-c"
+        man = D.prepare(self.base, head, [K + "DoubleKit.lean"], out=out, reverse=True)
+        pairs = [(t["target"], t["uses"]) for t in man["tasks"] if t.get("kind") == "reverse"]
+        self.assertNotIn(("GoldbachCircleToolkit.Energy.sum_sq_nonneg", "GoldbachCircleToolkit.Double.two_sum_sq_nonneg"),
+                         pairs)
+        self.assertEqual(man["reverse_circular"], [["GoldbachCircleToolkit.Energy.sum_sq_nonneg",
+                                                    "GoldbachCircleToolkit.Double.two_sum_sq_nonneg"]])
+        md = D.render_markdown({"rows": [], "reverse_circular": man["reverse_circular"]})
+        self.assertIn("so deriving it would be circular): `sum_sq_nonneg` from `two_sum_sq_nonneg`.", md)
+
+    def _build(self, out, sb, **kw):
+        lake = Path(self.tmp.name) / "lake"
+        lake.mkdir(exist_ok=True)
+        cfg = {"lean": "lean", "prefix": str(lake), "lean_project": str(lake), "mathlib_path": "", "sandbox": "x"}
+        real = D.LeanEnv.configure, D.LeanEnv.sandbox
+        D.LeanEnv.configure = classmethod(lambda cls, *a, **k: dict(cfg))
+        D.LeanEnv.sandbox = lambda self, work, extra_reads=(): sb
+        try:
+            return D.build(out, lake, log=lambda s: None, jobs=2, **kw)
+        finally:
+            D.LeanEnv.configure, D.LeanEnv.sandbox = real
+
+    def test_the_build_strips_mains_theorem_only(self):
+        out = Path(self.tmp.name) / "probe-b"
+        shutil.copytree(self.out, out)
+        sb = FakeSandbox()
+        man = self._build(out, sb, tasks=["R1"])
+        r1 = man["tasks"][1]
+        self.assertEqual(r1["variant"], "GoldbachCircleToolkit.Weighted.weighted_sum_sq_nonneg"
+                                        " -GoldbachCircleToolkit.Energy.sum_sq_nonneg")
+        v = Path(r1["build"])
+        src = v / "src" / "lean" / "GoldbachCircleToolkit"
+        energy = (src / "EnergyKit.lean").read_text(encoding="utf-8")
+        self.assertIn("0 ≤ ∑ x ∈ s, f x ^ 2 := sorry", energy)
+        self.assertIn("theorem other_fact (n : ℕ) : n ≤ n + 1 := by\n  omega", energy)
+        self.assertIn("apply Finset.sum_nonneg", (src / "WeightedKit.lean").read_text(encoding="utf-8"))
+        # main's importer is compiled again, from main's source: Lean records a theorem's axioms
+        # when its module is compiled, so a copy compiled against main's proof would hide the sorry
+        self.assertEqual((src / "UsesEnergyKit.lean").read_text(encoding="utf-8"), USES_ENERGY)
+        calls = sb.calls[sb.calls.index("UsesEnergyKit") + 1:]  # after main's own kits
+        self.assertEqual(calls, ["EnergyKit", "UsesEnergyKit", "WeightedKit"])
+        for m in ("EnergyKit", "UsesEnergyKit"):
+            main_olean = out / "build" / "main" / "GoldbachCircleToolkit" / f"{m}.olean"
+            self.assertTrue(main_olean.is_file())  # main's own copies are untouched
+            self.assertFalse(os.path.samefile(main_olean, v / "GoldbachCircleToolkit" / f"{m}.olean"))
+        # R2's theorem sits in the importer, which nothing on main imports: only it is compiled again
+        sb2 = FakeSandbox()
+        man = self._build(out, sb2, tasks=["R2"])
+        self.assertEqual(sb2.calls, ["UsesEnergyKit", "WeightedKit"])  # main's kits came from this probe's store
+        v2 = Path(man["tasks"][2]["build"])
+        self.assertNotEqual(v2, v)
+        uses = (v2 / "src" / "lean" / "GoldbachCircleToolkit" / "UsesEnergyKit.lean").read_text(encoding="utf-8")
+        self.assertIn("f x ^ 2 := sorry", uses)
+        self.assertEqual(man["tasks"][1]["build"], str(v))  # R1's build is kept
+
+    def test_kits_from_an_earlier_build_that_import_the_stripped_module_are_compiled_again(self):
+        # the pull request's kit imports only Mathlib, so R1 alone never needs `UsesEnergyKit`;
+        # but T1 (built first) shortlists `via`, which leaves main's `UsesEnergyKit` in
+        # build/main, compiled against main's real proof, and every variant links build/main
+        K = "lean/GoldbachCircleToolkit/"
+        head = Path(self.tmp.name) / "head-s"
+        shutil.copytree(self.head, head)
+        write_tree(head, {K + "WeightedKit.lean": WEIGHTED_KIT.replace("import GoldbachCircleToolkit.UsesEnergyKit\n", "")})
+        out = Path(self.tmp.name) / "probe-s"
+        man = D.prepare(self.base, head, out=out, reverse=True)
+        r1 = next(t for t in man["tasks"] if t["id"] == "R1")
+        self.assertEqual(r1["target"], "GoldbachCircleToolkit.Energy.sum_sq_nonneg")
+        self.assertIn("GoldbachCircleToolkit.UsesEnergyKit", {c["module"] for c in man["tasks"][0]["shortlist"]})
+        self._build(out, FakeSandbox(), tasks=["T1"])
+        main_dir = out / "build" / "main" / "GoldbachCircleToolkit"
+        self.assertTrue((main_dir / "UsesEnergyKit.olean").is_file())
+        sb = FakeSandbox()
+        man = self._build(out, sb, tasks=["R1"])
+        self.assertEqual(sorted(sb.calls), ["EnergyKit", "UsesEnergyKit", "WeightedKit"])
+        self.assertLess(sb.calls.index("EnergyKit"), sb.calls.index("UsesEnergyKit"))
+        v = Path(next(t for t in man["tasks"] if t["id"] == "R1")["build"])
+        self.assertFalse(os.path.samefile(main_dir / "UsesEnergyKit.olean", v / "GoldbachCircleToolkit" / "UsesEnergyKit.olean"))
+
+    def test_a_theorem_that_cannot_be_stripped_is_not_checked(self):
+        out = Path(self.tmp.name) / "probe-x"
+        shutil.copytree(self.out, out)
+        man = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+        man["tasks"][1]["strip_main"] = "GoldbachCircleToolkit.Energy.gone"
+        (out / "manifest.json").write_text(json.dumps(man), encoding="utf-8")
+        sb = FakeSandbox()
+        man = self._build(out, sb, tasks=["R1"])
+        (key, v), = man["variants"].items()
+        self.assertIn("could not replace main's proof of GoldbachCircleToolkit.Energy.gone", v["errors"]["GoldbachCircleToolkit.EnergyKit"])
+        self.assertNotIn("WeightedKit", sb.calls)
+        f = out / "work" / "R1.lean"
+        f.write_text("theorem probe_R1 : True := trivial\n", encoding="utf-8")
+        res = D.run_attempt(out, "R1", f, man=man)
+        self.assertTrue(res["status"].startswith("not checked: main's `GoldbachCircleToolkit.EnergyKit` did not build"))
+
+    def test_verify_requires_the_pull_requests_theorem(self):
+        W = "GoldbachCircleToolkit.Weighted.weighted_sum_sq_nonneg"
+        out = Path(self.tmp.name) / "probe-v"
+        shutil.copytree(self.out, out)
+        man = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+        man["lean"] = {}
+        rows = {}
+        for case, used, status in (("uses", [W, "GoldbachCircleToolkit.Energy.other_fact"], "ok"),
+                                   ("ignores", ["GoldbachCircleToolkit.Energy.other_fact"], "ok"),
+                                   ("cheats", None, "uses main's own theorem, or a pull request theorem the task "
+                                                    "forbids (sorryAx)")):
+            man["tasks"][1]["build"] = str(out)
+            (out / "proofs" / "R1.lean").write_text(
+                "import GoldbachCircleToolkit.WeightedKit\n\ntheorem probe_R1 : True := by\n  trivial\n", encoding="utf-8")
+            real = D.run_attempt
+            D.run_attempt = lambda *a, **k: {"status": status, "used": used, "type_consts": [],
+                                             "errors": [], "static": []}
+            try:
+                rep = D.verify(out, man=man)
+            finally:
+                D.run_attempt = real
+            rows[case] = next(r for r in rep["rows"] if r["task"] == "R1")
+        self.assertEqual(rows["uses"]["result"], "follows from the pull request's theorem")
+        self.assertEqual(rows["ignores"]["result"], "rejected: the proof does not use the pull request's theorem")
+        self.assertTrue(rows["cheats"]["result"].startswith("rejected: uses main's own theorem"))
+        md = D.render_markdown({**rep, "rows": [rows["uses"], rows["ignores"]]})
+        self.assertNotIn("| task | theorem |", md)  # no forward rows: no forward table
+        self.assertIn("Reverse tasks: does main's flagged theorem follow from the pull request's?", md)
+        self.assertIn("| R1 | `sum_sq_nonneg` | `weighted_sum_sq_nonneg` |", md)
+        self.assertIn("| 2 (4) |", md)
+        self.assertIn("<details><summary>R1 `sum_sq_nonneg`: proof</summary>", md)
+        self.assertEqual(D.classify_run({"errors": [], "rc": 0, "axioms": ["sorryAx"]}, True, reverse=True),
+                         "uses main's own theorem, or a pull request theorem the task forbids (sorryAx)")
+
+
 if __name__ == "__main__":
     unittest.main()
