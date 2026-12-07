@@ -1,0 +1,26 @@
+{
+  "id": "IntMultiplicativeSignFlipKit",
+  "kind": "lean",
+  "stage": "polynomial",
+  "summary": "ℤ 乘法幺半群的一个非平凡自同构：当 2-adic 指数为奇时取负（n ↦ n·(−1)^v₂(n)）；它是乘性的、对合的、保持 |·|，且把 2 送到 −2 因而不是恒等映射，也不保加法。",
+  "path": "lean/GoldbachCircleToolkit/IntMultiplicativeSignFlipKit.lean",
+  "symbols": [
+    "GoldbachCircleToolkit.IntMultiplicativeSignFlip.signFlip",
+    "GoldbachCircleToolkit.IntMultiplicativeSignFlip.signFlip_abs",
+    "GoldbachCircleToolkit.IntMultiplicativeSignFlip.signFlip_one",
+    "GoldbachCircleToolkit.IntMultiplicativeSignFlip.signFlip_two",
+    "GoldbachCircleToolkit.IntMultiplicativeSignFlip.signFlip_mul",
+    "GoldbachCircleToolkit.IntMultiplicativeSignFlip.signFlip_natAbs",
+    "GoldbachCircleToolkit.IntMultiplicativeSignFlip.signFlip_involutive",
+    "GoldbachCircleToolkit.IntMultiplicativeSignFlip.signFlipEquiv",
+    "GoldbachCircleToolkit.IntMultiplicativeSignFlip.signFlip_not_identity_and_not_additive"
+  ],
+  "references": [
+    "docs/attribution.d/IntMultiplicativeSignFlipKit.md",
+    "lean/Examples/IntMultiplicativeSignFlipKitDemo.lean"
+  ],
+  "import": "GoldbachCircleToolkit.IntMultiplicativeSignFlipKit",
+  "imports": [
+    "Mathlib"
+  ]
+}
