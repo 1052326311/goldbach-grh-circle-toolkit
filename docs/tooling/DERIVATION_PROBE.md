@@ -11,6 +11,8 @@ Adding signals for each miss would never end. `scripts/derivation_probe.py` asks
 2. **A proof attempt, by whatever agent the reviewer runs** (any model, or a person). The agent tries to prove the theorem in Lean using at least one main theorem.
 3. **A mechanical check.** `verify` recompiles every claimed proof in a sandbox and checks it, so the agent does not have to be trusted.
 
+With `--reverse`, it also asks the question the other way round: does main's flagged theorem follow from the pull request's? See [Reverse tasks](#reverse-tasks).
+
 The tool never calls a model and never posts anything. It is a reviewer-side tool, not part of CI.
 
 ## In a review
@@ -18,11 +20,11 @@ The tool never calls a model and never posts anything. It is a reviewer-side too
 | step | who | what |
 |---|---|---|
 | 0 | reviewer, optional | `warm` the shared cache from main before a batch where you expect several probes. Otherwise the first `build` after main moves compiles the changed kits itself. A scheduled `warm` mostly prepares for probes that never happen: about 13 minutes of Lean at `--jobs 1` |
-| 1 | reviewer | pick the targets: theorems the related-results check flags (`--flagged-only`) or ones the reviewer suspects (`--targets`); then `prepare` against a main checkout: task files and `BRIEF.md` |
+| 1 | reviewer | pick the targets: theorems the related-results check flags (`--flagged-only`) or ones the reviewer suspects (`--targets`); then `prepare` against a main checkout: task files and `BRIEF.md`. Add `--reverse` when a flagged theorem may generalise main's |
 | 2 | reviewer | `build` the tasks: main's shortlisted kits (from the cache) and the pull request's modules, in the sandbox. `--tasks` builds only some of them |
 | 3 | the reviewer's agent | reads `BRIEF.md`, works through the tasks with `run` (sandboxed), writes `proofs/<ID>.lean`, or `proofs/<ID>.txt` with a reason when it gives up |
 | 4 | reviewer | `verify --md`; the table and the proofs go into the review |
-| 5 | reviewer | for each derived theorem: is it a specialisation of a main theorem, a re-proof of a main lemma inside the pull request, or ordinary reuse of a general lemma? A fourth case does not show as a derivation: the pull request **generalises** a main theorem, which then follows from the new one (#381 dropped a hypothesis of two flagged main theorems). For flagged theorems the agent reports which way the relation runs, in `proofs/<ID>.txt` and its report. Ask for a bridge, a proof via the main theorem, or main's theorem as a corollary of the new one, where it helps (as in #179 and #182). |
+| 5 | reviewer | for each derived theorem: is it a specialisation of a main theorem, a re-proof of a main lemma inside the pull request, or ordinary reuse of a general lemma? A fourth case does not show as a derivation: the pull request **generalises** a main theorem, which then follows from the new one (#381 dropped a hypothesis of two flagged main theorems). For flagged theorems the agent reports which way the relation runs, in `proofs/<ID>.txt` and its report, and `--reverse` checks it mechanically ([reverse tasks](#reverse-tasks)). Ask for a bridge, a proof via the main theorem, or main's theorem as a corollary of the new one, where it helps (as in #179 and #182). |
 
 The run costs tokens, so it is worth claiming on the review bus before starting, so that two reviewers don't both pay. Nothing here blocks a merge.
 
@@ -50,6 +52,7 @@ python3 scripts/derivation_probe.py verify ../probe-123 --md
 - `prepare` options:
   - `--targets NAME,...`: tasks only for these theorems (full or short names). A named target is probed whatever its proof length and the task cap.
   - `--flagged-only`: tasks only for the theorems the related-results check flags (score 0.45 or more). With `--targets`, either kind.
+  - `--reverse`: also reverse tasks R1, R2, …, described [below](#reverse-tasks).
   - `--top N` (per channel, default 20);
   - `--max-tasks N` (default 20);
   - `--min-proof-lines N`: theorems the pull request proves in fewer lines are not probed (default 4: membership and `rfl` lemmas);
@@ -102,6 +105,36 @@ The report lists, per theorem:
 - the main theorems used;
 - the proof's length against the pull request's own proof, plus the lines of any helpers the attempt declares;
 - the proof itself, in a collapsed block.
+
+## Reverse tasks
+
+A forward task asks whether the pull request's theorem follows from main. That misses the opposite case: the pull request proves something more general than a theorem main already has. In #381 that was the real finding, and the agent made it by judgement.
+
+`prepare --reverse` adds tasks R1, R2, … that make it a check. For each selected theorem that the related-results check flags, each of its two best flagged main theorems (score 0.45 or more) gets a task: **prove main's theorem from the pull request's.** The task file shows both statements and the score. Reverse tasks do not depend on the pull request's proof length, so `--min-proof-lines` does not apply to them.
+
+A pair gets no task when the pull request's own proof, or a lemma it uses, cites main's theorem: deriving main's theorem from it would be circular. The report lists such pairs. If the pull request's theorem depends on main's only through other main theorems, the text can't show it, and every attempt shows `sorryAx`. The task file tells the agent to stop and say so.
+
+- **The build.** In the task's build, main's own proof of the theorem is replaced by `sorry`. So is every pull request theorem except the one the task names and the lemmas its proof uses. Citing main's theorem, or a main theorem whose proof goes through it, then shows up as `sorryAx`.
+  - The main module that holds the theorem is compiled again, and so is every main kit that imports it, from main's sources. That includes kits an earlier `build --tasks` left in the probe's `build/main` for another task, because every task's build links them all. This is necessary: Lean records each declaration's axioms when its module is compiled, and `#print axioms` reads that record for an imported declaration. A kit compiled against main's own proof would report a theorem that goes through main's theorem as free of `sorryAx`. The first real Lean run of this feature caught exactly that (below).
+  - So a reverse task on a low-level kit costs a rebuild of the kits above it, like a pull request that changes such a kit.
+  - If the tool cannot replace main's proof (see [Limits](#limits)), it builds nothing for the task, and `run` and `verify` report it as not checked.
+- **The check.** `verify` runs checks 1–4 above, with main's theorem as the target: `example : type_of% @MainTheorem := @probe_R1`. Instead of check 5, the pull request's theorem must be among the constants Lean lists for the proof.
+  - The result is "follows from the pull request's theorem" or "rejected".
+  - Reverse tasks get their own table in the report, with main's own proof length for comparison.
+
+A derivation shows that main's theorem is a special case of the pull request's, or the same statement. The reviewer can then ask for main's theorem to become a corollary, or for a bridge lemma.
+
+**Real Lean run (2026-12-07)**, on a test pull request written for the purpose. Main has `sum_sq_nonneg` and a kit `UsesEnergyKit` whose `via` restates it. The pull request adds a weighted version.
+- `prepare --reverse`: R1 (`sum_sq_nonneg`, score 0.94) and R2 (`via`, 0.75).
+- `build --tasks R1,R2`: five module compiles in 90 s at `--jobs 1`.
+- R1:
+  - a 3-line proof from the weighted theorem: follows;
+  - citing main's theorem: `sorryAx`;
+  - citing `via`: `sorryAx`. In the first run, before main's importers were compiled again, this attempt passed;
+  - a direct proof: rejected, it does not use the pull request's theorem;
+  - a direct proof plus an unused `have := …` of the pull request's theorem: passes (see [Limits](#limits)).
+- R2: main's `via` from main's `sum_sq_nonneg`: rejected, it does not use the pull request's theorem.
+- `run`: 15–60 s each.
 
 ## Measured (2026-12-06)
 
@@ -174,7 +207,7 @@ Changed since:
 - In a pull request that extends a main module, all of that module's theorems counted as the pull request's: 111 in #380, now 14. Main kits that import the changed module failed to compile; they are now compiled in each task's build.
 - `--targets`, `--flagged-only`, `--tasks`, `warm` and the memory-aware `--jobs` cut the waiting.
 
-Not done: a reverse task, checking whether main's flagged theorem follows from the pull request's. In #381 that was the real finding, made by the agent's judgement.
+A reverse task (`--reverse`) now checks whether main's flagged theorem follows from the pull request's. In #381 that was the real finding, made by the agent's judgement.
 
 ## Cost
 
@@ -187,7 +220,7 @@ Not done: a reverse task, checking whether main's flagged theorem follows from t
 ## Limits
 
 - **Small sample:** 5 positives, all found by reviewers first, and 3 controls.
-- **"Essential use" is not checked mechanically.** `verify` checks that a main theorem is used and named, and the reader judges whether it does the work.
+- **"Essential use" is not checked mechanically.** `verify` checks that a main theorem is used and named, and the reader judges whether it does the work. The same holds for reverse tasks: a proof can bring in the pull request's theorem in a step that does nothing, when main's theorem follows without it. The task file asks the agent not to do this, and the report shows every proof.
 - **Dot notation is read from text.** A token like `h.lemma` counts when its head looks like a local variable: a lowercase start, or a single letter like `P`. A capitalised head like `Units` or `Nat` is read as a namespace. Text matching only finds candidates: in `verify`, Lean's own list decides what is used. For the allowed set in `prepare`, a wrong match only allows one more lemma.
 - **A theorem with neither `:=` nor `| pattern =>` alternatives** can't have its proof replaced. `build` lists any such theorem, and a proof that uses one is not caught by `sorryAx`.
 - **`TwistedPrimeSumGRH` can't be built from a toolkit checkout.** It imports `Conjectures.Goldbach.GmSmoothedExplicitFormula` from goldbach-proofs, which the toolkit doesn't have. `build` and `warm` list it as missing an import and don't try to compile it. Its theorems still appear on the shortlist, but a proof can't import them.
