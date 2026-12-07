@@ -1,0 +1,25 @@
+{
+  "id": "KuznetsovJDecayKit",
+  "kind": "lean",
+  "stage": "harmonic",
+  "summary": "虚阶 Bessel J 的 Gamma 归一化界与 Maass J 变换的紧区间谱参数衰减",
+  "path": "lean/GoldbachCircleToolkit/KuznetsovJDecayKit.lean",
+  "symbols": [
+    "sq_norm_Gamma_one_add_imaginary",
+    "norm_besselJ_imaginary_mul_norm_Gamma_le_exp",
+    "norm_besselJ_maass_difference_div_sinh_le",
+    "norm_maassJTransform_le_div_sqrt_spectral"
+  ],
+  "references": [
+    "docs/attribution.d/KuznetsovJDecayKit.md",
+    "docs/BESSEL_KUZNETSOV_DI.md"
+  ],
+  "import": "GoldbachCircleToolkit.KuznetsovJDecayKit",
+  "imports": [
+    "GoldbachCircleToolkit.KuznetsovBesselTransformsKit",
+    "Mathlib.Analysis.Real.Pi.Bounds",
+    "Mathlib.Analysis.SpecialFunctions.Bessel",
+    "Mathlib.Analysis.SpecialFunctions.Gamma.Beta",
+    "Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp"
+  ]
+}
