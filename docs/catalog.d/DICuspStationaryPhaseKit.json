@@ -1,0 +1,29 @@
+{
+  "id": "DICuspStationaryPhaseKit",
+  "kind": "lean",
+  "stage": "harmonic",
+  "summary": "DI cusp 第一行列式分支的受限 Kloosterman 表示，以及平方模数上按驻点类分解的精确公式",
+  "path": "lean/GoldbachCircleToolkit/DICuspStationaryPhaseKit.lean",
+  "symbols": [
+    "kloostermanPhase_add_squareZero",
+    "sum_kloostermanPhase_eq_zero_of_nonstationary",
+    "squareModulusShift",
+    "sum_kloostermanPhase_squareModulus_eq_zero",
+    "sum_squareModulus_eq_sum_orbits",
+    "restrictedKloosterman_square_eq_stationary",
+    "CuspParameters.localOverlap_dvd",
+    "CuspParameters.localAlphaSpec_iff_inverse_of_dvd_modulusOne",
+    "localCuspSum_eq_restrictedKloosterman_of_dvd_modulusOne"
+  ],
+  "references": [
+    "docs/attribution.d/DICuspStationaryPhaseKit.md",
+    "docs/BESSEL_KUZNETSOV_DI.md"
+  ],
+  "import": "GoldbachCircleToolkit.DICuspStationaryPhaseKit",
+  "imports": [
+    "GoldbachCircleToolkit.DICuspKloostermanKit",
+    "Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar",
+    "Mathlib.Logic.Equiv.Fin.Basic",
+    "Mathlib.Tactic.Ring"
+  ]
+}
