@@ -234,7 +234,8 @@ theorem root_card_coprime_mul {m n : ℕ} [NeZero m] [NeZero n] [NeZero (m*n)]
       _ ↔ e (x ^ 2) = e ((a : ZMod (m * n)) ^ 2) :=
         ⟨fun hx => congrArg (fun z => e z) hx, fun hx => e.injective hx⟩
       _ ↔ (e x).1 ∈ roots m a ∧ (e x).2 ∈ roots n a := by
-        simp only [mem_roots, map_pow, map_intCast, Prod.ext_iff] <;> simp [pow_two]
+        simp only [mem_roots, map_pow, map_intCast, Prod.ext_iff]
+        simp [pow_two]
       _ ↔ e x ∈ (roots m a).product (roots n a) := Finset.mem_product.symm
   have hmap : (roots (m * n) a).map e.toEquiv.toEmbedding =
       (roots m a).product (roots n a) := by
@@ -267,7 +268,10 @@ theorem root_card_odd_prime {p : ℕ} [NeZero p] (hp : p.Prime) (h2 : p ≠ 2) (
       · exact Or.inl (sub_eq_zero.mp h)
       · right
         linear_combination h
-    · rintro (h | h) <;> rw [h] <;> ring
+    · rintro (h | h)
+      · rw [h]
+      · rw [h]
+        ring
   have hs : roots p a = ({(a : ZMod p), -(a : ZMod p)} : Finset (ZMod p)) := by
     apply Finset.ext
     intro x
@@ -293,7 +297,7 @@ theorem root_card_odd_prime {p : ℕ} [NeZero p] (hp : p.Prime) (h2 : p ≠ 2) (
       intro h
       have hm : (2 : ZMod p) * (a : ZMod p) = 0 := by linear_combination h
       exact (mul_ne_zero ht (mt hz.mp hd)) hm
-    rw [if_neg hd]
+    rw [ite_eq_right hd]
     exact Finset.card_pair hne
 
 private theorem coprime_prod_id (p : ℕ) (s : Finset ℕ) :
@@ -326,7 +330,7 @@ private theorem root_card_finset (a : ℤ) (s : Finset ℕ) :
       exact ⟨fun _ => Finset.mem_univ _, fun _ => mem_roots.mpr (Subsingleton.elim _ _)⟩
     change (roots 1 a).card = _
     rw [hu]
-    simp [ZMod.card]
+    simp
   | @insert p s hps ih =>
     intro hs k inst hk
     rw [Finset.prod_insert hps] at hk
@@ -408,15 +412,8 @@ noncomputable def rootCard (n a : ℕ) : ℕ :=
     n ∣ a^2-x^2 ∧ x^2 ≤ a^2)).card
 
 private theorem castDvdNat (u v : ℕ) :
-    (u : ℤ) ∣ (v : ℤ) ↔ u ∣ v := by
-  first
-  | exact Int.natCast_dvd_natCast
-  | constructor
-    · rintro ⟨z, hz⟩
-      refine ⟨z.natAbs, ?_⟩
-      simpa [Int.natAbs_mul] using congrArg Int.natAbs hz
-    · rintro ⟨z, rfl⟩
-      exact ⟨(z : ℤ), by simp⟩
+    (u : ℤ) ∣ (v : ℤ) ↔ u ∣ v :=
+  Int.natCast_dvd_natCast
 
 private theorem flipDiff {n u v : ℤ} (h : n ∣ u - v) : n ∣ v - u := by
   obtain ⟨z, hz⟩ := h
@@ -458,10 +455,8 @@ private theorem whenZero {n a x : ℕ} (ha : n ∣ a^2) :
     exact dvd_sub hx hA
 
 private theorem cancelNatEq {c x y : ℕ} (hc : 0 < c) (h : c*x = c*y) :
-    x = y := by
-  first
-  | exact Nat.eq_of_mul_eq_mul_left hc h
-  | exact mul_left_cancel₀ (ne_of_gt hc) h
+    x = y :=
+  Nat.eq_of_mul_eq_mul_left hc h
 
 private theorem unmulLt {c x y : ℕ} (h : c*x < c*y) : x < y :=
   lt_of_not_ge (fun hn => (not_le_of_gt h) (Nat.mul_le_mul_left c hn))
@@ -481,7 +476,7 @@ private theorem baseDvdPow (p : ℕ) : ∀ e : ℕ, 0 < e → p ∣ p^e
 
 private theorem primeDvdSquare {p : ℕ} (hp : p.Prime) (x : ℕ) :
     p ∣ x^2 ↔ p ∣ x := by
-  rw [pow_two, hp.dvd_mul] <;> tauto
+  rw [pow_two, hp.dvd_mul, or_self]
 
 private theorem powDvdSquare (p : ℕ) (hp : p.Prime) :
     ∀ k x : ℕ, p^k ∣ x^2 ↔ p^((k+1)/2) ∣ x
@@ -544,7 +539,8 @@ theorem root_card_square_eq_zero (p k a : ℕ) (hp : p.Prime)
   have hn : p^k = c*b := by
     change p^k = p^((k+1)/2) * p^(k/2)
     rw [← pow_add]
-    congr 1 <;> omega
+    congr 1
+    omega
   have hh (x : ℕ) :
       (((p^k : ℕ) : ℤ) ∣ (x : ℤ)^2 - (a : ℤ)^2) ↔ c ∣ x :=
     (whenZero (x := x) ha).trans (powDvdSquare p hp k x)
@@ -556,6 +552,58 @@ theorem root_card_square_eq_zero (p k a : ℕ) (hp : p.Prime)
       · intro q
         exact ⟨fun _ => True.intro, fun _ => (hh _).mpr ⟨q, rfl⟩⟩
     _ = p^(k/2) := by simp [b]
+
+/-- The number of square roots of zero in `ZMod (p ^ k)` is `p ^ (k / 2)`. -/
+theorem card_zmod_squareRoots_zero {p k : ℕ} [NeZero (p ^ k)] (hp : p.Prime) :
+    (Finset.univ.filter (fun x : ZMod (p ^ k) => x ^ 2 = 0)).card = p ^ (k / 2) := by
+  classical
+  let N := p ^ k
+  let zroots := Finset.univ.filter (fun x : ZMod N => x ^ 2 = 0)
+  let nroots := (Finset.range N).filter (fun x : ℕ => N ∣ x ^ 2)
+  have hcount : zroots.card = nroots.card := by
+    apply Finset.card_bij (fun x _ => x.val)
+    · intro x hx
+      simp only [nroots, Finset.mem_filter, Finset.mem_range]
+      refine ⟨x.val_lt, ?_⟩
+      have hx' : ((x.val ^ 2 : ℕ) : ZMod N) = 0 := by
+        simpa only [Nat.cast_pow, ZMod.natCast_zmod_val] using (Finset.mem_filter.mp hx).2
+      exact (ZMod.natCast_eq_zero_iff _ _).mp hx'
+    · intro x hx y hy hxy
+      exact ZMod.val_injective N hxy
+    · intro x hx
+      obtain ⟨hxlt, hxdvd⟩ := Finset.mem_filter.mp hx
+      refine ⟨(x : ZMod N), ?_, ?_⟩
+      · simp only [zroots, Finset.mem_filter, Finset.mem_univ, true_and]
+        have hx' : ((x ^ 2 : ℕ) : ZMod N) = 0 :=
+          (ZMod.natCast_eq_zero_iff _ _).mpr hxdvd
+        change (x : ZMod N) ^ 2 = 0
+        rw [← Nat.cast_pow]
+        exact hx'
+      · exact ZMod.val_natCast_of_lt (Finset.mem_range.mp hxlt)
+  have hrootCard : rootCard N 0 = p ^ (k / 2) := by
+    dsimp [N]
+    apply root_card_square_eq_zero p k 0 hp
+    simp
+  have hnat : rootCard N 0 = nroots.card := by
+    dsimp [rootCard, nroots]
+    congr 1
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_range]
+    constructor
+    · rintro ⟨hxlt, hroot⟩
+      refine ⟨hxlt, ?_⟩
+      rcases hroot with ⟨hd, _⟩ | ⟨_, hxle⟩
+      · simpa using hd
+      · have hx2 : x * x = 0 := by
+          simpa only [pow_two] using Nat.eq_zero_of_le_zero hxle
+        have hx : x = 0 := (Nat.mul_eq_zero.mp hx2).elim id id
+        simp [hx]
+    · intro hd
+      refine ⟨hd.1, Or.inl ⟨by simpa using hd.2, Nat.zero_le _⟩⟩
+  calc
+    zroots.card = nroots.card := hcount
+    _ = rootCard N 0 := hnat.symm
+    _ = p ^ (k / 2) := hrootCard
 
 private theorem cancelIntDvd {c u v : ℤ} (hc : c ≠ 0) :
     c*u ∣ c*v ↔ u ∣ v := by
@@ -582,16 +630,15 @@ private theorem pullPow (p u : ℤ) (hp : Prime p) (hu : ¬ p ∣ u) :
   | e+1, v, h => by
     have hpuv : p ∣ u*v := dvd_trans
       (show p ∣ p^(e+1) from ⟨p^e, by rw [pow_succ, mul_comm]⟩) h
-    have hor : p ∣ u ∨ p ∣ v := by
-      first
-      | exact hp.dvd_or_dvd hpuv
-      | exact hp.dvd_mul.mp hpuv
+    have hor : p ∣ u ∨ p ∣ v := hp.dvd_or_dvd hpuv
     obtain ⟨w, rfl⟩ := hor.resolve_left hu
     have hh : p^e ∣ u*w := by
       apply (cancelIntDvd (c := p) hp.ne_zero).mp
       simpa only [pow_succ, mul_comm, mul_left_comm, mul_assoc] using h
     obtain ⟨z, hz⟩ := pullPow p u hp hu e w hh
-    exact ⟨z, by rw [hz, pow_succ] <;> ring⟩
+    refine ⟨z, ?_⟩
+    rw [hz, pow_succ]
+    ring
 
 private theorem splitPow {p : ℤ} (hp : Prime p) (e : ℕ) (x a : ℤ)
     (ha : ¬ p ∣ 2*a) :
@@ -641,9 +688,8 @@ private theorem countResidue (m c : ℕ) (hm : 0 < m) (t : ℤ) :
   have hrt : (m : ℤ) ∣ (r : ℤ)-t := by
     refine ⟨-(t/(m : ℤ)), ?_⟩
     rw [hrz]
-    first
-    | linear_combination (Int.emod_add_ediv t (m : ℤ))
-    | rw [Int.emod_def] <;> ring
+    rw [Int.emod_def]
+    ring
   refine Eq.trans ?_ (Finset.card_range c)
   symm
   apply Finset.card_bij (fun q _ => r + m*q)
@@ -701,7 +747,8 @@ private theorem countPair (m c : ℕ) (hm : 0 < m) (s t : ℤ)
   have hu : ((Finset.range (m*c)).filter (fun x : ℕ =>
       (m : ℤ) ∣ (x : ℤ)-s ∨ (m : ℤ) ∣ (x : ℤ)-t)) = S ∪ T := by
     ext x
-    simp only [S, T, Finset.mem_union, Finset.mem_filter] <;> tauto
+    simp only [S, T, Finset.mem_union, Finset.mem_filter]
+    tauto
   have hS : S.card = c := countResidue m c hm s
   have hT : T.card = c := countResidue m c hm t
   rw [hu, Finset.card_union_of_disjoint hd, hS, hT, two_mul]
@@ -713,7 +760,9 @@ theorem root_card_square_of_exact_valuation (p k j a : ℕ) (hp : p.Prime)
   have hA : ¬ p ∣ A := by
     rintro ⟨z, hz⟩
     apply ha'
-    exact ⟨z, by rw [hz, pow_succ] <;> ring⟩
+    refine ⟨z, ?_⟩
+    rw [hz, pow_succ]
+    ring
   let c := p^j
   let d := k-2*j
   let m := p^d
@@ -723,11 +772,14 @@ theorem root_card_square_of_exact_valuation (p k j a : ℕ) (hp : p.Prime)
   have hn : p^k = c^2*m := by
     change p^k = (p^j)^2 * p^(k-2*j)
     rw [← pow_mul, ← pow_add]
-    congr 1 <;> omega
-  have hn' : p^k = c*(m*c) := by rw [hn] <;> ring
+    congr 1
+    omega
+  have hn' : p^k = c*(m*c) := by
+    rw [hn]
+    ring
   have heven : p^(2*j) = c^2 := by
     change p^(2*j) = (p^j)^2
-    rw [← pow_mul] <;> congr 1 <;> omega
+    rw [← pow_mul, Nat.mul_comm 2 j]
   have hD (x : ℕ)
       (hx : ((p^k : ℕ) : ℤ) ∣ (x : ℤ)^2 - ((c*A : ℕ) : ℤ)^2) : c ∣ x := by
     have hcn := (castDvdNat (c^2) (p^k)).mpr (show c^2 ∣ p^k from ⟨m, hn⟩)
@@ -736,10 +788,7 @@ theorem root_card_square_of_exact_valuation (p k j a : ℕ) (hp : p.Prime)
     have hh := (powDvdSquare p hp (2*j) x).mp (by simpa only [heven] using he)
     have hdeg : (2*j+1)/2 = j := by omega
     simpa only [hdeg] using hh
-  have hpZ : Prime (p : ℤ) := by
-    first
-    | exact Nat.prime_iff_prime_int.mp hp
-    | exact Int.prime_iff_natAbs_prime.mpr (by simpa using hp)
+  have hpZ : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp
   have hnot := notDvdTwice hp hodd hA
   have hpm : p ∣ m := baseDvdPow p d hd
   have hpmz := (castDvdNat p m).mpr hpm
@@ -754,6 +803,153 @@ theorem root_card_square_of_exact_valuation (p k j a : ℕ) (hp : p.Prime)
   refine (scaledDiff c m q A hc).trans ?_
   simpa only [m, Nat.cast_pow, sub_neg_eq_add] using
     (splitPow hpZ d (q : ℤ) (A : ℤ) hnot)
+
+/-- Count the roots of a square in the residue ring using their canonical representatives. -/
+theorem card_zmod_squareRoots_natCast_sq (n a : ℕ) [NeZero n] :
+    (Finset.univ.filter (fun x : ZMod n => x ^ 2 = (a : ZMod n) ^ 2)).card =
+      rootCard n a := by
+  classical
+  have hroot (x : ℕ) :
+      ((x : ZMod n) ^ 2 = (a : ZMod n) ^ 2) ↔
+        (n : ℤ) ∣ (x : ℤ) ^ 2 - (a : ℤ) ^ 2 := by
+    rw [← sub_eq_zero, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
+    simp only [Int.cast_sub, Int.cast_pow, Int.cast_natCast]
+  unfold rootCard
+  apply Finset.card_bij (fun x _ => x.val)
+  · intro x hx
+    refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr x.val_lt, (rootTest n a _).mpr ?_⟩
+    apply (hroot x.val).mp
+    simpa only [ZMod.natCast_zmod_val] using (Finset.mem_filter.mp hx).2
+  · intro x _ y _ he
+    exact ZMod.val_injective n he
+  · intro x hx
+    obtain ⟨hxlt, hxroot⟩ := Finset.mem_filter.mp hx
+    refine ⟨(x : ZMod n), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+    · exact (hroot x).mpr ((rootTest n a x).mp hxroot)
+    · exact ZMod.val_natCast_of_lt (Finset.mem_range.mp hxlt)
+
+/-- Any nonzero square with a root modulo an odd prime power has exactly
+`2 * p ^ multiplicity p r.val` roots, where `r` is one chosen root. -/
+theorem card_zmod_squareRoots_of_nonzero {p k : ℕ} [Fact p.Prime] [NeZero (p ^ k)]
+    (hpodd : Odd p) {D r : ZMod (p ^ k)} (hD : D ≠ 0) (hr : r ^ 2 = D) :
+    (Finset.univ.filter (fun x : ZMod (p ^ k) => x ^ 2 = D)).card =
+      2 * p ^ multiplicity p r.val := by
+  have hndvd : ¬ p ^ k ∣ r.val ^ 2 := by
+    intro hdvd
+    apply hD
+    rw [← hr, ← ZMod.natCast_zmod_val r, ← Nat.cast_pow]
+    exact (ZMod.natCast_eq_zero_iff _ _).mpr hdvd
+  have hval : r.val ≠ 0 := by
+    intro he
+    apply hndvd
+    simp [he]
+  have hlt : 2 * multiplicity p r.val < k := by
+    have hpow := (multiplicity_dvd_iff_le (pow_ne_zero 2 hval)).not.mp hndvd
+    rw [Nat.multiplicity_pow] at hpow
+    omega
+  calc
+    _ = rootCard (p ^ k) r.val := by
+      rw [← hr]
+      simpa only [ZMod.natCast_zmod_val] using
+        card_zmod_squareRoots_natCast_sq (p ^ k) r.val
+    _ = _ := root_card_square_of_exact_valuation p k _ r.val Fact.out hpodd hlt
+      (pow_multiplicity_dvd p r.val) (pow_succ_multiplicity_not_dvd hval)
+
+/-- Uniform square-root count at odd prime powers, including elements that are not squares. -/
+theorem card_zmod_squareRoots_le {p k : ℕ} [Fact p.Prime] [NeZero (p ^ k)]
+    (hpodd : Odd p) (D : ZMod (p ^ k)) :
+    (Finset.univ.filter (fun x : ZMod (p ^ k) => x ^ 2 = D)).card ≤ 2 * p ^ (k / 2) := by
+  by_cases hD : D = 0
+  · subst D
+    rw [card_zmod_squareRoots_zero (Fact.out : p.Prime)]
+    omega
+  let roots := Finset.univ.filter (fun x : ZMod (p ^ k) => x ^ 2 = D)
+  change roots.card ≤ _
+  rcases roots.eq_empty_or_nonempty with h | ⟨r, hr⟩
+  · simp [h]
+  have hr' : r ^ 2 = D := (Finset.mem_filter.mp hr).2
+  have hndvd : ¬ p ^ k ∣ r.val ^ 2 := by
+    intro hdvd
+    apply hD
+    rw [← hr', ← ZMod.natCast_zmod_val r, ← Nat.cast_pow]
+    exact (ZMod.natCast_eq_zero_iff _ _).mpr hdvd
+  have hval : r.val ≠ 0 := by
+    intro he
+    apply hndvd
+    simp [he]
+  have hm := (multiplicity_dvd_iff_le (pow_ne_zero 2 hval)).not.mp hndvd
+  rw [Nat.multiplicity_pow] at hm
+  calc
+    roots.card = 2 * p ^ multiplicity p r.val := card_zmod_squareRoots_of_nonzero hpodd hD hr'
+    _ ≤ 2 * p ^ (k / 2) :=
+      Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (Fact.out : p.Prime).pos (by omega))
+
+/-- If a prime power divides a product, one factor is divisible by the
+prime to at least half the exponent, rounded up. -/
+private theorem dvd_half_pow_or {p k : ℕ} [Fact p.Prime] (a b : ℤ)
+    (h : ((p ^ k : ℕ) : ℤ) ∣ a * b) :
+    ((p ^ ((k + 1) / 2) : ℕ) : ℤ) ∣ a ∨
+      ((p ^ ((k + 1) / 2) : ℕ) : ℤ) ∣ b := by
+  by_cases ha : a = 0
+  · exact Or.inl (ha ▸ dvd_zero _)
+  by_cases hb : b = 0
+  · exact Or.inr (hb ▸ dvd_zero _)
+  have ha' : a.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr ha
+  have hb' : b.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hb
+  have h' := Int.natCast_dvd.mp h
+  rw [Int.natAbs_mul, multiplicity_dvd_iff_le (mul_ne_zero ha' hb'),
+    Nat.multiplicity_mul ha' hb'] at h'
+  simp only [Int.natCast_dvd, multiplicity_dvd_iff_le ha', multiplicity_dvd_iff_le hb']
+  omega
+
+/-- Two congruence classes bound the roots of a monic quadratic of the form
+`x * (x + g) = 1` over any prime power, including powers of two. -/
+theorem card_zmod_monic_quadratic_le {p k : ℕ} [Fact p.Prime] [NeZero (p ^ k)]
+    (g : ZMod (p ^ k)) :
+    (Finset.univ.filter (fun x : ZMod (p ^ k) => x * (x + g) = 1)).card ≤
+      2 * p ^ (k / 2) := by
+  classical
+  let roots := Finset.univ.filter (fun x : ZMod (p ^ k) => x * (x + g) = 1)
+  change roots.card ≤ _
+  rcases roots.eq_empty_or_nonempty with h | ⟨r, hr⟩
+  · simp [h]
+  let m := p ^ ((k + 1) / 2)
+  let c := p ^ (k / 2)
+  have hn : p ^ k = m * c := by
+    dsimp [m, c]
+    rw [← pow_add, show (k + 1) / 2 + k / 2 = k by omega]
+  have hm : 0 < m := pow_pos (Fact.out : p.Prime).pos _
+  let S := (Finset.range (m * c)).filter (fun x : ℕ => (m : ℤ) ∣ (x : ℤ) - (r.val : ℤ))
+  let T := (Finset.range (m * c)).filter
+    (fun x : ℕ => (m : ℤ) ∣ (x : ℤ) - (-(r.val : ℤ) - (g.val : ℤ)))
+  have hcard : roots.card ≤ (S ∪ T).card := by
+    refine Finset.card_le_card_of_injOn (fun x : ZMod (p ^ k) => x.val) ?_ ?_
+    · intro x hx
+      have hr' : r * (r + g) = 1 := (Finset.mem_filter.mp hr).2
+      have hx' : x * (x + g) = 1 := (Finset.mem_filter.mp hx).2
+      have hzero : (x - r) * (x + r + g) = 0 := by linear_combination hx' - hr'
+      have hdvd : ((p ^ k : ℕ) : ℤ) ∣
+          ((x.val : ℤ) - (r.val : ℤ)) * ((x.val : ℤ) + (r.val : ℤ) + (g.val : ℤ)) := by
+        apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp
+        simpa only [Int.cast_mul, Int.cast_add, Int.cast_sub, Int.cast_natCast,
+          ZMod.natCast_zmod_val] using hzero
+      have hlt : x.val ∈ Finset.range (m * c) := Finset.mem_range.mpr (hn ▸ x.val_lt)
+      change x.val ∈ S ∪ T
+      rcases dvd_half_pow_or _ _ hdvd with ha | hb
+      · exact Finset.mem_union.mpr (Or.inl (Finset.mem_filter.mpr ⟨hlt, ha⟩))
+      · have hb' : (m : ℤ) ∣ (x.val : ℤ) - (-(r.val : ℤ) - (g.val : ℤ)) := by
+          rw [show (x.val : ℤ) - (-(r.val : ℤ) - (g.val : ℤ)) =
+            (x.val : ℤ) + (r.val : ℤ) + (g.val : ℤ) by ring]
+          exact hb
+        exact Finset.mem_union.mpr (Or.inr (Finset.mem_filter.mpr ⟨hlt, hb'⟩))
+    · intro x _ y _ he
+      exact ZMod.val_injective _ he
+  calc
+    roots.card ≤ (S ∪ T).card := hcard
+    _ ≤ S.card + T.card := Finset.card_union_le _ _
+    _ = 2 * p ^ (k / 2) := by
+      rw [show S.card = c from countResidue m c hm _, show T.card = c from countResidue m c hm _]
+      exact (two_mul c).symm
 
 end PrimePowerSquareRoots
 
@@ -1061,11 +1257,7 @@ private theorem primeStep (p k : ℕ) (hp : p.Prime) :
   rw [← he] at hxy ⊢
   have hc₀ : Nat.Coprime p x := hp.coprime_iff_not_dvd.mpr hx
   have hc : Nat.Coprime (p^(k+1)) x := hc₀.pow_left _
-  first
-  | exact hc.dvd_of_dvd_mul_left hxy
-  | exact hc.dvd_of_dvd_mul_right hxy
-  | exact hc.symm.dvd_of_dvd_mul_left hxy
-  | exact hc.symm.dvd_of_dvd_mul_right hxy
+  exact hc.dvd_of_dvd_mul_left hxy
 
 private theorem cardSolOne : Nat.card (Sol 1) = 1 := by
   let e : Sol 1 ≃ Fin 1 :=
@@ -1087,13 +1279,13 @@ private theorem solFormula (p k : ℕ) (hp : p.Prime) :
     omega
   | succ k ih =>
     rw [primeStep p (k+1) hp, ih]
-    simp only [Nat.succ_eq_add_one, pow_succ] <;> ring
+    simp only [pow_succ]
+    ring
 
 theorem collision_card_odd_prime_pow (p k : ℕ) (hp : p.Prime) (hodd : Odd p)
     [NeZero (p ^ (k+1))] :
     collisionCard (p ^ (k+1)) = p ^ (k+1) + (k+1) * (p-1) * p ^ k := by
-  have ho : Odd (p^(k+1)) := by
-    first | exact hodd.pow _ | exact hodd.pow
+  have ho : Odd (p^(k+1)) := hodd.pow
   calc
     collisionCard (p^(k+1)) = zeroProductCard (p^(k+1)) :=
       collision_card_eq_zero_product_card ho
@@ -1141,11 +1333,9 @@ private def polarEquiv {K : Type*} [CommRing K] (t : K) (half : 2 * t = 1) :
 
 private theorem re_mul_star_eq_normSq (z : ℂ) :
     (z * star z).re = Complex.normSq z := by
-  first
-  | simpa only [Complex.ofReal_re] using congrArg Complex.re (Complex.mul_conj z)
-  | rw [Complex.mul_re]
-    change z.re * z.re - z.im * (-z.im) = z.re * z.re + z.im * z.im
-    ring
+  rw [Complex.mul_re]
+  change z.re * z.re - z.im * (-z.im) = z.re * z.re + z.im * z.im
+  ring
 
 private theorem sum_char_mul {K : Type*} [CommRing K] [Fintype K]
     (χ : AddChar K ℂ) (a u : K) :
@@ -1156,11 +1346,7 @@ private theorem sum_char_mul {K : Type*} [CommRing K] [Fintype K]
     { toFun := fun v => a * u * v
       map_zero' := mul_zero _
       map_add' := fun v w => mul_add (a * u) v w }
-  let ψ : AddChar K ℂ := by
-    first
-    | exact χ.compAddMonoidHom m
-    | refine ⟨fun v => χ (a * u * v), ?_, ?_⟩ <;>
-        simp [mul_add, AddChar.map_add_eq_mul]
+  let ψ : AddChar K ℂ := χ.compAddMonoidHom m
   have hzero : ψ = 0 ↔ ∀ v : K, χ (a * u * v) = 1 := by
     constructor
     · intro h v
@@ -1173,15 +1359,12 @@ private theorem sum_char_mul {K : Type*} [CommRing K] [Fintype K]
       simpa using h v
   calc
     (∑ v : K, χ (a * u * v)) = ∑ v : K, ψ v := rfl
-    _ = if ψ = 0 then (Fintype.card K : ℂ) else 0 := by
-      first
-      | exact AddChar.sum_eq_ite ψ
-      | rw [AddChar.sum_eq_ite]
+    _ = if ψ = 0 then (Fintype.card K : ℂ) else 0 := AddChar.sum_eq_ite ψ
     _ = _ := by
       by_cases h : ψ = 0
-      · rw [if_pos h, if_pos (hzero.mp h)]
+      · rw [ite_eq_left h, ite_eq_left (hzero.mp h)]
       · have hn : ¬ (∀ v : K, χ (a * u * v) = 1) := fun hv => h (hzero.mpr hv)
-        rw [if_neg h, if_neg hn]
+        rw [ite_eq_right h, ite_eq_right hn]
 
 theorem gauss_energy_radical {K : Type*} [CommRing K] [Fintype K]
     (χ : AddChar K ℂ) (a t : K) (half : 2 * t = 1)
@@ -1303,10 +1486,7 @@ theorem gauss_energy_linear {K : Type*} [Field K] [Fintype K]
       _ = _ := by simp
   calc
     Complex.normSq (qsum χ a b) = Complex.normSq (qsum χ a 0) := by
-      rw [hshift]
-      first
-      | rw [Complex.normSq_mul, hphase, one_mul]
-      | rw [map_mul, hphase, one_mul]
+      rw [hshift, Complex.normSq_mul, hphase, one_mul]
     _ = (Fintype.card K : ℝ) * (radicalCard χ a : ℝ) :=
       gauss_energy_radical χ a ((2 : K)⁻¹) (mul_inv_cancel₀ htwo) unitary
     _ = (Fintype.card K : ℝ) := by simp [hrad]

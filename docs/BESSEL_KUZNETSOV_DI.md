@@ -130,6 +130,18 @@ sum over a monic quadratic's roots. At a prime divisor of `gcdWQ` this gives
 the bound `2`, including for the prime `2`.
 `norm_localCuspSum_le_two_of_prime_pow_dvd_gcdWQ` extends the bound to prime
 powers dividing `gcdWQ` when the discriminant is nonzero modulo the prime.
+`norm_localCuspSum_le_prime_pow_of_discriminant_zero` gives the bound
+`p ^ (k / 2)` (integer division) when `p` is odd and the discriminant vanishes
+modulo the full prime power `p ^ k`. It uses the exact square-root count
+`PrimePowerSquareRoots.card_zmod_squareRoots_zero`.
+`norm_localCuspSum_le_two_mul_prime_pow` gives the uniform bound
+`2 * p ^ (k / 2)` for every discriminant at odd prime powers dividing
+`gcdWQ`. For a nonzero discriminant with a square root `r`, the underlying
+square-root fiber has exactly `2 * p ^ multiplicity p r.val` elements.
+`norm_localCuspSum_le_two_mul_prime_pow_of_dvd_gcdWQ` extends the same
+uniform bound to every prime, including `2`. Subtracting the equations for
+two roots limits the roots to two residue classes modulo
+`p ^ ((k + 1) / 2)`.
 The Weil-type bound of Lemma 2.6 remains open.
 For the first Proposition 3 estimate, the positive
 gcd-kernel summation step is now proved in `DIHybridLargeSieveKit`: a divisor

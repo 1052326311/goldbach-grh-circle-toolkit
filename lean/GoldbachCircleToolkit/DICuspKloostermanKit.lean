@@ -1,5 +1,6 @@
 import GoldbachCircleToolkit.DIProposition3Kit
 import GoldbachCircleToolkit.DIDyadicCutoffKit
+import GoldbachCircleToolkit.FiniteQuadraticFibersKit
 import Mathlib
 
 set_option maxHeartbeats 1000000
@@ -1785,6 +1786,108 @@ theorem norm_localCuspSum_le_two_of_prime_pow_dvd_gcdWQ
   refine (norm_sum_le _ _).trans ?_
   simp only [norm_stdAddChar, Finset.sum_const, nsmul_eq_mul, mul_one]
   exact_mod_cast card_quadraticRoots_prime_pow_le_two hk _ hdisc
+
+/-- If the discriminant vanishes modulo `p ^ k` and `2` is a unit, the
+quadratic root set has at most as many elements as the square roots of zero. -/
+theorem card_quadraticRoots_prime_pow_le_of_discriminant_zero {p k : ℕ}
+    [Fact p.Prime] [NeZero (p ^ k)] (g : ZMod (p ^ k))
+    (h2 : IsUnit (2 : ZMod (p ^ k))) (hdisc : g ^ 2 + 4 = 0) :
+    (Finset.univ.filter (fun δ : ZMod (p ^ k) ↦ δ * (δ + g) = 1)).card ≤ p ^ (k / 2) := by
+  classical
+  let roots := Finset.univ.filter (fun δ : ZMod (p ^ k) ↦ δ * (δ + g) = 1)
+  let squareRoots := Finset.univ.filter (fun x : ZMod (p ^ k) ↦ x ^ 2 = 0)
+  have hmap : ∀ {δ : ZMod (p ^ k)}, δ ∈ roots → 2 * δ + g ∈ squareRoots := by
+    intro δ hδ
+    have hroot : δ * (δ + g) = 1 := (Finset.mem_filter.mp hδ).2
+    simp only [squareRoots, Finset.mem_filter, Finset.mem_univ, true_and]
+    calc
+      (2 * δ + g) ^ 2 = g ^ 2 + 4 * (δ * (δ + g)) := by ring
+      _ = g ^ 2 + 4 := by rw [hroot]; ring
+      _ = 0 := hdisc
+  refine (Finset.card_le_card_of_injOn (fun δ : ZMod (p ^ k) ↦ 2 * δ + g)
+    (fun _ hδ ↦ hmap hδ) ?_).trans ?_
+  · intro x hx y hy hxy
+    have hmul : (2 : ZMod (p ^ k)) * x = 2 * y := by linear_combination hxy
+    exact h2.mul_right_inj.mp hmul
+  · exact (PrimePowerSquareRoots.card_zmod_squareRoots_zero
+      (p := p) (k := k) Fact.out).le
+
+/-- At an odd prime power, a zero discriminant contributes at most
+`p ^ (k / 2)` to the absolute value of the shared DI cusp local factor. -/
+theorem norm_localCuspSum_le_prime_pow_of_discriminant_zero
+    (P : CuspParameters) {p k : ℕ} [Fact p.Prime] [NeZero (p ^ k)]
+    (hk : 0 < k) (hp2 : p ≠ 2) (hd : p ^ k ∣ P.gcdWQ)
+    (m n : ZMod (p ^ k))
+    (hdisc : let g : ZMod (p ^ k) :=
+        (P.reducedGamma : ZMod (p ^ k)) * (P.reducedU : ZMod (p ^ k))⁻¹
+      g ^ 2 + 4 = 0) :
+    ‖localCuspSum P (p ^ k) m n‖ ≤ p ^ (k / 2) := by
+  classical
+  let F := ZMod.castHom (dvd_pow_self p hk.ne') (ZMod p)
+  have h2red : F (2 : ZMod (p ^ k)) ≠ 0 := by
+    simp only [map_ofNat]
+    intro hzero
+    have hdiv : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp hzero
+    have hple : p ≤ 2 := Nat.le_of_dvd (by omega) hdiv
+    have hge : 2 ≤ p := (Fact.out : p.Prime).two_le
+    omega
+  have h2 : IsUnit (2 : ZMod (p ^ k)) :=
+    primePow_isUnit_of_reduction_ne_zero hk h2red
+  dsimp only at hdisc
+  rw [localCuspSum_eq_quadratic_of_dvd_gcdWQ P hd, norm_mul, norm_stdAddChar, one_mul]
+  refine (norm_sum_le _ _).trans ?_
+  simp only [norm_stdAddChar, Finset.sum_const, nsmul_eq_mul, mul_one]
+  exact_mod_cast card_quadraticRoots_prime_pow_le_of_discriminant_zero _ h2 hdisc
+
+/-- At every odd prime power dividing `gcdWQ`, completing the square and
+counting its roots bounds the shared local factor by `2 * p ^ (k / 2)`. -/
+theorem norm_localCuspSum_le_two_mul_prime_pow
+    (P : CuspParameters) {p k : ℕ} [Fact p.Prime] [NeZero (p ^ k)]
+    (hk : 0 < k) (hp2 : p ≠ 2) (hd : p ^ k ∣ P.gcdWQ)
+    (m n : ZMod (p ^ k)) :
+    ‖localCuspSum P (p ^ k) m n‖ ≤ 2 * (p : ℝ) ^ (k / 2) := by
+  classical
+  have hp : p.Prime := Fact.out
+  have h2 : IsUnit (2 : ZMod (p ^ k)) := by
+    change IsUnit ((2 : ℕ) : ZMod (p ^ k))
+    apply (ZMod.isUnit_natCast_iff_not_dvd_pow hp hk).mpr
+    intro h
+    have hle := Nat.le_of_dvd (by decide : 0 < 2) h
+    exact hp2 (le_antisymm hle hp.two_le)
+  rw [localCuspSum_eq_quadratic_of_dvd_gcdWQ P hd, norm_mul, norm_stdAddChar, one_mul]
+  refine (norm_sum_le _ _).trans ?_
+  simp only [norm_stdAddChar, Finset.sum_const, nsmul_eq_mul, mul_one]
+  let g : ZMod (p ^ k) := (P.reducedGamma : ZMod (p ^ k)) * (P.reducedU : ZMod (p ^ k))⁻¹
+  let roots := Finset.univ.filter (fun δ : ZMod (p ^ k) ↦ δ * (δ + g) = 1)
+  let squares := Finset.univ.filter (fun x : ZMod (p ^ k) ↦ x ^ 2 = g ^ 2 + 4)
+  change (roots.card : ℝ) ≤ _
+  have hcard : roots.card ≤ squares.card := by
+    refine Finset.card_le_card_of_injOn (fun δ ↦ 2 * δ + g) ?_ ?_
+    · intro δ hδ
+      have hroot : δ * (δ + g) = 1 := (Finset.mem_filter.mp hδ).2
+      change 2 * δ + g ∈ squares
+      simp only [squares, Finset.mem_filter, Finset.mem_univ, true_and]
+      calc
+        (2 * δ + g) ^ 2 = g ^ 2 + 4 * (δ * (δ + g)) := by ring
+        _ = g ^ 2 + 4 := by rw [hroot, mul_one]
+    · intro x _ y _ hxy
+      exact h2.mul_right_inj.mp (add_right_cancel hxy)
+  have hbound : roots.card ≤ 2 * p ^ (k / 2) :=
+    hcard.trans (PrimePowerSquareRoots.card_zmod_squareRoots_le (hp.odd_of_ne_two hp2) _)
+  exact_mod_cast hbound
+
+/-- At any prime power dividing the shared modulus, the local norm is at most
+`2 * p ^ (k / 2)`. This includes powers of two. -/
+theorem norm_localCuspSum_le_two_mul_prime_pow_of_dvd_gcdWQ
+    (P : CuspParameters) {p k : ℕ} [Fact p.Prime] [NeZero (p ^ k)]
+    (hd : p ^ k ∣ P.gcdWQ) (m n : ZMod (p ^ k)) :
+    ‖localCuspSum P (p ^ k) m n‖ ≤ 2 * (p : ℝ) ^ (k / 2) := by
+  classical
+  rw [localCuspSum_eq_quadratic_of_dvd_gcdWQ P hd, norm_mul, norm_stdAddChar, one_mul]
+  refine (norm_sum_le _ _).trans ?_
+  simp only [norm_stdAddChar, Finset.sum_const, nsmul_eq_mul, mul_one]
+  exact_mod_cast PrimePowerSquareRoots.card_zmod_monic_quadratic_le
+    ((P.reducedGamma : ZMod (p ^ k)) * (P.reducedU : ZMod (p ^ k))⁻¹)
 
 private theorem prefactor_eq_phase_mul (P : CuspParameters) (m n : ℕ) :
     prefactor P m n =
