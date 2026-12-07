@@ -6,3 +6,9 @@
 - **数据边界**：仅使用研究台公开的前提文本，不读取、不缓存、不输出任何证明体；不访问任何任务 API。
 - **上游依赖**：前提与摘要格式读自 [`CGandGameEngineLearner/goldbach-proofs`](https://github.com/CGandGameEngineLearner/goldbach-proofs) 的 `Conjectures.Cuts` 目录约定。
 - **生成环境**：Model: deepseek v4.1 flash / harness: trae
+
+## 具名前提解析修复
+
+Apache-2.0 标准库脚本的独立修复。读取拆题定理头，按对应编号提取前提，并支持已发布拆题中的具名参数。真实输入参考 [已发布拆题](https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/cb1e446801175e8c0dd4bca9ed201f6d334c2975/lean/Conjectures/Cuts/Cut003c9b9a41be7244156994d9.lean)。
+
+生成模型 unknown，工具 Codex Desktop。

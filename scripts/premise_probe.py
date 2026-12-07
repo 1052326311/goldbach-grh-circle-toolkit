@@ -5,7 +5,7 @@ The research desk publishes only a one-line prose summary per claimable task
 (``plain_statement``).  The exact frozen Lean statement is produced from the
 cut that created the task, and every merged cut proof in
 ``lean/Conjectures/Cuts/Cut*.lean`` carries those premises as hypotheses
-(``h₁ : ...``) plus the ``-- child N zh:`` comments that the desk turned into
+(numbered or named theorem binders) plus the ``-- child N zh:`` comments that the desk turned into
 the prose summary.  Parsing those two pieces recovers the statement of a task
 *before* claiming it, without touching any task API.
 
@@ -32,27 +32,52 @@ import tempfile
 from bisect import bisect_right
 from pathlib import Path
 
+from audit_statements import balanced_from, strip_comments
+
 CHILD_RE = re.compile(r"--\s*child\s*(\d+)\s*zh:\s*(.+)")
-HYP_RE = re.compile(r"\((h[\u2080-\u2089]+)\s*:\s")
+THEOREM_RE = re.compile(r"(?m)^[ \t]*theorem\s+([\w.]+)\s*")
+HYP_RE = re.compile(r"\(\s*([\w']+)\s*:\s*")
+NUMBERED_HYP_RE = re.compile(r"h([0-9₀-₉]+)")
+WHITESPACE_RE = re.compile(r"\s*")
 SUB = str.maketrans("\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089", "0123456789")
 ERROR_RE = re.compile(r"^(?:(?P<file>.+?):(?P<line>\d+):\d+:[ \t]*)?error:", re.MULTILINE)
 TACTICS = "first | omega | linarith | norm_num | simp"
 
 
-def extract_hypotheses(text: str) -> dict[str, str]:
-    """Map ``h<n>`` (subscript digits normalised) to its parenthesised type."""
-    out: dict[str, str] = {}
-    for m in HYP_RE.finditer(text):
-        depth, i = 1, m.end()
-        while i < len(text) and depth > 0:
-            ch = text[i]
-            if ch == "(":
-                depth += 1
-            elif ch == ")":
-                depth -= 1
-            i += 1
-        out[m.group(1).translate(SUB)[1:]] = text[m.end():i - 1].strip()
-    return out
+def extract_hypotheses(
+    text: str, theorem_name: str | None = None, child_numbers: set[str] | None = None,
+) -> dict[str, str]:
+    """Read explicit binders from the cut theorem header in declaration order."""
+    source = strip_comments(text)
+    theorem = next(
+        (match for match in THEOREM_RE.finditer(source)
+         if match[1].rsplit(".", 1)[-1] == theorem_name
+         or (theorem_name is None and match[1].rsplit(".", 1)[-1].startswith("Cut"))),
+        None,
+    )
+    if theorem is None:
+        return {}
+
+    binders = []
+    pos = theorem.end()
+    while match := HYP_RE.match(source, pos):
+        end = balanced_from(source, pos)
+        if source[end] != ")":
+            return {}
+        binders.append((match[1], source[match.end():end].strip()))
+        pos = WHITESPACE_RE.match(source, end + 1).end()
+    if source[pos:pos + 1] != ":":
+        return {}
+
+    numbered = [NUMBERED_HYP_RE.fullmatch(name) for name, _ in binders]
+    if not any(numbered):
+        by_position = {str(i): statement for i, (_, statement) in enumerate(binders, 1)}
+        return by_position if child_numbers == by_position.keys() else {}
+    return {
+        number[1].translate(SUB): statement
+        for number, (_, statement) in zip(numbered, binders)
+        if number is not None
+    }
 
 
 def parse_cuts(repo: Path) -> dict[str, list[dict]]:
@@ -70,7 +95,7 @@ def parse_cuts(repo: Path) -> dict[str, list[dict]]:
         summaries = {k: v.strip() for k, v in CHILD_RE.findall(text)}
         if not summaries:
             continue
-        hyps = extract_hypotheses(text)
+        hyps = extract_hypotheses(text, path.stem, set(summaries))
         for child, summary in summaries.items():
             statement = hyps.get(child.translate(SUB))
             if statement:
